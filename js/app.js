@@ -244,7 +244,7 @@
     var liste = L.phasen(v, p), jetzt = L.phaseJetzt(v, p);
     var satz = jetzt.key === 'ende' ? 'Alle Phasen sind durchlaufen.' + (aufg.some(function (t) { return !t.erledigt; }) ? ' Ein paar Schritte sind noch offen.' : '')
       : 'Gerade läuft „' + esc(jetzt.name) + '“' + (jetzt.bis ? ' (bis ' + L.de(jetzt.bis) + ')' : '') + '.' + (jetzt.naechste ? ' Danach kommt „' + esc(jetzt.naechste.name) + '“.' : ' Das ist die letzte Phase.');
-    return '<div class="phasen-box" id="phasen"><p class="phasen-satz">' + satz + '</p><ol class="phasen" aria-label="Phasen dieses Vorgangs">' + liste.map(function (x, i) {
+    return '<div class="phasen-box" id="phasen"><p class="phasen-satz">' + satz + ' ' + wort('phase') + '</p><ol class="phasen" aria-label="Phasen dieses Vorgangs">' + liste.map(function (x, i) {
       var a = aufg.filter(function (t) { return t.phase === x.key; }), fertig = a.filter(function (t) { return t.erledigt; }).length;
       return '<li class="phase p-' + x.lage + '"' + (x.lage === 'jetzt' ? ' aria-current="step"' : '') + ' data-key="pl-' + x.key + '"><button type="button" data-akt="phaseZu" data-k="' + v.id + '-' + x.key + '" data-ziel="ph-' + x.key + '"' + (a.length ? '' : ' disabled') + '>' +
         '<span class="phase-nr">' + (x.lage === 'vorbei' && fertig === a.length ? icon('haken') : (i + 1)) + '</span><span class="phase-text"><strong>' + esc(x.name) + '</strong><span>' + phaseZeit(x) + '</span>' +
@@ -275,7 +275,7 @@
       aktion += d.erinnert[schluessel] ? '<span class="still-text">' + icon('haken') + 'Erinnert</span>' : '<button type="button" class="btn sekundaer klein" data-akt="erinnern" data-vid="' + v.id + '" data-schritt="' + t.key + '" title="' + teamGross(t.wer) + ' bekommt eine kurze Nachricht.">' + icon('glocke') + 'Erinnern</button>';
     }
     if (!t.eigen && o.demo && ui.demo && istPersonal()) aktion += '<button type="button" class="btn demo klein" data-akt="demo" data-vid="' + v.id + '" data-schritt="' + t.key + '">' + (an ? 'Zurücknehmen' : 'Als ' + t.wer + ' erledigen') + '</button>';
-    var marken = (t.pflicht ? pflichtKnopf(t.pflicht, t.text, ' data-vid="' + v.id + '" data-schritt="' + t.key + '"') : '') + (t.wo === 'Kenjo' ? '<span class="ort-kenjo">in Kenjo erledigen</span>' : '');
+    var marken = (t.pflicht ? pflichtKnopf(t.pflicht, t.text, ' data-vid="' + v.id + '" data-schritt="' + t.key + '"') : '') + (t.wo === 'Kenjo' ? '<span class="ort-kenjo">' + (o.hilfe ? wort('kenjo', 'in Kenjo erledigen') : 'in Kenjo erledigen') + '</span>' : '');
     var frist = t.frist && !an && t.frist !== t.faellig ? '<span class="frist">spätestens am ' + L.de(t.frist) + '</span>' : '';
     return '<li class="schritt l-' + t.lage + '" data-key="' + schluessel + '">' + box +
       '<div class="schritt-mitte"><div class="schritt-titel">' + esc(t.text) + '</div><div class="schritt-meta">' +
@@ -320,7 +320,7 @@
     $('sicht').innerHTML = '<div class="sicht-innen"><span class="sicht-marke">Nur im Prototyp</span><label for="sichtRolle">Ansicht als</label>' +
       '<select id="sichtRolle">' + L.ROLLEN.map(function (r) { return '<option value="' + r + '"' + (r === si.rolle ? ' selected' : '') + '>' + ROLLE_NAME[r] + '</option>'; }).join('') + '</select>' +
       (si.rolle === 'Teamleitung' ? '<label class="unsichtbar" for="sichtPid">Welche Teamleitung?</label><select id="sichtPid">' + le.map(function (p) { return '<option value="' + p.id + '"' + (p.id === si.pid ? ' selected' : '') + '>' + esc(p.vorname + ' ' + p.nachname + ' · ' + p.team) + '</option>'; }).join('') + '</select>' : '') +
-      '<span class="sicht-text">In Kontor gibt es diesen Umschalter nicht. Dort entscheidet deine Anmeldung, was du siehst und abhaken darfst.</span></div>';
+      '<span class="sicht-text">In Kontor gibt es diesen Umschalter nicht. Dort entscheidet deine Anmeldung, was du siehst und abhaken darfst. ' + wort('rolle', 'Mehr dazu') + '</span></div>';
     $('rolleBox').innerHTML = '<strong>Deine Rolle: ' + ROLLE_NAME[si.rolle] + '</strong>' + ROLLE_TEXT[si.rolle];
     document.body.classList.toggle('andere-rolle', si.rolle !== 'Personal');
   }
@@ -462,7 +462,7 @@
             (it.length ? '<ul class="schritte">' + it.slice(0, pers ? 99 : 6).map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>' + (!pers && it.length > 6 ? '<p class="karte-hinweis">Und ' + (it.length - 6) + ' weitere. Du findest sie im <a href="#/kalender">Kalender</a>.</p>' : '')
               : leer('haken', pers ? 'Bei IT, Hardware und Lohn ist diese Woche nichts offen.' : 'Bei den anderen Stellen ist diese Woche nichts offen.', '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>')) +
           '</section>' +
-          (!pers ? '' : '<section class="karte" id="studenten"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb. Alles Wiederkehrende steht unter <a href="#/wiederkehrend">Jedes Jahr</a>.</p></div></header>' +
+          (!pers ? '' : '<section class="karte" id="studenten"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb. Alles Wiederkehrende steht unter <a href="#/wiederkehrend">Jedes Jahr</a>. ' + wort('arbeitsplan', 'Arbeitsplan?') + ' ' + wort('imma', 'Immatrikulation?') + '</p></div></header>' +
             (plaene.length ? '<ul class="plaene">' + plaene.map(function (p) {
               var bald = L.tage(p.planBis) <= 14;
               return '<li class="plan' + (bald ? ' bald' : '') + '" data-key="pl' + p.id + '"><div><a href="#/person/' + p.id + '"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong></a> · ' + p.stunden + ' Std. pro Woche<span class="plan-status">' + (bald ? icon('warn') + 'Läuft ' + L.relativ(p.planBis) + ' ab (' + L.de(p.planBis) + ')' : 'Gilt bis ' + L.de(p.planBis)) + '</span></div>' +
@@ -493,7 +493,7 @@
     var filter = [['Offen', 'Offen'], ['Überfällig', 'Überfällig'], ['Eintritt', 'Eintritte'], ['Austritt', 'Austritte'], ['Wechsel', 'Wechsel'], ['Abgeschlossen', 'Abgeschlossen'], ['Alle', 'Alle']].map(function (f) { return { w: f[0], t: f[1], n: zaehle(f[0]) }; });
     var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vSuche" data-wert="">Suche leeren</button>' : (ui.vFilter === 'Alle' || ui.vFilter === 'Offen' ? (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vFilter" data-wert="Alle">Alle Vorgänge zeigen</button>');
     var leerSatz = q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang.' : ({ 'Überfällig': 'Nichts überfällig. Alles liegt im Plan.', Abgeschlossen: 'Noch ist kein Vorgang abgeschlossen.', Offen: rolle().rolle === 'Teamleitung' ? 'In deinem Team läuft gerade kein Eintritt, Austritt oder Wechsel.' : 'Gerade läuft kein Vorgang.' }[ui.vFilter] || 'Dazu gibt es gerade keinen Vorgang.');
-    return kopf('Vorgänge', rolle().rolle === 'Teamleitung' ? 'Eintritte, Austritte und Wechsel in deinem Team.' : 'Jeder Eintritt, Austritt und Wechsel mit seinem Zeitplan.', pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') +
+    return kopf('Vorgänge', rolle().rolle === 'Teamleitung' ? 'Eintritte, Austritte und Wechsel in deinem Team.' : 'Jeder Eintritt, Austritt und Wechsel mit seinem Zeitplan. ' + wort('vorgang', 'Was ist ein Vorgang?'), pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') +
       '<div class="werkzeug">' + chips(filter, ui.vFilter, 'vFilter', 'Vorgänge filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="vSuche">Vorgänge nach Name durchsuchen</label><input id="vSuche" type="search" data-feld="vSuche" value="' + esc(ui.vSuche) + '" placeholder="Name oder Team"></div></div>' +
       (zeilen.length ? '<ul class="liste">' + zeilen.map(function (v) {
@@ -560,7 +560,7 @@
   /* ---------- Seite: Vorgang ---------- */
   function sVorgang() {
     var v = findeV(route.id);
-    if (!v) return kopf('Diesen Vorgang gibt es nicht', 'Vielleicht wurde er zurückgenommen oder der Link ist alt.') + '<div class="karte">' + leer('liste', 'In der Liste findest du alle Vorgänge.', '<a class="btn primaer" href="#/vorgaenge">Zu den Vorgängen</a>') + '</div>';
+    if (!v) return kopf('Diesen Vorgang gibt es nicht', 'Vielleicht hat ihn jemand zurückgenommen, oder der Link ist alt.') + '<div class="karte">' + leer('liste', 'In der Liste findest du alle Vorgänge.', '<a class="btn primaer" href="#/vorgaenge">Zu den Vorgängen</a>') + '</div>';
     if (!L.darfSehen(d, v)) return sGesperrt('Dieser Vorgang gehört zu einem anderen Team');
     var p = L.person(d, v.pid) || {}, st = L.stand(d, v), aufg = L.aufgaben(d, v), pers = istPersonal();
     var tagWort = { Eintritt: 'Erster Tag', Austritt: 'Letzter Tag', Wechsel: 'Wechsel zum' }[v.art];
@@ -586,7 +586,7 @@
           '<span class="ph-name">' + esc(x.name) + '</span><span class="ph-zeit">' + phaseZeit(x) + '</span><span class="ph-stand' + (fertig === alle.length ? ' fertig' : '') + '">' + (fertig === alle.length ? icon('haken') + 'alles erledigt' : fertig + ' von ' + alle.length + ' erledigt') + '</span></button>' + (x.lage === 'jetzt' ? '<span class="ph-jetzt">Jetzt</span>' : '') + '</li>' +
           (zu ? '' : a.map(function (t) { return schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'heute' || t.lage === 'bald' }); }).join(''));
       }).join('');
-      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>' + (pers ? 'Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist.' : 'Du hakst nur deine eigenen Schritte ab. Sie tragen das Zeichen „Du“. Alles andere wird grün, sobald es dort erledigt ist.') + ' Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag.</p></div></header>' +
+      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>' + (pers ? 'Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist.' : 'Du hakst nur deine eigenen Schritte ab. Sie tragen das Zeichen „Du“. Alles andere wird grün, sobald es dort erledigt ist.') + ' Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag. ' + wort('pflicht', 'Was ist ein Pflichtschritt?') + '</p></div></header>' +
         phasenLeiste(v, p, aufg) +
         '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') +
           '<button type="button" class="chip nur-pflicht' + (ui.vPflicht ? ' an' : '') + '" aria-pressed="' + ui.vPflicht + '" data-akt="umschalten" data-pfad="vPflicht" title="Zeigt nur, was das Gesetz vorgibt.">' + icon('paragraf') + 'Nur Pflichtschritte <span class="zahl">' + nPflicht + '</span></button></div>' +
@@ -780,7 +780,7 @@
       typ: !e.typ ? 'Bitte wähle den Mitarbeitertyp.' : '',
       erlaubnis: (e.typ === 'Mitarbeiter' || e.typ === 'Werkstudent') && !e.erlaubnis ? 'Bitte wähle eine Antwort. „Weiß ich noch nicht“ ist auch in Ordnung.' : '',
       eintritt: !L.gueltig(e.eintritt) ? 'Bitte wähle den ersten Arbeitstag.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähle ein Datum ab heute.' : (zuWeit(e.eintritt) ? 'Der erste Tag liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : '')),
-      stunden: !(e.stunden >= 1) ? 'Bitte trage die Wochenstunden ein, mindestens 1.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche sind nicht möglich. Bitte trage höchstens 48 ein.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten arbeiten höchstens 20 Std. pro Woche. Bitte trage 20 oder weniger ein.' : (e.stunden * 2 !== Math.round(e.stunden * 2) ? 'Bitte trage volle oder halbe Stunden ein, zum Beispiel 38,5.' : ''))),
+      stunden: !(e.stunden >= 1) ? 'Bitte trage die Wochenstunden ein, mindestens 1.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche gehen nicht. Bitte trage höchstens 48 ein.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten arbeiten höchstens 20 Std. pro Woche. Bitte trage 20 oder weniger ein.' : (e.stunden * 2 !== Math.round(e.stunden * 2) ? 'Bitte trage volle oder halbe Stunden ein, zum Beispiel 38,5.' : ''))),
       befristetBis: !e.befristet ? '' : (!L.gueltig(e.befristetBis) ? 'Bitte wähle, wann die Befristung endet.' : (L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Die Befristung muss nach dem ersten Tag enden. Bitte wähle ein späteres Datum.' : (probeEnde && e.befristetBis < probeEnde ? 'Die Befristung endet vor der Probezeit (' + L.de(probeEnde) + '). Bitte verlängere die Befristung oder verkürze die Probezeit.' : (e.befristetBis > L.plusMonate(HEUTE, 120) ? 'Das Ende liegt sehr weit in der Zukunft. Bitte prüfe das Jahr.' : '')))),
       unternehmen: !e.unternehmen ? 'Bitte wähle das Unternehmen.' : '',
       team: !e.team ? 'Bitte wähle das Team.' : '',
@@ -838,7 +838,7 @@
         feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, platz: e.typ === 'Werkstudent' ? 'z. B. 16' : 'z. B. 40', mehr: ' min="1" max="' + (e.typ === 'Werkstudent' ? 20 : 48) + '" step="0.5" inputmode="decimal"', hinweis: F.stunden ? '' : (e.typ === 'Werkstudent' ? 'Höchstens 20 Std. pro Woche. In den Semesterferien sind vorübergehend mehr möglich, das trägst du dann im Arbeitsplan ein.' : 'Zwischen 1 und 48 Std. pro Woche.') }) +
         wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] }) +
         (e.befristet ? feld({ label: 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
-        (e.typ === 'Freelancer' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, optionen: [{ w: 0, t: 'Keine' }, { w: 3, t: '3 Monate' }, { w: 6, t: '6 Monate' }], hinweis: probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. 14 Tage vorher steht die Rückmeldung in deinen Aufgaben.' : 'Länger als 6 Monate ist nicht möglich.' })) +
+        (e.typ === 'Freelancer' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, optionen: [{ w: 0, t: 'Keine' }, { w: 3, t: '3 Monate' }, { w: 6, t: '6 Monate' }], hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : 'Länger als 6 Monate geht nicht.') + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
         (e.typ === 'Mitarbeiter' || e.typ === 'Werkstudent' ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Nach der Staatsangehörigkeit fragen wir nicht. Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
         '</div>' + (e.typ === 'Werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten.</span></div>' : '');
     } else if (e.step === 3) {
@@ -861,7 +861,7 @@
     } else if (e.step === 5) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Erster Tag</h2><p class="unter">Damit die Person gut ankommt.</p><div class="felder">' +
         wahl({ label: 'Beginn', pfad: 'e.startZeit', wert: e.startZeit, optionen: LISTEN.startZeiten.map(function (z) { return { w: z, t: z + ' Uhr' }; }) }) +
-        feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: intern, leer: 'Noch offen', breit: true, fehler: F.buddy, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen.' }) +
+        feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: intern, leer: 'Noch offen', breit: true, fehler: F.buddy, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen. ' + wort('pate', 'Wozu ist das gut?') }) +
         feld({ label: 'Notiz für IT und Team', pfad: 'e.notiz', wert: e.notiz, mehrzeilig: true, breit: true, fehler: F.notiz, platz: 'z. B. kommt erst um 10 Uhr, braucht einen höhenverstellbaren Tisch', mehr: ' maxlength="300"' }) + '</div>';
     } else {
       var frei = L.gueltig(e.eintritt) ? freiText(e.eintritt, ep) : '';
@@ -887,7 +887,7 @@
         '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + esc(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
         (fa.vergeben ? '<p class="hinweis achtung">' + esc(fa.basis) + ' ist schon vergeben. Deshalb schlagen wir diese Adresse vor.</p>' : '') +
         '<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du in Schritt 3 Unternehmen und Team gewählt hast.</p>') +
-        '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du in Schritt 2 den Mitarbeitertyp gewählt hast.</p>') +
+        '<h3>Programme <small>Lizenz, vergibt die IT</small> ' + wort('lizenz') + '</h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du in Schritt 2 den Mitarbeitertyp gewählt hast.</p>') +
         '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Geburtsdatum, Anschrift, Steuer- und Bankdaten bleiben in Kenjo.</span></div></aside></div>';
   }
 
@@ -945,7 +945,7 @@
         wahl({ label: 'Mails von ' + vor, pfad: 'a.postfach', wert: a.postfach, karten: true, optionen: [
           { w: 'shared', t: 'Aufheben und fürs Team lesbar machen (empfohlen)', text: 'Die Mails bleiben erhalten, und wir zahlen nichts mehr für das Konto. Die IT nennt das „freigegebenes Postfach“.' },
           { w: 'loeschen', t: 'Nach 30 Tagen löschen', text: 'Nur wenn sicher nichts Wichtiges darin liegt.' }] }) +
-        (a.postfach === 'shared' ? '<div class="feld breit"><div class="meldung info sanft" id="postfach-hinweis">' + icon('schloss') + '<span><strong>Kurz zum Datenschutz:</strong> Im Postfach können auch private Mails liegen. Deshalb liest nur eine Person mit, und nur das Geschäftliche. Nach drei Monaten schließt die IT das Postfach. Sag ' + esc(vor) + ' vorher Bescheid, damit Privates rechtzeitig rauskommt.</span></div></div>' : '') +
+        (a.postfach === 'shared' ? '<div class="feld breit"><div class="meldung info sanft" id="postfach-hinweis">' + icon('schloss') + '<span><strong>Kurz zum Datenschutz:</strong> Im Postfach können auch private Mails liegen. Deshalb liest nur eine Person mit, und nur das Geschäftliche. Nach drei Monaten schließt die IT das Postfach. Sag ' + esc(vor) + ' vorher Bescheid, damit Privates rechtzeitig rauskommt. ' + wort('postfach', 'Was heißt „aufheben“ genau?') + '</span></div></div>' : '') +
         (a.postfach === 'shared' ? feld({ label: 'Wer darf die Mails weiter lesen?', pfad: 'a.zugriff', wert: a.zugriff, zahl: true, optionen: andere, pflicht: true, fehler: F.zugriff, hinweis: 'Meist die vorgesetzte Person.' }) : '') +
         feld({ label: 'Wer bekommt die Dateien (OneDrive)?', pfad: 'a.dateien', wert: a.dateien, zahl: true, optionen: andere, leer: 'Niemand', fehler: F.dateien }) +
         wahl({ label: 'Automatische Antwort auf neue Mails einrichten?', pfad: 'a.notiz', wert: a.notiz, optionen: [{ w: true, t: 'Ja' }, { w: false, t: 'Nein' }] }) +
@@ -1596,7 +1596,7 @@
     },
     clTage: function (el) {
       var art = ui.clTab, t = d.vorlagen[art][Number(el.dataset.nr)], um = Number(el.dataset.um);
-      if (Math.abs(t.tage + um) > 120) { toast('Mehr als 120 Tage Abstand sind nicht möglich.', 'info'); return; }
+      if (Math.abs(t.tage + um) > 120) { toast('Mehr als 120 Tage Abstand gehen nicht. Bitte trage höchstens 120 ein.', 'info'); return; }
       if (t.ab === 'meldung' && t.tage + um < 0) { toast('Früher als am Tag der Meldung geht es nicht.', 'info'); return; }
       var wen = clBetroffen(art, t.key);
       var tun = function () {
@@ -1653,10 +1653,14 @@
   /* ---------- Kurze Tour beim ersten Öffnen ---------- */
   var TOUR_SCHRITTE = [
     { titel: 'Willkommen bei Kontor Personal', text: 'Hier planst du Eintritte, Austritte und Wechsel und siehst jederzeit, was schon erledigt ist. Die Tour dauert eine halbe Minute. Alle Namen sind erfunden, du kannst also nichts kaputt machen.' },
-    { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben steht, was heute fällig ist und was schon überfällig ist. Ein Klick auf eine Zahl zeigt dir genau diese Aufgaben.' },
+    { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben steht, womit du am besten anfängst. Daneben siehst du, was überfällig ist und was diese Woche noch kommt. Ein Klick auf eine Zahl zeigt dir genau diese Aufgaben.' },
     { ziel: ['#heute .haken', '#aufgaben .haken'], titel: 'Abhaken mit einem Klick', text: 'Erledigt? Dann klick auf das Kästchen. Falsch geklickt? Unten erscheint für ein paar Sekunden „Rückgängig“.' },
-    { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT, beim Hardware-Team oder bei der Lohnbuchhaltung liegt. Du siehst, wann es erledigt ist. Dauert es zu lange, erinnerst du mit einem Klick.' },
+    { ziel: ['#laufend .mensch', '#laufend'], titel: 'Wer kommt, wer geht', text: 'Jede Karte ist eine Person mit ihrem Eintritt, Austritt oder Wechsel. Du siehst die Phase und wie weit ihr seid. Ein Klick öffnet den Zeitplan. Dort kannst du ihn auch drucken.' },
+    { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT, beim Hardware-Team oder bei der Lohnbuchhaltung liegt. Dauert es zu lange, erinnerst du mit einem Klick.' },
+    { ziel: ['.nav-punkt[href="#/kalender"]', '[data-akt="menue"]'], titel: 'Alles im Kalender', text: 'Der Kalender zeigt jede Fälligkeit und jeden ersten und letzten Tag, als Monat oder als Woche.' },
     { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus. Daraus entsteht der Zeitplan für alle Beteiligten.' },
+    { ziel: ['.nav-punkt[href="#/wiederkehrend"]', '[data-akt="menue"]'], titel: 'Was jedes Jahr wiederkommt', text: 'Unter „Jedes Jahr“ steht, wann die nächste Einweisung in den Arbeitsschutz oder die nächste Immatrikulation fällig ist.' },
+    { ziel: ['#sicht'], titel: 'Mit anderen Augen sehen', text: 'Mit „Ansicht als“ schaust du dir Kontor aus Sicht der IT, des Hardware-Teams, der Lohnbuchhaltung oder einer Teamleitung an. Den Umschalter gibt es nur hier im Prototyp.' },
     { ziel: ['.suche'], titel: 'Schnell finden', text: 'Tippe einen Namen, ein Team oder eine Seriennummer ein, um direkt zur Person oder zum Gerät zu springen.' },
     { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Über das Fragezeichen siehst du dir die Tour jederzeit noch einmal an. Mit „Beispieldaten zurücksetzen“ unten links fängst du wieder von vorn an.' }
   ];

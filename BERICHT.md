@@ -11,7 +11,7 @@
 - [x] **Etappe 2 Übersichtlichkeit:** Phasen einklappen, Filter „nur Pflichtschritte“, Kalender (Woche und Monat), Druckansicht
 - [x] **Etappe 3 Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung
 - [x] **Etappe 4 Fehlende Abläufe:** Versand mit Geräteliste, Arbeitserlaubnis als Frage, Willkommensmail mit Vorschau, Vertragsstatus, jährliche Wiederholungen
-- [ ] **Etappe 5 Sprache und Hilfe:** Texte, „Was bedeutet das?“, Tour
+- [x] **Etappe 5 Sprache und Hilfe:** Texte, „Was bedeutet das?“, Tour
 - [ ] **Etappe 6 Qualität:** alle Prüfungen lokal und live, Firefox, WebKit, Handy-Emulation, Barrierefreiheit, Screenshots mit Galerie
 - [ ] **Etappe 7 Bericht**
 
