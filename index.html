@@ -6,7 +6,9 @@
 <title>Übersicht · Kontor Personal</title>
 <meta name="description" content="Klick-Prototyp der Personalansicht in Kontor: Eintritte, Austritte und Wechsel planen. Alle Daten sind erfunden.">
 <meta name="robots" content="noindex">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235b55d6'/%3E%3Cpath d='M11 8v16M11 16l9-8M13.500 14l7.500 10' stroke='%23fff' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#5357ae">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>
   /* Gemerktes Farbschema setzen, bevor die Seite gezeichnet wird. Hell ist Standard. */
   try { if (localStorage.getItem('kontor-personal-thema') === 'dunkel') document.documentElement.setAttribute('data-theme', 'dunkel'); } catch (e) {}
@@ -23,21 +25,26 @@
   <div class="schleier" data-akt="menueZu" hidden></div>
 
   <aside class="seite" id="seitenleiste" aria-label="Bereiche">
-    <a class="marke" href="#/uebersicht">
-      <span class="marke-logo" aria-hidden="true">K</span>
-      <span><span class="marke-name">Kontor</span><span class="marke-unter">Personal</span></span>
+    <a class="marke" href="#/uebersicht" aria-label="Solutions2Share, Kontor Personal. Zur Übersicht">
+      <img class="logo nur-hell" src="assets/logo-s2s-hell.png" alt="" width="152" height="44">
+      <img class="logo nur-dunkel" src="assets/logo-s2s-dunkel.png" alt="" width="152" height="44">
+      <span class="marke-unter">Kontor <b>Personal</b></span>
     </a>
     <nav id="nav" aria-label="Hauptmenü"></nav>
     <div class="seite-fuss">
       <div class="rolle">
         <strong>Deine Rolle: Personal</strong>
-        Du siehst Vorgänge, Personen und Geräte. Konten, Lizenzen und Zugänge erledigt die IT.
+        Du planst und behältst den Überblick. Konten, Programme und Zugänge richtet die IT ein.
       </div>
+      <button type="button" class="btn still klein" data-akt="tour">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 115 .900c0 1.700-2.500 2.100-2.500 3.800M12 17h.010"/></svg>
+        Kurze Tour ansehen
+      </button>
       <button type="button" class="btn still klein" data-akt="zuruecksetzen">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8H7"/><path d="M10 1L7 4l3 3"/></svg>
         Beispieldaten zurücksetzen
       </button>
-      <p class="demo-hinweis">Klick-Prototyp. Alle Namen und Daten sind erfunden.</p>
+      <p class="demo-hinweis">Zum Ausprobieren. Alle Namen und Daten sind erfunden.</p>
     </div>
   </aside>
 
@@ -46,13 +53,17 @@
       <button type="button" class="rund nur-mobil" data-akt="menue" aria-label="Menü öffnen" aria-controls="seitenleiste" aria-expanded="false">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
-      <div class="kruemel" id="kruemel" aria-live="polite"></div>
+      <div class="kruemel" id="kruemel"></div>
       <div class="suche" role="search">
         <label class="unsichtbar" for="suchfeld">Person, Gerät oder Seriennummer suchen</label>
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>
-        <input id="suchfeld" type="search" placeholder="Person, Gerät oder Seriennummer suchen" autocomplete="off" aria-controls="suchtreffer">
+        <input id="suchfeld" type="search" placeholder="Person, Gerät oder Seriennummer" autocomplete="off" aria-controls="suchtreffer">
+        <kbd class="taste" aria-hidden="true">/</kbd>
         <div class="treffer" id="suchtreffer" hidden></div>
       </div>
+      <button type="button" class="rund" id="tourKnopf" data-akt="tour" aria-label="Kurze Tour ansehen" title="Kurze Tour ansehen">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 115 .900c0 1.700-2.500 2.100-2.500 3.800M12 17h.010"/></svg>
+      </button>
       <button type="button" class="rund" id="themaKnopf" data-akt="thema" aria-label="Zum dunklen Design wechseln"></button>
     </header>
 
@@ -61,9 +72,10 @@
 </div>
 
 <div id="modal"></div>
+<div id="tour"></div>
 <div id="toast" class="toast-ort" role="status" aria-live="polite"></div>
 
-<noscript><p style="padding:24px;font-family:sans-serif">Dieser Prototyp braucht JavaScript. Bitte schalte es in deinem Browser ein.</p></noscript>
+<noscript><p style="padding:24px;font-family:sans-serif">Diese Seite braucht JavaScript. Bitte schalte es in deinem Browser ein.</p></noscript>
 
 <script src="js/daten.js"></script>
 <script src="js/logik.js"></script>

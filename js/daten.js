@@ -10,13 +10,15 @@ KP.LISTEN = {
   unternehmen: ['Solutions2Share', 'Solutions2Share Georgia', 'Digital Touch', 'KM LTD', 'Summit 365', 'AI365', 'UC365', 'CloudPandas', 'DatenPioniere'],
   teams: ['Development', 'Development-Free', 'Sales', 'Verwaltung', 'Marketing', 'Testing', 'Support', 'Consulting', 'UX / UI', 'Billing / Backoffice', 'Controlling', 'Finance', 'Technical Documentation / Information Management', 'Backoffice Georgien', 'Controlling Georgien', 'Marketing Georgien', 'Sales Georgien', 'Support Georgien', 'Testing Georgien', 'UX/UI Georgien', 'HR', 'Legal', 'CEO', 'Geschäftsführung', 'Assistenz', 'Technical Services', 'Documentation Georgien'],
   laender: ['Germany', 'Cyprus', 'Georgia nonEU', 'India nonEU', 'Italy', 'Frankreich', 'Spanien', 'Finnland', 'Schweiz'],
+  /* So heißen die Kontor-Werte in der Oberfläche. Gespeichert wird weiter der Kontor-Wert. */
+  landText: { 'Germany': 'Deutschland', 'Cyprus': 'Zypern', 'Georgia nonEU': 'Georgien (nicht EU)', 'India nonEU': 'Indien (nicht EU)', 'Italy': 'Italien' },
   bueros: ['Fürth', 'Wismar', 'Tbilisi', 'Paphos', 'Dortmund', 'Cham'],
   typen: ['Mitarbeiter', 'Freelancer', 'Werkstudent', 'EOR'],
   typText: {
     Mitarbeiter: 'Fest angestellt',
     Freelancer: 'Externe Person mit eigenem Vertrag',
     Werkstudent: 'Studium, höchstens 20 Std. pro Woche',
-    EOR: 'Angestellt über einen EOR-Anbieter'
+    EOR: 'Angestellt über einen Dienstleister im Ausland'
   },
   modelle: ['Homeoffice', 'Hybrid', 'Office'],
   modellText: {
@@ -24,10 +26,10 @@ KP.LISTEN = {
     Hybrid: 'Teils zuhause, teils im Büro',
     Office: 'Arbeitet im Büro'
   },
-  geraeteArten: ['Laptop', 'Monitor', 'Headset', 'Docking', 'Handy'],
+  geraeteArten: ['Laptop', 'Monitor', 'Headset', 'Dockingstation', 'Handy'],
   geraeteStatus: ['Frei', 'Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen'],
   geraeteWahl: ['Laptop Windows', 'MacBook', 'Kein Gerät'],
-  zubehoer: ['Monitor', 'Headset', 'Docking', 'Maus und Tastatur'],
+  zubehoer: ['Monitor', 'Headset', 'Dockingstation', 'Maus und Tastatur'],
   austrittArten: ['Kündigung', 'Befristung endet', 'Aufhebungsvertrag', 'Ruhestand'],
   startZeiten: ['08:30', '09:00', '09:30', '10:00'],
   kenjo: ['Geburtsdatum', 'Anschrift', 'Steuer-ID und Sozialversicherung', 'Bankverbindung', 'Urlaub und Abwesenheiten', 'Vertrag und Dokumente'],
@@ -43,23 +45,24 @@ KP.LISTEN = {
 
 /* Checklisten-Vorlagen. „tage“ ist die Fälligkeit relativ zum Stichtag (minus = vorher). */
 KP.vorlagenStandard = function () {
-  var T = function (key, text, wer, tage, wo, bed) {
-    return { key: key, text: text, wer: wer, tage: tage, wo: wo, bed: bed || '', aktiv: true };
+  /* „hilfe“ erklärt einen Schritt in einfachen Worten, vor allem die Schritte der IT. */
+  var T = function (key, text, wer, tage, wo, bed, hilfe) {
+    return { key: key, text: text, wer: wer, tage: tage, wo: wo, bed: bed || '', hilfe: hilfe || '', aktiv: true };
   };
   return {
     Eintritt: [
       T('vertrag', 'Vertrag erstellen und zur Unterschrift senden', 'Personal', -28, 'Kenjo'),
       T('signatur', 'Unterschriebenen Vertrag ablegen', 'Personal', -21, 'Kenjo'),
-      T('bestellen', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet'),
-      T('konto', 'Konto anlegen', 'IT', -7, 'Kontor'),
-      T('lizenzen', 'Lizenzen zuweisen', 'IT', -7, 'Kontor'),
-      T('teams', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor'),
-      T('einrichten', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet'),
-      T('versand', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice'),
+      T('bestellen', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Damit es rechtzeitig vor dem ersten Tag da ist.'),
+      T('konto', 'Konto anlegen', 'IT', -7, 'Kontor', '', 'E-Mail-Adresse und Anmeldung für alle Programme.'),
+      T('lizenzen', 'Lizenzen zuweisen', 'IT', -7, 'Kontor', '', 'Schaltet Outlook, Teams, Word und Excel frei.'),
+      T('teams', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor', '', 'Die Person sieht ab dem ersten Tag die richtigen Teams-Kanäle.'),
+      T('einrichten', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme installieren und das Gerät startklar machen.'),
+      T('versand', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Die Adresse kommt aus Kenjo.'),
       T('plan', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student'),
       T('willkommen', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook'),
       T('ersterTag', 'Begrüßung am ersten Tag', 'Team', 0, 'Im Team'),
-      T('mfa', 'Sichere Anmeldung (MFA) einrichten', 'IT', 0, 'Kontor'),
+      T('mfa', 'Sichere Anmeldung einrichten', 'IT', 0, 'Kontor', '', 'Anmelden mit Passwort und einer Bestätigung am Handy.'),
       T('feedback7', 'Feedback nach der ersten Woche', 'Personal', 7, 'Gespräch'),
       T('feedback30', 'Gespräch nach 30 Tagen', 'Personal', 30, 'Gespräch'),
       T('probezeit', 'Rückmeldung zur Probezeit einholen', 'Personal', 'probezeit', 'Kenjo', 'probezeit')
@@ -69,23 +72,23 @@ KP.vorlagenStandard = function () {
       T('uebergabe', 'Übergabe der Aufgaben im Team klären', 'Team', -14, 'Im Team'),
       T('zeugnis', 'Zeugnis schreiben', 'Personal', -7, 'Kenjo'),
       T('rueckgabeTermin', 'Termin für die Geräterückgabe vereinbaren', 'Personal', -7, 'Outlook', 'geraet'),
-      T('abwesenheit', 'Abwesenheitsnotiz einrichten', 'IT', 0, 'Kontor', 'notiz'),
-      T('rueckgabe', 'Geräte zurück', 'Hardware', 0, 'Geräte', 'geraet'),
-      T('sperren', 'Konto sperren', 'IT', 1, 'Kontor'),
-      T('postfach', 'Postfach in ein freigegebenes Postfach umwandeln', 'IT', 1, 'Kontor', 'shared'),
-      T('zugaenge', 'Zugänge einsammeln', 'IT', 1, 'Kontor'),
-      T('lizenzen', 'Lizenzen zurückgeben', 'IT', 2, 'Kontor'),
-      T('dateien', 'Dateien übergeben', 'IT', 2, 'Kontor'),
-      T('reset', 'Gerät prüfen und zurücksetzen', 'Hardware', 7, 'Geräte', 'geraet'),
+      T('abwesenheit', 'Abwesenheitsnotiz einrichten', 'IT', 0, 'Kontor', 'notiz', 'Wer danach schreibt, bekommt automatisch eine Antwort.'),
+      T('rueckgabe', 'Geräte zurück', 'Hardware', 0, 'Geräte', 'geraet', 'Wird von selbst grün, sobald du die Rückgabe unter „Geräte“ bestätigst.'),
+      T('sperren', 'Konto sperren', 'IT', 1, 'Kontor', '', 'Ab dann ist keine Anmeldung mehr möglich.'),
+      T('postfach', 'Postfach in ein freigegebenes Postfach umwandeln', 'IT', 1, 'Kontor', 'shared', 'Die Mails bleiben für das Team lesbar. Das muss vor den Lizenzen passieren.'),
+      T('zugaenge', 'Zugänge einsammeln', 'IT', 1, 'Kontor', '', 'Passwörter und Sonderrechte für Programme werden entzogen.'),
+      T('lizenzen', 'Lizenzen zurückgeben', 'IT', 2, 'Kontor', '', 'Danach kostet das Konto nichts mehr.'),
+      T('dateien', 'Dateien übergeben', 'IT', 2, 'Kontor', '', 'Die Dateien aus OneDrive gehen an die gewählte Person.'),
+      T('reset', 'Gerät prüfen und zurücksetzen', 'Hardware', 7, 'Geräte', 'geraet', 'Daten löschen. Danach liegt das Gerät wieder im Lager.'),
       T('papiere', 'Arbeitspapiere versenden', 'Personal', 14, 'Kenjo')
     ],
     Wechsel: [
       T('vertrag', 'Vertrag anpassen', 'Personal', -14, 'Kenjo'),
       T('info', 'Person und beide Teams informieren', 'Personal', -7, 'Outlook'),
-      T('attribute', 'Angaben in Kontor ändern', 'IT', 0, 'Kontor'),
-      T('gruppen', 'Gruppen und Kanäle anpassen', 'IT', 0, 'Kontor'),
-      T('ausstattung', 'Ausstattung prüfen', 'Hardware', 0, 'Geräte'),
-      T('lizenzen', 'Lizenzen prüfen', 'IT', 1, 'Kontor')
+      T('attribute', 'Angaben in Kontor ändern', 'IT', 0, 'Kontor', '', 'Team, Position und Büro werden umgestellt. Erst dann ändert sich das Stammdatenblatt.'),
+      T('gruppen', 'Gruppen und Kanäle anpassen', 'IT', 0, 'Kontor', '', 'Die Person kommt in die neuen Teams-Kanäle und Verteiler und verlässt die alten.'),
+      T('ausstattung', 'Ausstattung prüfen', 'Hardware', 0, 'Geräte', '', 'Braucht die Person im neuen Team ein anderes Gerät oder Zubehör?'),
+      T('lizenzen', 'Lizenzen prüfen', 'IT', 1, 'Kontor', '', 'Braucht die Person im neuen Team andere Programme?')
     ]
   };
 };
@@ -93,13 +96,13 @@ KP.vorlagenStandard = function () {
 /* Der Anfangsstand. „Beispieldaten zurücksetzen“ stellt genau das wieder her. */
 KP.beispieldaten = function () {
   return {
-    version: 1,
+    version: 2,
     naechste: { p: 40, v: 20, g: 20 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
     personen: [
       { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example' },
-      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: 'Solutions2Share', team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2027-01-15', probezeit: 3, stunden: 16, planBis: '2027-04-15', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
+      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: 'Solutions2Share', team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', probezeit: 3, stunden: 16, planBis: '2027-03-28', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
       { id: 3, vorname: 'Sara', nachname: 'Yilmaz', typ: 'Mitarbeiter', unternehmen: 'Digital Touch', team: 'Marketing', position: 'Marketing Managerin', chef: 6, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2023-04-01', probezeit: 0, stunden: 40, austritt: '2026-12-31', mobil: '+49 151 555 0103' },
       { id: 4, vorname: 'Jonas', nachname: 'Weber', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2024-09-01', probezeit: 0, stunden: 40, mobil: '+49 151 555 0104' },
       { id: 5, vorname: 'Paul', nachname: 'Neumann', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Consulting', position: 'Teamleitung Consulting', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2021-02-01', probezeit: 0, stunden: 40 },
@@ -117,16 +120,16 @@ KP.beispieldaten = function () {
       { id: 1, art: 'Eintritt', pid: 1, datum: '2027-01-05',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 7, startZeit: '09:00' },
         done: { vertrag: '2026-11-24' },
-        verlauf: [['2026-11-18', 'Eintritt angelegt', 'Personal'], ['2026-11-24', 'Vertrag erstellen und zur Unterschrift senden', 'Personal']] },
-      { id: 2, art: 'Eintritt', pid: 2, datum: '2027-01-15',
+        verlauf: [['2026-11-18', 'Eintritt angelegt', 'Personal'], ['2026-11-24', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal']] },
+      { id: 2, art: 'Eintritt', pid: 2, datum: '2026-12-28',
         d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30' },
-        done: {},
-        verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal']] },
+        done: { bestellen: '2026-11-30' },
+        verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
       { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31',
         d: { postfach: 'shared', zugriff: 6, dateien: 6, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
         done: { kenjo: '2026-11-20' },
-        verlauf: [['2026-11-20', 'Austritt gemeldet', 'Personal'], ['2026-11-20', 'Austritt in Kenjo erfassen', 'Personal']] },
-      { id: 4, art: 'Wechsel', pid: 4, datum: '2027-01-01',
+        verlauf: [['2026-11-20', 'Austritt gemeldet', 'Personal'], ['2026-11-20', 'Erledigt: Austritt in Kenjo erfassen', 'Personal']] },
+      { id: 4, art: 'Wechsel', pid: 4, datum: '2026-12-16',
         d: { aenderungen: [['Team', 'Support', 'Consulting'], ['Position', 'Support Engineer', 'Junior Consultant'], ['Vorgesetzte Person', 'Carla Vogt', 'Paul Neumann']],
              alt: { team: 'Support', position: 'Support Engineer', chef: 13 }, neu: { team: 'Consulting', position: 'Junior Consultant', chef: 5 } },
         done: {},
@@ -134,12 +137,12 @@ KP.beispieldaten = function () {
       { id: 5, art: 'Eintritt', pid: 12, datum: '2026-12-07',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset', 'Maus und Tastatur'], buddy: 4, startZeit: '09:00' },
         done: { vertrag: '2026-11-05', signatur: '2026-11-14', bestellen: '2026-11-15', lizenzen: '2026-11-29' },
-        verlauf: [['2026-11-02', 'Eintritt angelegt', 'Personal'], ['2026-11-05', 'Vertrag erstellen und zur Unterschrift senden', 'Personal'], ['2026-11-14', 'Unterschriebenen Vertrag ablegen', 'Personal'], ['2026-11-15', 'Gerät bestellen', 'Hardware'], ['2026-11-29', 'Lizenzen zuweisen', 'IT']] },
+        verlauf: [['2026-11-02', 'Eintritt angelegt', 'Personal'], ['2026-11-05', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal'], ['2026-11-14', 'Erledigt: Unterschriebenen Vertrag ablegen', 'Personal'], ['2026-11-15', 'Erledigt: Gerät bestellen', 'Hardware'], ['2026-11-29', 'Erledigt: Lizenzen zuweisen', 'IT']] },
       { id: 6, art: 'Wechsel', pid: 11, datum: '2026-11-01',
         d: { aenderungen: [['Arbeitsmodell', 'Homeoffice', 'Hybrid'], ['Büro', 'kein Büro', 'Wismar']],
              alt: { modell: 'Homeoffice', buero: '' }, neu: { modell: 'Hybrid', buero: 'Wismar' }, angewendet: true },
         done: { vertrag: '2026-10-16', info: '2026-10-23', attribute: '2026-11-02', gruppen: '2026-11-02', ausstattung: '2026-11-02', lizenzen: '2026-11-03' },
-        verlauf: [['2026-10-12', 'Wechsel gemeldet: Arbeitsmodell Homeoffice → Hybrid', 'Personal'], ['2026-10-16', 'Vertrag anpassen', 'Personal'], ['2026-10-23', 'Person und beide Teams informieren', 'Personal'], ['2026-11-02', 'Angaben in Kontor ändern', 'IT'], ['2026-11-02', 'Gruppen und Kanäle anpassen', 'IT'], ['2026-11-02', 'Ausstattung prüfen', 'Hardware'], ['2026-11-03', 'Lizenzen prüfen', 'IT']] }
+        verlauf: [['2026-10-12', 'Wechsel gemeldet: Arbeitsmodell Homeoffice → Hybrid', 'Personal'], ['2026-10-16', 'Erledigt: Vertrag anpassen', 'Personal'], ['2026-10-23', 'Erledigt: Person und beide Teams informieren', 'Personal'], ['2026-11-02', 'Erledigt: Angaben in Kontor ändern', 'IT'], ['2026-11-02', 'Erledigt: Gruppen und Kanäle anpassen', 'IT'], ['2026-11-02', 'Erledigt: Ausstattung prüfen', 'Hardware'], ['2026-11-03', 'Erledigt: Lizenzen prüfen', 'IT']] }
     ],
     geraete: [
       { id: 'g1', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0193', pid: 1, status: 'Vorbereitet' },
@@ -148,7 +151,7 @@ KP.beispieldaten = function () {
       { id: 'g4', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5520', pid: 0, status: 'Frei' },
       { id: 'g5', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3308', pid: 4, status: 'Ausgegeben' },
       { id: 'g6', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0207', pid: 12, status: 'Bestellt' },
-      { id: 'g7', art: 'Docking', modell: 'Lenovo USB-C Dock', sn: 'BSP-DCK-1142', pid: 0, status: 'Frei' },
+      { id: 'g7', art: 'Dockingstation', modell: 'Lenovo USB-C Dock', sn: 'BSP-DCK-1142', pid: 0, status: 'Frei' },
       { id: 'g8', art: 'Laptop', modell: 'ThinkPad X1', sn: 'BSP-X1-0088', pid: 5, status: 'Ausgegeben' },
       { id: 'g9', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0155', pid: 4, status: 'Ausgegeben' },
       { id: 'g10', art: 'Laptop', modell: 'MacBook Pro 14', sn: 'BSP-MBP-2210', pid: 8, status: 'Ausgegeben' },

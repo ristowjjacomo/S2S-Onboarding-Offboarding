@@ -8,6 +8,7 @@ Vorgehen wie beim letzten Kundenprojekt: Assessment, dann Proof of Concept als H
 Den ganzen fachlichen Hintergrund findest du in `BRIEFING.md`, die Originale (Transkripte, Notizen) in `quellen/`. Lies beides zu Beginn jeder Sitzung.
 
 ## Harte Regeln
+0. **Lauf-Bericht:** Am Ende **jedes** Laufs zusätzlich `BERICHT.md` im Repo-Hauptordner komplett überschreiben: Überschrift, Datum und Uhrzeit, was in diesem Lauf gemacht wurde, Testergebnis, offene Punkte, Entscheidungen für den Projektleiter als nummerierte Optionen. `README.md` bleibt der Projektbericht auf der GitHub-Startseite. Beide sind öffentlich, also keine echten Namen. **Erst wenn `BERICHT.md` und `README.md` gepusht sind, ist der Lauf fertig.**
 1. **Bericht:** Am Ende **jeder** Aufgabe `README.md` aktualisieren. Das ist der Bericht auf der GitHub-Startseite. Oben stehen Überschrift, Datum und Uhrzeit, dann der Link zur Live-Seite, der aktuelle Stand, was in dieser Sitzung neu ist, was offen ist und die nächsten Schritte. Den Bericht immer überschreiben, nicht endlos anhängen. Ältere Stände kommen kurz zusammengefasst unter „Verlauf“. **Erst wenn die README geschrieben, committet und gepusht ist, ist die Aufgabe fertig.**
 2. **Sprache:** Deutsch, in der Oberfläche, im Bericht und in den Commit-Nachrichten. Die Oberfläche spricht die Nutzer mit „du“ an, in einfachen Worten und ohne IT-Fachbegriffe.
 3. **Nur erfundene Daten.** Keine echten Namen, Mailadressen, Seriennummern oder Personaldaten von Solutions2Share. Die Seite ist öffentlich erreichbar.
@@ -18,6 +19,8 @@ Den ganzen fachlichen Hintergrund findest du in `BRIEFING.md`, die Originale (Tr
 ## Technik
 - Struktur:
   - `index.html`
+  - `assets/` (Logo, Favicon)
+  - `docs/screenshots/` (Bilder der wichtigsten Seiten, hell und dunkel)
   - `css/style.css`
   - `js/daten.js` (Beispieldaten, Listen, Checklisten-Vorlagen)
   - `js/logik.js` (Datum, Fälligkeiten, Zugehörigkeit)
@@ -28,7 +31,7 @@ Den ganzen fachlichen Hintergrund findest du in `BRIEFING.md`, die Originale (Tr
 - Barrierearm: echte Buttons, Labels an jedem Feld, sichtbarer Fokus, Kontrast passend.
 
 ## Design
-- Kontor-Stil: Seitenleiste links, oben eine Leiste mit Suche, ruhige Karten, Akzentfarbe Violett (#5b55d6).
+- Kontor-Stil: Seitenleiste links, oben eine Leiste mit Suche, ruhige Karten, Akzentfarbe ist das Violett aus dem Logo (#5357ae).
 - **Hell ist Standard.** Oben rechts sitzt ein Hell/Dunkel-Knopf, der sich die Wahl merkt. Farben als CSS-Variablen auf `:root` und `[data-theme="dunkel"]`.
 - Schrift Inter. Klare Hierarchie, viel Luft, keine schweren Kästen.
 - Interaktiv und lebendig:

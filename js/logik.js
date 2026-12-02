@@ -23,6 +23,7 @@ KP.logik = (function () {
     return TAGE[dat(s).getUTCDay()] + ', ' + t[2] + '.' + t[1] + '.' + jahr;
   }
   function lang(s) { var d = dat(s); return TAGE_LANG[d.getUTCDay()] + ', ' + d.getUTCDate() + '. ' + MONATE_LANG[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function wochenende(s) { var n = dat(s).getUTCDay(); return n === 6 ? 'Samstag' : (n === 0 ? 'Sonntag' : ''); }
   function tagZahl(s) { return s.split('-')[2]; }
   function monat(s) { return MONATE[Number(s.split('-')[1]) - 1]; }
   function relativ(s) {
@@ -49,10 +50,8 @@ KP.logik = (function () {
     return (f(vor) || 'vorname') + '.' + (f(nach) || 'nachname') + '@solutions2share.net';
   }
   function lizenzen(typ) {
-    if (!typ) return [];
-    if (typ === 'Freelancer') return ['Teams'];
-    if (typ === 'Werkstudent') return ['Office 365', 'Teams'];
-    return ['Office 365', 'Teams', 'Win11 Enterprise'];
+    /* Standard laut IT: Microsoft 365 E5 für alle. */
+    return typ ? [{ name: 'Microsoft 365 E5', text: 'Outlook, Teams, Word, Excel' }] : [];
   }
   /* Aus den festen Werten ergeben sich die Gruppen von selbst. */
   function zugehoerigkeit(p) {
@@ -97,7 +96,7 @@ KP.logik = (function () {
       if (t.key === 'dateien' && v.d.dateien) text = 'Dateien an ' + name(d, v.d.dateien) + ' übergeben';
       if (t.key === 'ersterTag' && p.chef && name(d, p.chef)) text = 'Begrüßung am ersten Tag durch ' + name(d, p.chef);
       var erledigt = (v.done || {})[t.key] || '';
-      return { key: t.key, text: text, wer: t.wer, wo: t.wo, faellig: faellig, erledigt: erledigt, lage: lage(erledigt, faellig),
+      return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', faellig: faellig, erledigt: erledigt, lage: lage(erledigt, faellig),
         eigen: t.wer === 'Personal' || t.wer === 'Team', nr: i };
     }).sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.nr - b.nr; });
   }
@@ -123,7 +122,7 @@ KP.logik = (function () {
     return n + (n === 1 ? ' Tag ' : ' Tage ') + (t < 0 ? 'vorher' : 'danach');
   }
 
-  return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, tage: tage, de: de, kurz: kurz, lang: lang, tagZahl: tagZahl, monat: monat, relativ: relativ,
+  return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     person: person, name: name, kuerzel: kuerzel, anmeldename: anmeldename, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
     aufgaben: aufgaben, stand: stand, status: status, wannText: wannText };
 })();

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = KP.logik, LISTEN = KP.LISTEN, HEUTE = KP.HEUTE;
-  var SPEICHER = 'kontor-personal-daten-v1', THEMA = 'kontor-personal-thema';
+  var SPEICHER = 'kontor-personal-daten-v2', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Kleine Helfer ---------- */
@@ -33,16 +33,21 @@
     sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>',
     mond: '<path d="M20 14.500A8 8 0 019.500 4a8 8 0 1010.500 10.500z"/>',
     reset: '<path d="M4 12a8 8 0 108-8H7"/><path d="M10 1L7 4l3 3"/>',
+    undo: '<path d="M9 7l-4 4 4 4"/><path d="M5 11h9a5 5 0 010 10h-3"/>',
     suche: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>',
     monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
     headset: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.500"/><rect x="17" y="13" width="4" height="6" rx="1.500"/>',
     handy: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
-    docking: '<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M7 12h.010M11 12h6"/>'
+    docking: '<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M7 12h.010M11 12h6"/>',
+    stift: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>'
   };
   function icon(n, extra) { return '<svg class="ic' + (extra ? ' ' + extra : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
   function lese(obj, pfad) { return pfad.split('.').reduce(function (o, k) { return o ? o[k] : undefined; }, obj); }
   function setze(obj, pfad, wert) { var t = pfad.split('.'), o = obj; for (var i = 0; i < t.length - 1; i++) o = o[t[i]]; o[t[t.length - 1]] = wert; }
   function nachName(a, b) { return a.nachname.localeCompare(b.nachname, 'de'); }
+  function schritteWort(n) { return n === 1 ? '1 Schritt' : n + ' Schritte'; }
+  function landT(w) { return LISTEN.landText[w] || w; }
+  function teamWort(wer) { return wer === 'IT' ? 'die IT' : (wer === 'Hardware' ? 'das Hardware-Team' : 'das Team'); }
 
   /* Gleicht den vorhandenen Aufbau mit dem neuen ab, statt alles zu ersetzen.
      So bleibt der Fokus im Feld, und nur wirklich Neues wird animiert. */
@@ -69,42 +74,48 @@
   }
 
   /* ---------- Speicher ---------- */
+  function hole(key) { try { return window.localStorage.getItem(key); } catch (err) { return null; } }
+  function lege(key, wert) { try { if (wert === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, wert); } catch (err) { /* ohne Speicher läuft es trotzdem */ } }
   function laden() {
-    try {
-      var roh = window.localStorage.getItem(SPEICHER);
-      if (roh) { var x = JSON.parse(roh); if (x && x.version === 1 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; }
-    } catch (err) { /* ohne Speicher läuft der Prototyp trotzdem */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 2 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
-  function speichern() { try { window.localStorage.setItem(SPEICHER, JSON.stringify(d)); } catch (err) { /* egal */ } }
-
+  function speichern() { lege(SPEICHER, JSON.stringify(d)); }
   var d = laden();
 
   /* ---------- Zustand der Oberfläche ---------- */
   function leerE() {
     return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40,
       unternehmen: '', team: '', position: '', chef: 0, land: 'Germany', modell: '', buero: '',
-      geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Docking': false, 'Maus und Tastatur': true }, software: '',
+      geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Dockingstation': false, 'Maus und Tastatur': true }, software: '',
       buddy: 0, startZeit: '09:00', notiz: '' };
   }
   function leerA() { return { step: 1, pid: 0, datum: '', austrittArt: '', postfach: 'shared', zugriff: 0, dateien: 0, notiz: true, rueckgabe: 'Büro', geraete: {} }; }
   function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '' } }; }
   function leerG() { return { art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
-    return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt',
-      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', mehrMeine: false, modal: null };
+    return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle',
+      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null };
   }
   var ui = neuUi();
   var route = { seite: 'uebersicht', id: '', q: new URLSearchParams('') };
+  /* Angefangene Formulare bleiben erhalten, auch wenn die Seite neu geladen wird. */
+  function ladeEntwurf() {
+    try { var x = JSON.parse(hole(ENTWURF)); if (x && x.e && x.a && x.x) { ui.e = Object.assign(leerE(), x.e); ui.a = Object.assign(leerA(), x.a); ui.x = Object.assign(leerX(), x.x); } } catch (err) { /* kein Entwurf */ }
+  }
+  function speichereEntwurf() { lege(ENTWURF, JSON.stringify({ e: ui.e, a: ui.a, x: ui.x })); }
+  function angefangen(jetzt, leerFn) { var l = leerFn(); l.step = jetzt.step; return JSON.stringify(jetzt) !== JSON.stringify(l); }
+  ladeEntwurf();
 
   /* ---------- Bausteine ---------- */
-  var TON = { Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', bald: 'warn', geplant: 'neutral',
+  var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', bald: 'warn', geplant: 'neutral',
     kommt: 'akzent', geht: 'warn', aktiv: 'ok', wechselt: 'info', weg: 'neutral',
     Frei: 'neutral', Bestellt: 'warn', Vorbereitet: 'akzent', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral' };
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Du', Team: 'Team', IT: 'IT', Hardware: 'Hardware' };
-  var GERAET_ICON = { Laptop: 'geraet', Monitor: 'monitor', Headset: 'headset', Docking: 'docking', Handy: 'handy' };
+  var GERAET_ICON = { Laptop: 'geraet', Monitor: 'monitor', Headset: 'headset', Dockingstation: 'docking', Handy: 'handy' };
+  var G_TEXT = { Frei: 'Frei (im Lager)' };
 
   function pille(text, ton) { return '<span class="pille t-' + (TON[ton || text] || 'neutral') + '">' + esc(text) + '</span>'; }
   function avatar(p, gross) { return '<span class="avatar' + (gross ? ' gross' : '') + '" aria-hidden="true">' + esc(L.kuerzel(p)) + '</span>'; }
@@ -116,7 +127,7 @@
   function chips(liste, aktiv, pfad, label) {
     return '<div class="chips" role="group" aria-label="' + esc(label) + '">' + liste.map(function (c) {
       var w = c.w === undefined ? c : c.w, t = c.t === undefined ? c : c.t;
-      return '<button type="button" class="chip' + (w === aktiv ? ' an' : '') + '" aria-pressed="' + (w === aktiv) + '" data-akt="setze" data-pfad="' + pfad + '" data-wert="' + esc(w) + '">' + esc(t) + (c.n !== undefined ? ' <span class="zahl">' + c.n + '</span>' : '') + '</button>';
+      return '<button type="button" class="chip' + (w === aktiv ? ' an' : '') + (c.ton ? ' c-' + c.ton : '') + '" aria-pressed="' + (w === aktiv) + '" data-akt="setze" data-pfad="' + pfad + '" data-wert="' + esc(w) + '">' + esc(t) + (c.n !== undefined ? ' <span class="zahl">' + c.n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
   /* Ein Eingabefeld mit Label, Hinweis und roter Meldung, wenn etwas fehlt. */
@@ -135,8 +146,8 @@
     } else {
       innen = '<input' + attr + ' type="' + (o.typ || 'text') + '" value="' + esc(o.wert) + '"' + (o.platz ? ' placeholder="' + esc(o.platz) + '"' : '') + (o.mehr || '') + '>';
     }
-    return '<div class="feld' + (o.fehler ? ' hat-fehler' : '') + (o.breit ? ' breit' : '') + '"><label for="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : '') + '</label>' + innen +
-      (o.fehler ? '<p class="fehler" id="' + id + '-f">' + icon('warn') + esc(o.fehler) + '</p>' : '') + (o.hinweis ? '<p class="hinweis" id="' + id + '-h">' + o.hinweis + '</p>' : '') + '</div>';
+    return '<div class="feld' + (o.fehler ? ' hat-fehler' : '') + (o.breit ? ' breit' : '') + '"><label for="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : ' <span class="freiwillig">freiwillig</span>') + '</label>' + innen +
+      (o.fehler ? '<p class="fehler" id="' + id + '-f">' + icon('warn') + esc(o.fehler) + '</p>' : '') + (o.hinweis ? '<p class="hinweis' + (o.achtung ? ' achtung' : '') + '" id="' + id + '-h">' + o.hinweis + '</p>' : '') + '</div>';
   }
   /* Auswahl als Knöpfe oder Karten. */
   function wahl(o) {
@@ -157,7 +168,7 @@
   }
   function istIntern(p) { var k = L.status(d, p).k; return k === 'aktiv' || k === 'wechselt'; }
   function schritteLeiste(namen, step, akt) {
-    return '<ol class="stufen">' + namen.map(function (n, i) {
+    return '<ol class="stufen" aria-label="Fortschritt im Formular">' + namen.map(function (n, i) {
       var nr = i + 1, zust = nr === step ? 'jetzt' : (nr < step ? 'fertig' : 'offen');
       var innen = '<span class="stufe-nr">' + (nr < step ? icon('haken') : nr) + '</span><span class="stufe-name">' + n + '</span>';
       return '<li class="stufe ' + zust + '"' + (nr === step ? ' aria-current="step"' : '') + '>' + (nr < step ? '<button type="button" data-akt="' + akt + '" data-nr="' + nr + '" aria-label="Zurück zu Schritt ' + nr + ': ' + n + '">' + innen + '</button>' : '<span class="stufe-innen">' + innen + '</span>') + '</li>';
@@ -165,9 +176,11 @@
   }
   function miniPlan(aufg) {
     return '<ol class="miniplan">' + aufg.map(function (t) {
-      return '<li><span class="mp-datum">' + L.kurz(t.faellig) + '</span><span class="mp-text">' + esc(t.text) + '</span>' + pille(WER[t.wer], t.wer) + '</li>';
+      return '<li' + (t.faellig < HEUTE ? ' class="vorbei"' : '') + '><span class="mp-datum">' + L.kurz(t.faellig) + '</span><span class="mp-text">' + esc(t.text) + (t.faellig < HEUTE ? ' <span class="mp-marke">schon fällig</span>' : '') + '</span>' + pille(WER[t.wer], t.wer) + '</li>';
     }).join('') + '</ol>';
   }
+  function lizenzMarken(liz) { return '<ul class="marken schlicht">' + liz.map(function (l) { return '<li data-key="' + esc(l.name) + '"><span>' + esc(l.name) + '</span><small>' + esc(l.text) + '</small></li>'; }).join('') + '</ul>'; }
+  function gruppenMarken(g) { return '<ul class="marken">' + g.map(function (x) { return '<li data-key="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><small>wegen ' + x.grund + '</small></li>'; }).join('') + '</ul>'; }
 
   /* Eine Zeile im Zeitplan. */
   function schritt(v, t, o) {
@@ -176,18 +189,19 @@
     var wann = an ? 'erledigt am ' + L.de(t.erledigt) : L.kurz(t.faellig) + ' · ' + L.relativ(t.faellig);
     var box = t.eigen
       ? '<button type="button" class="haken' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" data-akt="haken" data-vid="' + v.id + '" data-schritt="' + t.key + '" aria-pressed="' + an + '" aria-label="' + (an ? 'Wieder öffnen: ' : 'Abhaken: ') + esc(t.text) + '">' + icon('haken') + '</button>'
-      : '<span class="haken fremd' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" title="' + (an ? 'Von der ' + t.wer + ' erledigt' : 'Wird grün, sobald die ' + t.wer + ' es in Kontor erledigt.') + '">' + icon(an ? 'haken' : 'uhr') + '</span>';
+      : '<span class="haken fremd' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" title="' + (an ? 'Erledigt' : 'Wird grün, sobald ' + teamWort(t.wer) + ' fertig ist.') + '">' + icon(an ? 'haken' : 'uhr') + '</span>';
     var aktion = '';
+    if (o.geraete && v.art === 'Austritt' && t.key === 'rueckgabe' && !an) aktion += '<a class="btn sekundaer klein" href="#/geraete?suche=' + encodeURIComponent(p.vorname + ' ' + p.nachname) + '">' + icon('geraet') + 'Zu den Geräten</a>';
     if (!t.eigen && o.erinnern && !an) {
-      var schon = d.erinnert[schluessel];
-      aktion += schon ? '<span class="still-text">' + icon('haken') + 'Erinnert</span>' : '<button type="button" class="btn sekundaer klein" data-akt="erinnern" data-vid="' + v.id + '" data-schritt="' + t.key + '">' + icon('glocke') + 'Erinnern</button>';
+      aktion += d.erinnert[schluessel] ? '<span class="still-text">' + icon('haken') + 'Erinnert</span>' : '<button type="button" class="btn sekundaer klein" data-akt="erinnern" data-vid="' + v.id + '" data-schritt="' + t.key + '" title="' + (t.wer === 'IT' ? 'Die IT' : 'Das Hardware-Team') + ' bekommt eine kurze Nachricht.">' + icon('glocke') + 'Erinnern</button>';
     }
-    if (!t.eigen && o.demo) aktion += '<button type="button" class="btn demo klein" data-akt="demo" data-vid="' + v.id + '" data-schritt="' + t.key + '" title="Nur im Prototyp: so sieht es aus, wenn die ' + t.wer + ' den Schritt in Kontor erledigt.">' + (an ? 'Demo: zurücknehmen' : 'Demo: ' + t.wer + ' erledigt') + '</button>';
+    if (!t.eigen && o.demo && ui.demo) aktion += '<button type="button" class="btn demo klein" data-akt="demo" data-vid="' + v.id + '" data-schritt="' + t.key + '">' + (an ? 'Zurücknehmen' : 'Als ' + t.wer + ' erledigen') + '</button>';
     return '<li class="schritt l-' + t.lage + '" data-key="' + schluessel + '">' + box +
       '<div class="schritt-mitte"><div class="schritt-titel">' + esc(t.text) + '</div><div class="schritt-meta">' +
-      (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : '') +
-      (o.person ? '' : pille(WER[t.wer], t.wer)) + '<span>' + wann + '</span>' + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + t.wer + '</span>' : '') + '</div></div>' +
-      '<div class="schritt-rechts">' + pille(LAGE[t.lage], t.lage) + aktion + '</div></li>';
+      (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : pille(WER[t.wer], t.wer)) +
+      '<span>' + wann + '</span>' + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + t.wer + '</span>' : '') + '</div>' +
+      (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + esc(t.hilfe) + '</div>' : '') + '</div>' +
+      '<div class="schritt-rechts">' + (t.lage === 'bald' && L.tage(t.faellig) === 0 ? pille('Heute', 'akzent') : pille(LAGE[t.lage], t.lage)) + aktion + '</div></li>';
   }
 
   /* ---------- Rahmen: Menü, Suche, Thema ---------- */
@@ -200,13 +214,14 @@
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
-    var meine = alleAufgaben().filter(function (x) { return x.t.eigen && !x.t.erledigt && L.tage(x.t.faellig) <= 7; }).length;
+    var meine = alleAufgaben().filter(function (x) { return x.t.eigen && !x.t.erledigt && L.tage(x.t.faellig) <= 0; }).length;
     var offen = d.vorgaenge.filter(function (v) { return L.stand(d, v).offen > 0; }).length;
-    var zahl = { uebersicht: meine, vorgaenge: offen };
+    var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen, 'offene Vorgänge'] };
     var html = NAV.map(function (n) {
       if (n[0] === '-') return '<div class="nav-gruppe">' + n[1] + '</div>';
+      var z = zahl[n[0]];
       return '<a class="nav-punkt' + (aktiv === n[0] ? ' an' : '') + '" href="#/' + n[0] + '"' + (aktiv === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2]) + '<span>' + n[1] + '</span>' +
-        (zahl[n[0]] ? '<span class="nav-zahl" title="' + (n[0] === 'uebersicht' ? 'Deine Schritte in den nächsten 7 Tagen' : 'Offene Vorgänge') + '">' + zahl[n[0]] + '</span>' : '') + '</a>';
+        (z && z[0] ? '<span class="nav-zahl" title="' + z[0] + ' ' + z[1] + '"><span aria-hidden="true">' + z[0] + '</span><span class="unsichtbar">, ' + z[0] + ' ' + z[1] + '</span></span>' : '') + '</a>';
     }).join('');
     var t = document.createElement('div'); t.innerHTML = html; gleicheAb($('nav'), t);
     var kr = '<span class="kr-start">Personal</span>' + icon('pfeil');
@@ -217,12 +232,13 @@
   }
   function vorgangName() { var v = findeV(route.id); return v ? L.name(d, v.pid) : 'Vorgang'; }
   function findeV(id) { return d.vorgaenge.filter(function (v) { return v.id === Number(id); })[0]; }
+  function findeG(id) { return d.geraete.filter(function (g) { return g.id === id; })[0]; }
   function zeichneThema() {
     var dunkel = document.documentElement.getAttribute('data-theme') === 'dunkel';
     var k = $('themaKnopf');
     k.innerHTML = icon(dunkel ? 'sonne' : 'mond');
     k.setAttribute('aria-label', dunkel ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln');
-    k.title = dunkel ? 'Hell' : 'Dunkel';
+    k.title = dunkel ? 'Helles Design' : 'Dunkles Design';
   }
   function zeichneSuche() {
     var q = $('suchfeld').value.trim().toLowerCase(), box = $('suchtreffer');
@@ -234,48 +250,65 @@
     });
     d.geraete.forEach(function (g) {
       if ((g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
-        treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.name(d, g.pid) : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
+        treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn === 'wird vergeben' ? L.name(d, g.pid) : g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.name(d, g.pid) : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
     });
-    box.innerHTML = treffer.length ? treffer.slice(0, 8).join('') : '<p class="tr-leer">Nichts gefunden. Versuch es mit einem Namen, einem Team oder einer Seriennummer.</p>';
+    box.innerHTML = treffer.length ? treffer.slice(0, 8).join('') : '<p class="tr-leer">Nichts gefunden. Versuche es mit einem Namen, einem Team oder einer Seriennummer.</p>';
     box.hidden = false;
   }
   function sucheZu() { $('suchfeld').value = ''; $('suchtreffer').hidden = true; }
 
   /* ---------- Seite: Übersicht ---------- */
+  function gruss() { var h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : (h < 18 ? 'Hallo' : 'Guten Abend'); }
+  function topf(t) { var n = L.tage(t.faellig); return n < 0 ? 'ueber' : (n === 0 ? 'heute' : (n <= 7 ? 'woche' : 'spaeter')); }
   function sUebersicht() {
     var alle = alleAufgaben();
     var nachDatum = function (a, b) { return a.t.faellig < b.t.faellig ? -1 : a.t.faellig > b.t.faellig ? 1 : 0; };
     var sichtbar = function (x) { return !x.t.erledigt || ui.gehalten[x.v.id + '-' + x.t.key]; };
     var meine = alle.filter(function (x) { return x.t.eigen && L.tage(x.t.faellig) <= 14 && sichtbar(x); }).sort(nachDatum);
-    var meineOffen = meine.filter(function (x) { return !x.t.erledigt; }).length;
+    var offen = meine.filter(function (x) { return !x.t.erledigt; });
+    var n = { ueber: 0, heute: 0, woche: 0, spaeter: 0 };
+    offen.forEach(function (x) { n[topf(x.t)]++; });
     var it = alle.filter(function (x) { return !x.t.eigen && L.tage(x.t.faellig) <= 7 && sichtbar(x); }).sort(nachDatum);
-    var ueber = alle.filter(function (x) { return x.t.lage === 'ueberfaellig'; }).length;
+    var itOffen = it.filter(function (x) { return !x.t.erledigt; }).length;
+    var ueberAlle = alle.filter(function (x) { return x.t.lage === 'ueberfaellig'; }).length;
     var laufend = function (art) { return d.vorgaenge.filter(function (v) { return v.art === art && L.stand(d, v).offen > 0; }).length; };
-    var kpis = [
-      ['Eintritte', laufend('Eintritt'), 'in Vorbereitung', '#/vorgaenge?filter=Eintritt', 'eintritt', ''],
-      ['Austritte', laufend('Austritt'), 'laufen gerade', '#/vorgaenge?filter=Austritt', 'austritt', ''],
-      ['Wechsel', laufend('Wechsel'), 'laufen gerade', '#/vorgaenge?filter=Wechsel', 'wechsel', ''],
-      ['Überfällig', ueber, ueber === 1 ? 'Schritt über der Frist' : 'Schritte über der Frist', '#/vorgaenge?filter=Offen', 'warn', ueber ? 'rot' : 'gruen']
-    ];
-    var kommend = d.vorgaenge.filter(function (v) { var n = L.tage(v.datum); return n >= 0 && n <= 60; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+    var kommend = d.vorgaenge.filter(function (v) { var k = L.tage(v.datum); return k >= 0 && k <= 60; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
     var plaene = d.personen.filter(function (p) { return p.typ === 'Werkstudent' && p.planBis && !p.austritt; }).sort(function (a, b) { return a.planBis < b.planBis ? -1 : 1; });
-    var zeige = ui.mehrMeine ? meine : meine.slice(0, 6);
 
-    return kopf('Guten Morgen', 'Heute ist ' + L.lang(HEUTE) + '. ' + (meineOffen ? 'In den nächsten 14 Tagen ' + (meineOffen === 1 ? 'wartet 1 Schritt' : 'warten ' + meineOffen + ' Schritte') + ' auf dich.' : 'Bei dir steht gerade nichts an.'),
-        '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>') +
-      '<div class="kpis">' + kpis.map(function (k) {
-        return '<a class="kpi ' + k[5] + '" href="' + k[3] + '"><span class="kpi-icon">' + icon(k[4]) + '</span><span class="kpi-wert">' + k[1] + '</span><span class="kpi-label">' + k[0] + '</span><span class="kpi-unter">' + k[2] + '</span></a>';
-      }).join('') + '</div>' +
+    /* Der Satz, der in 5 Sekunden sagt, was heute los ist. */
+    var titel, unter;
+    if (n.ueber + n.heute === 0) {
+      titel = offen.length ? 'Heute steht für dich nichts an.' : 'Alles erledigt. Schön!';
+      unter = n.woche ? 'Diese Woche ' + (n.woche === 1 ? 'kommt noch 1 Schritt' : 'kommen noch ' + n.woche + ' Schritte') + '. Als Nächstes ist das dran:' : (offen.length ? 'Der nächste Schritt hat noch etwas Zeit:' : 'In den nächsten 14 Tagen wartet nichts auf dich.');
+    } else {
+      titel = n.heute ? (n.heute === 1 ? 'Heute steht 1 Schritt an' : 'Heute stehen ' + n.heute + ' Schritte an') + (n.ueber ? ', ' + (n.ueber === 1 ? '1 ist' : n.ueber + ' sind') + ' überfällig.' : '.') : (n.ueber === 1 ? '1 Schritt ist überfällig.' : n.ueber + ' Schritte sind überfällig.');
+      unter = 'Am besten fängst du hiermit an:';
+    }
+    var erster = offen[0];
+    var kacheln = [['ueber', 'Überfällig', n.ueber, 'err'], ['heute', 'Heute', n.heute, 'akzent'], ['woche', 'Diese Woche', n.woche, 'neutral']];
+    var filter = [{ w: 'alle', t: 'Alle', n: offen.length }, { w: 'ueber', t: 'Überfällig', n: n.ueber }, { w: 'heute', t: 'Heute', n: n.heute }, { w: 'woche', t: 'Diese Woche', n: n.woche }];
+    var gruppen = [['ueber', 'Überfällig'], ['heute', 'Heute'], ['woche', 'Diese Woche'], ['spaeter', 'Nächste Woche']].filter(function (g) { return ui.hFilter === 'alle' || ui.hFilter === g[0]; }).map(function (g) {
+      var z = meine.filter(function (x) { return topf(x.t) === g[0]; });
+      return z.length ? '<li class="gruppe g-' + g[0] + '" data-key="gr-' + g[0] + '"><span>' + g[1] + '</span></li>' + z.map(function (x) { return schritt(x.v, x.t, { person: true }); }).join('') : '';
+    }).join('');
+    var leerText = { alle: 'Alles erledigt. In den nächsten 14 Tagen wartet nichts auf dich.', ueber: 'Nichts überfällig. Du bist auf dem Laufenden.', heute: 'Für heute ist alles erledigt.', woche: 'Diese Woche steht sonst nichts mehr an.' }[ui.hFilter];
+    var kpis = [['Eintritte', laufend('Eintritt'), 'in Vorbereitung', '#/vorgaenge?filter=Eintritt', ''], ['Austritte', laufend('Austritt'), 'laufen', '#/vorgaenge?filter=Austritt', ''], ['Wechsel', laufend('Wechsel'), 'laufen', '#/vorgaenge?filter=Wechsel', ''], ['Überfällig', ueberAlle, 'bei allen zusammen', '#/vorgaenge?filter=' + encodeURIComponent('Überfällig'), ueberAlle ? 'rot' : 'gruen']];
+
+    return kopf(gruss(), 'Heute ist ' + L.lang(HEUTE) + '.', '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>') +
+      '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><span class="etikett">Das steht heute an</span><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
+        (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
+        '<div class="heute-zahlen">' + kacheln.map(function (k) {
+          return '<button type="button" class="kachel k-' + k[3] + (k[2] ? '' : ' null') + '" data-akt="hFilter" data-wert="' + k[0] + '" aria-label="' + k[1] + ': ' + schritteWort(k[2]) + ' für dich. In der Liste zeigen"><b>' + k[2] + '</b><span>' + k[1] + '</span></button>';
+        }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten" aria-label="Wartet auf die IT: ' + schritteWort(itOffen) + '. Dorthin springen"><b>' + itOffen + '</b><span>Wartet auf die IT</span></button></div></section>' +
       '<div class="raster zwei">' +
         '<div class="spalte">' +
-          '<section class="karte"><header class="karte-kopf"><div><h2>Für dich</h2><p>Deine Schritte der nächsten 14 Tage. Einfach abhaken.</p></div><span class="zaehler">' + meineOffen + ' offen</span></header>' +
-            (meine.length ? '<ul class="schritte">' + zeige.map(function (x) { return schritt(x.v, x.t, { person: true }); }).join('') + '</ul>' +
-              (meine.length > 6 ? '<div class="karte-fuss"><button type="button" class="btn still klein" data-akt="umschalten" data-pfad="mehrMeine">' + (ui.mehrMeine ? 'Weniger zeigen' : 'Alle ' + meine.length + ' zeigen') + '</button></div>' : '')
-              : leer('check', 'Alles erledigt. In den nächsten 14 Tagen steht für dich nichts an.')) +
+          '<section class="karte" id="aufgaben"><header class="karte-kopf"><div><h2>Deine Aufgaben</h2><p>Alles, was in den nächsten 14 Tagen bei dir liegt. Klick auf das Kästchen, wenn es erledigt ist.</p></div></header>' +
+            '<div class="karte-leiste">' + chips(filter, ui.hFilter, 'hFilter', 'Aufgaben filtern') + '</div>' +
+            (gruppen ? '<ul class="schritte">' + gruppen + '</ul>' : leer('check', leerText, ui.hFilter === 'alle' ? '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="hFilter" data-wert="alle">Alle Aufgaben zeigen</button>')) +
           '</section>' +
-          '<section class="karte"><header class="karte-kopf"><div><h2>Wartet auf die IT</h2><p>Schritte von IT und Hardware, die diese Woche fällig sind. Du musst nicht nachfragen, ein Klick erinnert.</p></div></header>' +
+          '<section class="karte" id="warten"><header class="karte-kopf"><div><h2>Wartet auf IT und Hardware</h2><p>Was diese Woche bei den anderen liegt. Du musst nicht nachfragen: Ein Klick auf „Erinnern“ schickt eine kurze Nachricht.</p></div></header>' +
             (it.length ? '<ul class="schritte">' + it.map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>'
-              : leer('haken', 'Bei der IT ist diese Woche nichts offen.')) +
+              : leer('haken', 'Bei IT und Hardware ist diese Woche nichts offen.', '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>')) +
           '</section>' +
         '</div>' +
         '<div class="spalte">' +
@@ -285,15 +318,18 @@
               return '<li data-key="k' + v.id + '"><a class="termin" href="#/vorgang/' + v.id + '"><span class="blatt"><b>' + L.tagZahl(v.datum) + '</b><span>' + L.monat(v.datum) + '</span></span>' +
                 '<span class="termin-mitte"><span class="termin-name">' + esc(p.vorname + ' ' + p.nachname) + ' ' + pille(v.art) + '</span><span class="termin-unter">' + esc(p.position) + ' · ' + L.relativ(v.datum) + '</span>' +
                 '<span class="termin-stand">' + balken(st) + '<span>' + st.fertig + ' von ' + st.gesamt + '</span>' + (st.ueber ? '<span class="rot">' + st.ueber + ' überfällig</span>' : '') + '</span></span>' + icon('pfeil', 'weiter') + '</a></li>';
-            }).join('') + '</ul>' : leer('kalender', 'In den nächsten 60 Tagen kommt und geht niemand. Einen neuen Eintritt legst du oben rechts an.')) +
+            }).join('') + '</ul>' : leer('kalender', 'In den nächsten 60 Tagen kommt und geht niemand.', '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>')) +
           '</section>' +
-          '<section class="karte"><header class="karte-kopf"><div><h2>Arbeitspläne der Werkstudenten</h2><p>Gelten immer 3 Monate. 14 Tage vor Ablauf erinnert dich Kontor.</p></div></header>' +
+          '<section class="karte"><header class="karte-kopf"><div><h2>Arbeitspläne der Werkstudenten</h2><p>Ein Plan gilt immer 3 Monate. 14 Tage vor dem Ende wird er hier gelb.</p></div></header>' +
             (plaene.length ? '<ul class="plaene">' + plaene.map(function (p) {
               var bald = L.tage(p.planBis) <= 14;
-              return '<li class="plan' + (bald ? ' bald' : '') + '" data-key="pl' + p.id + '"><div><a href="#/person/' + p.id + '"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong></a> · ' + p.stunden + ' Std. pro Woche<span class="plan-status">' + (bald ? icon('warn') + 'Läuft ' + L.relativ(p.planBis) + ' ab (' + L.de(p.planBis) + ')' : 'Gültig bis ' + L.de(p.planBis)) + '</span></div>' +
-                '<button type="button" class="btn ' + (bald ? 'primaer' : 'sekundaer') + ' klein" data-akt="planVerlaengern" data-pid="' + p.id + '">Verlängern bis ' + L.de(L.plusMonate(p.planBis, 3)) + '</button></li>';
-            }).join('') + '</ul>' : leer('uhr', 'Zurzeit gibt es keine Werkstudenten mit Arbeitsplan.')) +
+              return '<li class="plan' + (bald ? ' bald' : '') + '" data-key="pl' + p.id + '"><div><a href="#/person/' + p.id + '"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong></a> · ' + p.stunden + ' Std. pro Woche<span class="plan-status">' + (bald ? icon('warn') + 'Läuft ' + L.relativ(p.planBis) + ' ab (' + L.de(p.planBis) + ')' : 'Gilt bis ' + L.de(p.planBis)) + '</span></div>' +
+                '<button type="button" class="btn ' + (bald ? 'primaer' : 'sekundaer') + ' klein" data-akt="planVerlaengern" data-pid="' + p.id + '" aria-label="Arbeitsplan von ' + esc(p.vorname) + ' verlängern bis ' + L.de(L.plusMonate(p.planBis, 3)) + '">Verlängern bis ' + L.de(L.plusMonate(p.planBis, 3)) + '</button></li>';
+            }).join('') + '</ul>' : leer('uhr', 'Zurzeit gibt es keine Werkstudenten mit Arbeitsplan.', '<a class="btn sekundaer" href="#/personen">Zu den Personen</a>')) +
           '</section>' +
+          '<section class="karte"><header class="karte-kopf"><div><h2>Auf einen Blick</h2><p>Was gerade läuft. Ein Klick zeigt die Liste dazu.</p></div></header><div class="kpis">' + kpis.map(function (k) {
+            return '<a class="kpi ' + k[4] + '" href="' + k[3] + '"><span class="kpi-wert">' + k[1] + '</span><span class="kpi-label">' + k[0] + '</span><span class="kpi-unter">' + k[2] + '</span></a>';
+          }).join('') + '</div></section>' +
         '</div>' +
       '</div>';
   }
@@ -301,19 +337,22 @@
   /* ---------- Seite: Vorgänge ---------- */
   function sVorgaenge() {
     var q = ui.vSuche.trim().toLowerCase();
-    var zaehle = function (f) { return d.vorgaenge.filter(function (v) { return passtFilter(v, f); }).length; };
     function passtFilter(v, f) {
-      var offen = L.stand(d, v).offen > 0;
-      if (f === 'Offen') return offen;
-      if (f === 'Abgeschlossen') return !offen;
+      var st = L.stand(d, v);
+      if (f === 'Offen') return st.offen > 0;
+      if (f === 'Überfällig') return st.ueber > 0;
+      if (f === 'Abgeschlossen') return st.offen === 0;
       if (f === 'Alle') return true;
       return v.art === f;
     }
+    var zaehle = function (f) { return d.vorgaenge.filter(function (v) { return passtFilter(v, f); }).length; };
     var zeilen = d.vorgaenge.filter(function (v) {
       var p = L.person(d, v.pid) || {};
       return passtFilter(v, ui.vFilter) && (!q || (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + v.art).toLowerCase().indexOf(q) >= 0);
     }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
-    var filter = [['Offen', 'Offen'], ['Eintritt', 'Eintritte'], ['Austritt', 'Austritte'], ['Wechsel', 'Wechsel'], ['Abgeschlossen', 'Abgeschlossen'], ['Alle', 'Alle']].map(function (f) { return { w: f[0], t: f[1], n: zaehle(f[0]) }; });
+    var filter = [['Offen', 'Offen'], ['Überfällig', 'Überfällig'], ['Eintritt', 'Eintritte'], ['Austritt', 'Austritte'], ['Wechsel', 'Wechsel'], ['Abgeschlossen', 'Abgeschlossen'], ['Alle', 'Alle']].map(function (f) { return { w: f[0], t: f[1], n: zaehle(f[0]) }; });
+    var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vSuche" data-wert="">Suche leeren</button>' : (ui.vFilter === 'Alle' || ui.vFilter === 'Offen' ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vFilter" data-wert="Alle">Alle Vorgänge zeigen</button>');
+    var leerSatz = q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang.' : ({ 'Überfällig': 'Nichts überfällig. Alles liegt im Plan.', Abgeschlossen: 'Noch ist kein Vorgang abgeschlossen.', Offen: 'Gerade läuft kein Vorgang.' }[ui.vFilter] || 'Dazu gibt es gerade keinen Vorgang.');
     return kopf('Vorgänge', 'Jeder Eintritt, Austritt und Wechsel mit seinem Zeitplan.', '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>') +
       '<div class="werkzeug">' + chips(filter, ui.vFilter, 'vFilter', 'Vorgänge filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="vSuche">Vorgänge nach Name durchsuchen</label><input id="vSuche" type="search" data-feld="vSuche" value="' + esc(ui.vSuche) + '" placeholder="Name oder Team"></div></div>' +
@@ -324,13 +363,13 @@
           '<span class="z-art">' + pille(v.art) + '<span class="z-datum">' + L.de(v.datum) + ' · ' + L.relativ(v.datum) + '</span></span>' +
           '<span class="z-naechste"><span class="z-klein">Als Nächstes</span>' + (n ? '<span>' + esc(n.text) + '</span><span class="z-klein">' + WER[n.wer] + ' · ' + L.relativ(n.faellig) + '</span>' : '<span class="gruen">' + icon('haken') + 'Alles erledigt</span>') + '</span>' +
           '<span class="z-stand">' + balken(st) + '<span>' + st.fertig + ' von ' + st.gesamt + '</span>' + (st.ueber ? '<span class="rot">' + st.ueber + ' überfällig</span>' : '') + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
-      }).join('') + '</ul>' : '<div class="karte">' + leer('liste', q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang. Prüf die Schreibweise oder wähl einen anderen Filter.' : 'Für diesen Filter gibt es gerade keinen Vorgang. Wähl einen anderen Filter oder leg einen neuen Eintritt an.') + '</div>');
+      }).join('') + '</ul>' : '<div class="karte">' + leer('liste', leerSatz, leerKnopf) + '</div>');
   }
 
   /* ---------- Seite: Vorgang ---------- */
   function sVorgang() {
     var v = findeV(route.id);
-    if (!v) return kopf('Vorgang nicht gefunden', 'Diesen Vorgang gibt es nicht mehr.') + '<div class="karte">' + leer('liste', 'Geh zurück zur Liste und wähl einen Vorgang aus.', '<a class="btn primaer" href="#/vorgaenge">Zu den Vorgängen</a>') + '</div>';
+    if (!v) return kopf('Diesen Vorgang gibt es nicht', 'Vielleicht wurde er zurückgenommen oder der Link ist alt.') + '<div class="karte">' + leer('liste', 'In der Liste findest du alle Vorgänge.', '<a class="btn primaer" href="#/vorgaenge">Zu den Vorgängen</a>') + '</div>';
     var p = L.person(d, v.pid) || {}, st = L.stand(d, v), aufg = L.aufgaben(d, v);
     var tagWort = { Eintritt: 'Erster Tag', Austritt: 'Letzter Tag', Wechsel: 'Wechsel zum' }[v.art];
     var umfang = 2 * Math.PI * 26;
@@ -338,18 +377,18 @@
     var innen = '';
     if (ui.vTab === 'zeitplan') {
       var wer = ['Alle', 'Personal', 'Team', 'IT', 'Hardware'].filter(function (w) { return w === 'Alle' || aufg.some(function (t) { return t.wer === w; }); })
-        .map(function (w) { return { w: w, t: w === 'Alle' ? 'Alle' : (w === 'Personal' ? 'Du (Personal)' : w), n: aufg.filter(function (t) { return (w === 'Alle' || t.wer === w) && !t.erledigt; }).length }; });
+        .map(function (w) { return { w: w, t: w === 'Alle' ? 'Alle' : (w === 'Personal' ? 'Du' : w), n: aufg.filter(function (t) { return (w === 'Alle' || t.wer === w) && !t.erledigt; }).length }; });
       if (!wer.some(function (w) { return w.w === ui.vWer; })) ui.vWer = 'Alle';
       var sicht = aufg.filter(function (t) { return ui.vWer === 'Alle' || t.wer === ui.vWer; });
       var heuteDrin = false, zeilen = '';
       sicht.forEach(function (t) {
         if (!heuteDrin && t.faellig >= HEUTE) { heuteDrin = true; zeilen += '<li class="heute-marke" data-key="heute"><span>Heute, ' + L.de(HEUTE) + '</span></li>'; }
-        zeilen += schritt(v, t, { demo: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'bald' });
+        zeilen += schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'bald' });
       });
-      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>Deine Schritte hakst du selbst ab. Schritte von IT und Hardware werden grün, sobald sie in Kontor erledigt sind.</p></div></header>' +
-        '<div class="karte-leiste">' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') + '</div>' +
-        (sicht.length ? '<ul class="schritte">' + zeilen + '</ul>' : leer('check', 'Für diese Auswahl gibt es keine Schritte.')) +
-        '<p class="karte-hinweis">' + icon('info') + 'Die grauen Demo-Knöpfe gibt es nur im Prototyp. Später meldet Kontor von selbst, was die IT erledigt hat.</p></section>';
+      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT und Hardware liegt, wird von selbst grün, sobald es dort erledigt ist.</p></div></header>' +
+        '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') + '</div>' +
+        (sicht.length ? '<ul class="schritte">' + zeilen + '</ul>' : leer('check', 'Für diese Auswahl gibt es keine Schritte.', '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vWer" data-wert="Alle">Alle Schritte zeigen</button>')) +
+        '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT und Hardware selbst erledigen. Im echten Kontor passiert das von allein.</span></div></section>';
     } else if (ui.vTab === 'angaben') {
       var z = [[tagWort.replace(' zum', ' am'), L.de(v.datum) + ' (' + L.relativ(v.datum) + ')']];
       if (v.art === 'Wechsel') {
@@ -357,12 +396,12 @@
       } else {
         z.push(['Mitarbeitertyp', p.typ], ['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position], ['Vorgesetzte Person', p.chef ? L.name(d, p.chef) : 'keine'], ['Arbeitsmodell', p.modell + (p.buero ? ', Büro ' + p.buero : '')]);
         if (v.art === 'Eintritt') {
-          z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Software und Zugänge', v.d.software || 'Standard'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
+          z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
             ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.plusMonate(v.datum, p.probezeit)) : 'keine']);
-          if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gültig bis ' + L.de(p.planBis)]);
-          z.push(['Notiz für die IT', v.d.notiz || '']);
+          if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gilt bis ' + L.de(p.planBis)]);
+          z.push(['Notiz für IT und Team', v.d.notiz || '']);
         } else {
-          z.push(['Art des Austritts', v.d.austrittArt], ['Postfach', v.d.postfach === 'shared' ? 'wird freigegebenes Postfach' : 'wird nach 30 Tagen gelöscht'], ['Zugriff auf das Postfach', v.d.zugriff ? L.name(d, v.d.zugriff) : ''], ['Dateien gehen an', v.d.dateien ? L.name(d, v.d.dateien) : 'niemanden'], ['Abwesenheitsnotiz', v.d.notiz ? 'ja' : 'nein'], ['Geräte zurück', v.d.geraete === false ? 'keine Geräte' : (v.d.rueckgabe === 'Versand' ? 'per Versandkarton' : 'Abgabe im Büro')]);
+          z.push(['Art des Austritts', v.d.austrittArt], ['Postfach', v.d.postfach === 'shared' ? 'bleibt für das Team lesbar' : 'wird nach 30 Tagen gelöscht'], ['Liest die Mails weiter', v.d.zugriff ? L.name(d, v.d.zugriff) : ''], ['Dateien gehen an', v.d.dateien ? L.name(d, v.d.dateien) : 'niemanden'], ['Abwesenheitsnotiz', v.d.notiz ? 'ja' : 'nein'], ['Geräte zurück', v.d.geraete === false ? 'keine Geräte' : (v.d.rueckgabe === 'Versand' ? 'per Versandkarton' : 'Abgabe im Büro')]);
         }
         innen = '<section class="karte polster"><h2>Angaben zum ' + v.art + '</h2>' + dl(z) + '</section>';
       }
@@ -371,17 +410,19 @@
         return '<li><span class="verlauf-punkt"></span><div><strong>' + esc(e[1]) + '</strong><span>' + L.de(e[0]) + ' · ' + esc(e[2] === 'Personal' ? 'Personal (du)' : e[2]) + '</span></div></li>';
       }).join('') + '</ol></section>';
     }
+    var eigene = aufg.filter(function (t) { return t.eigen && !t.erledigt; })[0];
     return '<a class="zurueck" href="#/vorgaenge">' + icon('zurueck') + 'Alle Vorgänge</a>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(p.vorname + ' ' + p.nachname) + '</h1>' + pille(v.art) + '</div>' +
         '<p class="unter">' + tagWort + ' ' + L.kurz(v.datum) + ' (' + L.relativ(v.datum) + ') · ' + esc(p.position + ' · ' + p.team) + '</p>' +
         '<div class="held-knoepfe"><a class="btn sekundaer klein" href="#/person/' + p.id + '">' + icon('personen') + 'Stammdatenblatt</a></div></div></div>' +
-        '<div class="ring" role="img" aria-label="' + st.fertig + ' von ' + st.gesamt + ' Schritten erledigt"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="ring-bahn"/><circle cx="32" cy="32" r="26" class="ring-wert' + (st.offen === 0 ? ' voll' : '') + '" stroke-dasharray="' + umfang.toFixed(1) + '" stroke-dashoffset="' + (umfang * (1 - st.prozent / 100)).toFixed(1) + '"/></svg><span class="ring-text"><b>' + st.fertig + '</b>von ' + st.gesamt + '</span></div></section>' +
+        '<div class="ring" id="ring" role="img" aria-label="' + st.fertig + ' von ' + st.gesamt + ' Schritten erledigt"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="ring-bahn"/><circle cx="32" cy="32" r="26" class="ring-wert' + (st.offen === 0 ? ' voll' : '') + '" stroke-dasharray="' + umfang.toFixed(1) + '" stroke-dashoffset="' + (umfang * (1 - st.prozent / 100)).toFixed(1) + '"/></svg><span class="ring-text"><b>' + st.fertig + '</b>von ' + st.gesamt + '</span></div></section>' +
+      (ui.neuV === v.id ? '<div class="meldung ok einblenden">' + icon('haken') + '<span><strong>Angelegt.</strong> Der Zeitplan läuft, und alle Beteiligten sehen ihre Schritte.' + (eigene ? ' Als Nächstes bist du dran: „' + esc(eigene.text) + '“ (fällig ' + L.de(eigene.faellig) + ').' : '') + '</span></div>' : '') +
       (st.offen === 0 ? '<div class="meldung ok">' + icon('haken') + '<span>Alles erledigt. Dieser Vorgang ist abgeschlossen.</span></div>' : '') +
       (st.ueber ? '<div class="meldung err">' + icon('warn') + '<span>' + (st.ueber === 1 ? '1 Schritt ist' : st.ueber + ' Schritte sind') + ' überfällig. Du findest ' + (st.ueber === 1 ? 'ihn' : 'sie') + ' rot markiert im Zeitplan.</span></div>' : '') +
-      '<div class="reiter" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (ui.vTab === t[0]) + '" class="reiter-knopf' + (ui.vTab === t[0] ? ' an' : '') + '" data-akt="setze" data-pfad="vTab" data-wert="' + t[0] + '">' + t[1] + (t[0] === 'zeitplan' ? ' <span class="zahl">' + st.offen + '</span>' : '') + '</button>'; }).join('') + '</div>' + innen;
+      '<div class="reiter" role="tablist" aria-label="Ansichten des Vorgangs">' + tabs.map(function (t) { return '<button type="button" role="tab" id="tab-' + t[0] + '" aria-selected="' + (ui.vTab === t[0]) + '" tabindex="' + (ui.vTab === t[0] ? '0' : '-1') + '" class="reiter-knopf' + (ui.vTab === t[0] ? ' an' : '') + '" data-akt="setze" data-pfad="vTab" data-wert="' + t[0] + '">' + t[1] + (t[0] === 'zeitplan' ? ' <span class="zahl">' + st.offen + ' offen</span>' : '') + '</button>'; }).join('') + '</div>' + innen;
   }
   function aenderungsListe(aend) {
-    return '<ul class="aenderungen">' + aend.map(function (a) { return '<li><span class="ae-feld">' + esc(a.feld) + '</span><span class="ae-alt">' + esc(a.alt) + '</span>' + icon('pfeil') + '<span class="ae-neu">' + esc(a.neu) + '</span></li>'; }).join('') + '</ul>';
+    return '<ul class="aenderungen">' + aend.map(function (a) { return '<li data-key="' + esc(a.feld) + '"><span class="ae-feld">' + esc(a.feld) + '</span><span class="ae-alt">' + esc(a.alt) + '</span>' + icon('pfeil') + '<span class="ae-neu">' + esc(a.neu) + '</span></li>'; }).join('') + '</ul>';
   }
 
   /* ---------- Seite: Personen ---------- */
@@ -407,13 +448,13 @@
           '<span class="z-zwei"><span>' + esc(p.team) + '</span><span class="z-klein">' + esc(p.unternehmen) + '</span></span>' +
           '<span class="z-zwei"><span>' + esc(p.typ) + '</span><span class="z-klein">' + esc(p.modell + (p.buero ? ' · ' + p.buero : '')) + '</span></span>' +
           '<span class="z-status">' + pille(st.t, st.k) + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
-      }).join('') + '</ul>' : '<div class="karte">' + leer('personen', 'Niemand passt zu dieser Auswahl. Ändere den Filter oder den Suchtext.') + '</div>');
+      }).join('') + '</ul>' : '<div class="karte">' + leer('personen', q ? 'Zu „' + esc(ui.pSuche) + '“ gibt es hier niemanden.' : 'Niemand passt zu dieser Auswahl.', q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pSuche" data-wert="">Suche leeren</button>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pFilter" data-wert="Alle">Alle Personen zeigen</button>') + '</div>');
   }
 
   /* ---------- Seite: Stammdatenblatt ---------- */
   function sPerson() {
     var p = L.person(d, route.id);
-    if (!p) return kopf('Person nicht gefunden', 'Diese Person gibt es hier nicht.') + '<div class="karte">' + leer('personen', 'Geh zurück zur Liste und wähl eine Person aus.', '<a class="btn primaer" href="#/personen">Zu den Personen</a>') + '</div>';
+    if (!p) return kopf('Diese Person gibt es hier nicht', 'Vielleicht ist der Link alt.') + '<div class="karte">' + leer('personen', 'In der Liste findest du alle Personen.', '<a class="btn primaer" href="#/personen">Zu den Personen</a>') + '</div>';
     var st = L.status(d, p), name = p.vorname + ' ' + p.nachname;
     var geraete = d.geraete.filter(function (g) { return g.pid === p.id; });
     var lager = d.geraete.filter(function (g) { return !g.pid && g.status === 'Frei'; });
@@ -423,30 +464,31 @@
     var gruppen = L.zugehoerigkeit(p), liz = L.lizenzen(p.typ);
     var knoepfe = '';
     if (st.k === 'aktiv') knoepfe = '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a><a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
+    else if (st.k === 'wechselt') knoepfe = '<a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     return '<a class="zurueck" href="#/personen">' + icon('zurueck') + 'Alle Personen</a>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(name) + '</h1>' + pille(st.t, st.k) + '</div>' +
         '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + esc(L.anmeldename(p.vorname, p.nachname)) + '</p></div></div>' +
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
-      (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel in Kontor einträgt. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
+      (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel eingetragen hat. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
       '<div class="raster blatt">' +
-        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['Anzeigename', name], ['Anmeldename', L.anmeldename(p.vorname, p.nachname)], ['Mitarbeitertyp', p.typ], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
+        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.anmeldename(p.vorname, p.nachname)], ['Mitarbeitertyp', p.typ], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
         '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', p.austritt ? L.de(p.austritt) : ''],
           ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', p.stunden + ' Std.'],
-          ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gültig bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard']]) + '</section>' +
+          ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gilt bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard']]) + '</section>' +
         '<section class="karte polster kenjo"><h2>' + icon('schloss') + 'Bleibt in Kenjo</h2><p class="unter">Diese Daten speichert Kontor nicht. Sie bleiben dort, wo sie heute schon liegen.</p><ul class="kenjo-liste">' + LISTEN.kenjo.map(function (k) { return '<li>' + icon('schloss') + esc(k) + '</li>'; }).join('') + '</ul>' +
           '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button></section>' +
-        '<section class="karte polster"><h2>Zuordnung</h2>' + dl([['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position || 'nicht angegeben'], ['Vorgesetzte Person', p.chef ? '<a href="#/person/' + p.chef + '">' + esc(L.name(d, p.chef)) + '</a>' : 'keine', !!p.chef], ['Land', p.land], ['Arbeitsmodell', p.modell], ['Büro', p.buero || 'kein Büro (Homeoffice)']]) +
-          '<p class="hinweis">Ändern geht über „Wechsel melden“. Dann passen sich Gruppen und Kanäle von selbst an.</p></section>' +
-        '<section class="karte polster"><h2>Zugehörigkeit</h2><p class="unter">Ergibt sich automatisch aus der Zuordnung. Du musst nichts auswählen.</p><h3>Gruppen</h3><ul class="marken">' + gruppen.map(function (g) { return '<li><span>' + esc(g.name) + '</span><small>aus ' + g.grund + '</small></li>'; }).join('') + '</ul>' +
-          '<h3>Lizenzen <small>Beispiel, vergibt die IT</small></h3><ul class="marken schlicht">' + liz.map(function (l) { return '<li><span>' + esc(l) + '</span></li>'; }).join('') + '</ul></section>' +
+        '<section class="karte polster"><h2>Zuordnung</h2>' + dl([['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position || 'nicht angegeben'], ['Vorgesetzte Person', p.chef ? '<a href="#/person/' + p.chef + '">' + esc(L.name(d, p.chef)) + '</a>' : 'keine', !!p.chef], ['Land', landT(p.land)], ['Arbeitsmodell', p.modell], ['Büro', p.buero || 'kein Büro (Homeoffice)']]) +
+          '<p class="hinweis">Etwas ändert sich? Dann oben „Wechsel melden“. Alles Weitere passt sich von selbst an.</p></section>' +
+        '<section class="karte polster"><h2>Gehört automatisch zu</h2><p class="unter">Das ergibt sich aus der Zuordnung. Du musst nichts auswählen.</p><h3>Gruppen und Teams-Kanäle</h3>' + gruppenMarken(gruppen) +
+          '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + lizenzMarken(liz) + '</section>' +
         '<section class="karte polster"><h2>Ausstattung</h2>' +
           (geraete.length ? '<ul class="geraete-klein">' + geraete.map(function (g) { return '<li data-key="' + g.id + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="z-haupt"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span class="mono">' + esc(g.sn) + '</span></span>' + pille(g.status) + '</li>'; }).join('') + '</ul>'
-            : leer('geraet', 'Noch kein Gerät ausgegeben. Wähl unten eins aus dem Lager.')) +
-          (st.k !== 'weg' ? (lager.length ? '<div class="ausgabe">' + feld({ label: 'Gerät aus dem Lager ausgeben', pfad: 'zuw', wert: ui.zuw, optionen: lager.map(function (g) { return { w: g.id, t: g.art + ' ' + g.modell + ' (' + g.sn + ')' }; }), leer: 'Gerät wählen' }) +
-            '<button type="button" class="btn primaer" data-akt="zuweisen" data-pid="' + p.id + '">Ausgeben</button></div>' : '<p class="hinweis">Im Lager liegt gerade kein freies Gerät. Unter „Geräte“ kannst du eins eintragen.</p>') : '') + '</section>' +
+            : leer('geraet', esc(p.vorname) + ' hat noch kein Gerät.' + (st.k !== 'weg' && lager.length ? ' Wähle unten eins aus dem Lager.' : ''))) +
+          (st.k !== 'weg' ? (lager.length ? '<div class="ausgabe">' + feld({ label: 'Gerät aus dem Lager ausgeben', pfad: 'zuw', wert: ui.zuw, pflicht: true, optionen: lager.map(function (g) { return { w: g.id, t: g.art + ' ' + g.modell + ' (' + g.sn + ')' }; }), leer: 'Gerät wählen' }) +
+            '<button type="button" class="btn primaer" data-akt="zuweisen" data-pid="' + p.id + '">Ausgeben</button></div>' : '<p class="hinweis">Im Lager liegt gerade kein freies Gerät.</p><a class="btn sekundaer klein" href="#/geraete">' + icon('plus') + 'Gerät eintragen</a>') : '') + '</section>' +
         '<section class="karte polster breit"><h2>Vorgänge von ' + esc(p.vorname) + '</h2>' +
           (vorg.length ? '<ul class="liste eng">' + vorg.map(function (v) { var s = L.stand(d, v); return '<li data-key="pv' + v.id + '"><a class="zeile mini-zeile" href="#/vorgang/' + v.id + '">' + pille(v.art) + '<span class="z-datum">' + L.de(v.datum) + '</span><span class="z-stand">' + balken(s) + '<span>' + s.fertig + ' von ' + s.gesamt + ' erledigt</span></span>' + icon('pfeil', 'weiter') + '</a></li>'; }).join('') + '</ul>'
-            : leer('liste', 'Zu ' + esc(p.vorname) + ' läuft kein Vorgang. Oben kannst du einen Wechsel oder Austritt melden.')) + '</section>' +
+            : leer('liste', 'Zu ' + esc(p.vorname) + ' läuft kein Vorgang.', st.k === 'aktiv' ? '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a>' : '')) + '</section>' +
       '</div>';
   }
 
@@ -456,17 +498,17 @@
   function eFehler() {
     var e = ui.e;
     return {
-      vorname: !e.vorname.trim() ? 'Bitte trag den Vornamen ein.' : '',
-      nachname: !e.nachname.trim() ? 'Bitte trag den Nachnamen ein.' : '',
-      privatMail: !e.privatMail.trim() ? 'Bitte trag die private E-Mail ein. Dorthin geht die Willkommensmail.' : (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.privatMail.trim()) ? 'Die Adresse ist unvollständig. Beispiel: name@beispiel.de' : ''),
-      typ: !e.typ ? 'Bitte wähl den Mitarbeitertyp.' : '',
-      eintritt: !L.gueltig(e.eintritt) ? 'Bitte trag den ersten Arbeitstag ein.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähl ein Datum ab heute.' : ''),
-      befristetBis: e.befristet && !L.gueltig(e.befristetBis) ? 'Bitte trag ein, wann die Befristung endet.' : (e.befristet && L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Das Ende muss nach dem ersten Tag liegen.' : ''),
-      stunden: !(e.stunden > 0) ? 'Bitte trag die Wochenstunden ein.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche sind nicht möglich.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten dürfen höchstens 20 Std. pro Woche arbeiten.' : '')),
-      unternehmen: !e.unternehmen ? 'Bitte wähl das Unternehmen.' : '',
-      team: !e.team ? 'Bitte wähl das Team.' : '',
-      land: !e.land ? 'Bitte wähl das Land.' : '',
-      modell: !e.modell ? 'Bitte wähl das Arbeitsmodell.' : '',
+      vorname: !e.vorname.trim() ? 'Bitte trage den Vornamen ein.' : '',
+      nachname: !e.nachname.trim() ? 'Bitte trage den Nachnamen ein.' : '',
+      privatMail: !e.privatMail.trim() ? 'Bitte trage die private E-Mail ein. Dorthin geht die Willkommensmail.' : (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.privatMail.trim()) ? 'Die Adresse ist unvollständig. Beispiel: name@beispiel.de' : ''),
+      typ: !e.typ ? 'Bitte wähle den Mitarbeitertyp.' : '',
+      eintritt: !L.gueltig(e.eintritt) ? 'Bitte trage den ersten Arbeitstag ein.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähle ein Datum ab heute.' : ''),
+      befristetBis: e.befristet && !L.gueltig(e.befristetBis) ? 'Bitte trage ein, wann die Befristung endet.' : (e.befristet && L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Das Ende muss nach dem ersten Tag liegen.' : ''),
+      stunden: !(e.stunden > 0) ? 'Bitte trage die Wochenstunden ein.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche sind nicht möglich.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten dürfen höchstens 20 Std. pro Woche arbeiten.' : '')),
+      unternehmen: !e.unternehmen ? 'Bitte wähle das Unternehmen.' : '',
+      team: !e.team ? 'Bitte wähle das Team.' : '',
+      land: !e.land ? 'Bitte wähle das Land.' : '',
+      modell: !e.modell ? 'Bitte wähle das Arbeitsmodell.' : '',
       buero: e.modell && e.modell !== 'Homeoffice' && !e.buero ? 'Bei Hybrid und Office brauchen wir ein Büro.' : ''
     };
   }
@@ -477,46 +519,56 @@
     if (!L.gueltig(e.eintritt)) return [];
     return L.aufgaben(d, { id: -1, art: 'Eintritt', pid: -1, datum: e.eintritt, d: { geraet: e.geraet, buddy: e.buddy }, done: {} }, ePerson());
   }
+  function planHinweis(plan) {
+    var vorbei = plan.filter(function (t) { return t.faellig < HEUTE; }).length;
+    return vorbei ? '<div class="meldung info">' + icon('info') + '<span>' + (vorbei === 1 ? '1 Schritt wäre' : vorbei + ' Schritte wären') + ' eigentlich schon fällig, weil der Termin so nah ist. Nach dem Anlegen ' + (vorbei === 1 ? 'steht er' : 'stehen sie') + ' als überfällig ganz oben auf der Übersicht.</span></div>' : '';
+  }
+  function formFuss(step, von, akt, fertigText, neuAkt, dirty) {
+    return '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="' + akt + 'Zurueck">' + (step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button>' +
+      '<span class="form-stand">Schritt ' + step + ' von ' + von + (dirty ? ' · Entwurf gespeichert' : '') + '</span>' +
+      '<button type="submit" class="btn primaer">' + (step === von ? icon('haken') + fertigText : 'Weiter' + icon('pfeil')) + '</button></div>';
+  }
   function sEintritt() {
     var e = ui.e, alleF = eFehler(), F = {};
     Object.keys(alleF).forEach(function (k) { var stufe = Object.keys(E_FELDER).filter(function (n) { return E_FELDER[n].indexOf(k) >= 0; })[0]; F[k] = ui.eVersuch[stufe] ? alleF[k] : ''; });
     var intern = personOptionen(istIntern), plan = ePlan(), ep = ePerson();
     var probeEnde = L.gueltig(e.eintritt) && e.probezeit ? L.de(L.plusMonate(e.eintritt, e.probezeit)) : '';
+    var we = L.gueltig(e.eintritt) ? L.wochenende(e.eintritt) : '';
     var inhalt = '';
     if (e.step === 1) {
-      inhalt = '<h2>Wer kommt?</h2><p class="unter">Nur das Nötigste. Geburtsdatum, Adresse und Bankdaten bleiben in Kenjo.</p><div class="felder">' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer kommt?</h2><p class="unter">Nur das Nötigste. Geburtsdatum, Adresse und Bankdaten bleiben in Kenjo.</p><div class="felder">' +
         feld({ label: 'Vorname', pfad: 'e.vorname', wert: e.vorname, pflicht: true, fehler: F.vorname, mehr: ' autocomplete="off"' }) +
         feld({ label: 'Nachname', pfad: 'e.nachname', wert: e.nachname, pflicht: true, fehler: F.nachname, mehr: ' autocomplete="off"' }) +
         feld({ label: 'Private E-Mail', pfad: 'e.privatMail', wert: e.privatMail, typ: 'email', pflicht: true, fehler: F.privatMail, platz: 'name@beispiel.de', hinweis: 'Dorthin geht die Willkommensmail mit den ersten Zugangsdaten.', mehr: ' autocomplete="off"' }) +
-        feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', platz: '+49 …', hinweis: 'Freiwillig. Hilft bei der sicheren Anmeldung am ersten Tag.', mehr: ' autocomplete="off"' }) + '</div>';
+        feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', platz: '+49 …', hinweis: 'Hilft bei der sicheren Anmeldung am ersten Tag.', mehr: ' autocomplete="off"' }) + '</div>';
     } else if (e.step === 2) {
-      inhalt = '<h2>Vertrag</h2><p class="unter">Daraus berechnet Kontor die Termine im Zeitplan.</p><div class="felder">' +
-        wahl({ label: 'Mitarbeitertyp', pfad: 'e.typ', wert: e.typ, pflicht: true, karten: true, fehler: F.typ, optionen: LISTEN.typen.map(function (t) { return { w: t, t: t, text: LISTEN.typText[t] }; }) }) +
-        feld({ label: 'Erster Arbeitstag', pfad: 'e.eintritt', wert: e.eintritt, typ: 'date', pflicht: true, fehler: F.eintritt, mehr: ' min="' + HEUTE + '"' }) +
-        feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden, typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" inputmode="numeric"', hinweis: e.typ === 'Werkstudent' ? 'Werkstudenten: höchstens 20 Std. pro Woche.' : '' }) +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Vertrag</h2><p class="unter">Daraus berechnet Kontor alle Termine im Zeitplan.</p><div class="felder">' +
+        wahl({ label: 'Mitarbeitertyp', pfad: 'e.typ', wert: e.typ, pflicht: true, karten: true, fehler: F.typ, optionen: LISTEN.typen.map(function (t) { return { w: t, t: t === 'Werkstudent' ? 'Werkstudent/in' : (t === 'Mitarbeiter' ? 'Mitarbeiter/in' : (t === 'Freelancer' ? 'Freelancer/in' : t)), text: LISTEN.typText[t] }; }) }) +
+        feld({ label: 'Erster Arbeitstag', pfad: 'e.eintritt', wert: e.eintritt, typ: 'date', pflicht: true, fehler: F.eintritt, mehr: ' min="' + HEUTE + '"', achtung: !!we, hinweis: !F.eintritt && L.gueltig(e.eintritt) ? (we ? 'Das ist ein ' + we + '. Passt das so?' : L.lang(e.eintritt) + ', ' + L.relativ(e.eintritt) + '.') : '' }) +
+        feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden, typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" inputmode="numeric"', hinweis: e.typ === 'Werkstudent' ? 'Bei Werkstudenten höchstens 20 Std. pro Woche.' : '' }) +
         wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] }) +
         (e.befristet ? feld({ label: 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true }) : '') +
         wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, optionen: [{ w: 0, t: 'Keine' }, { w: 3, t: '3 Monate' }, { w: 6, t: '6 Monate' }], hinweis: probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. 14 Tage vorher erinnert dich Kontor an die Rückmeldung.' : '' }) +
         '</div>' + (e.typ === 'Werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.plusMonate(e.eintritt, 3)) : 'drei Monate ab dem Start') + '. Kontor erinnert dich rechtzeitig an den nächsten.</span></div>' : '');
     } else if (e.step === 3) {
-      inhalt = '<h2>Zuordnung</h2><p class="unter">Feste Werte aus Kontor. Daraus entstehen Gruppen, Kanäle und Verteiler von selbst.</p><div class="felder">' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">Wohin gehört die Person? Daraus ergibt sich von selbst, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.</p><div class="felder">' +
         feld({ label: 'Unternehmen', pfad: 'e.unternehmen', wert: e.unternehmen, optionen: LISTEN.unternehmen, pflicht: true, fehler: F.unternehmen }) +
         feld({ label: 'Team', pfad: 'e.team', wert: e.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
         feld({ label: 'Position', pfad: 'e.position', wert: e.position, platz: 'z. B. Account Executive' }) +
         feld({ label: 'Vorgesetzte Person', pfad: 'e.chef', wert: e.chef, zahl: true, optionen: intern, leer: 'Noch offen' }) +
-        feld({ label: 'Land', pfad: 'e.land', wert: e.land, optionen: LISTEN.laender, pflicht: true, fehler: F.land, leer: false }) +
+        feld({ label: 'Land', pfad: 'e.land', wert: e.land, optionen: LISTEN.laender.map(function (l) { return { w: l, t: landT(l) }; }), pflicht: true, fehler: F.land, leer: false }) +
         wahl({ label: 'Arbeitsmodell', pfad: 'e.modell', wert: e.modell, pflicht: true, karten: true, fehler: F.modell, optionen: LISTEN.modelle.map(function (m) { return { w: m, t: m, text: LISTEN.modellText[m] }; }) }) +
         (e.modell === 'Hybrid' || e.modell === 'Office' ? feld({ label: 'Büro', pfad: 'e.buero', wert: e.buero, optionen: LISTEN.bueros, pflicht: true, fehler: F.buero, breit: true }) : '') +
         '</div>' + (e.modell === 'Homeoffice' ? '<div class="meldung info">' + icon('info') + '<span>Bei Homeoffice gibt es kein Büro. Das Gerät wird nach Hause geschickt.</span></div>' : '');
     } else if (e.step === 4) {
-      var lieferung = e.geraet === 'Kein Gerät' ? 'Kein Gerät nötig. Die Schritte für die Hardware entfallen im Zeitplan.' : (e.modell === 'Homeoffice' ? 'Das Gerät wird rechtzeitig nach Hause geschickt. Die Adresse kommt aus Kenjo.' : 'Das Gerät liegt am ersten Tag im Büro' + (e.buero ? ' ' + e.buero : '') + ' bereit.');
-      inhalt = '<h2>Ausstattung</h2><p class="unter">Was soll am ersten Tag bereitstehen?</p><div class="felder">' +
+      var lieferung = e.geraet === 'Kein Gerät' ? 'Kein Gerät nötig. Die Schritte für die Hardware fallen im Zeitplan weg.' : (e.modell === 'Homeoffice' ? 'Das Gerät wird rechtzeitig nach Hause geschickt. Die Adresse kommt aus Kenjo.' : 'Das Gerät liegt am ersten Tag im Büro' + (e.buero ? ' ' + e.buero : '') + ' bereit.');
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Ausstattung</h2><p class="unter">Was soll am ersten Tag bereitstehen? Das Übliche ist schon ausgewählt.</p><div class="felder">' +
         wahl({ label: 'Gerät', pfad: 'e.geraet', wert: e.geraet, optionen: LISTEN.geraeteWahl }) +
-        '<div class="feld breit"><span class="feld-label" id="w-zub">Zubehör</span><div class="wahl" role="group" aria-labelledby="w-zub">' + LISTEN.zubehoer.map(function (z) { var an = !!e.zubehoer[z]; return '<button type="button" class="wahl-knopf' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="e.zubehoer.' + z + '"><span class="wahl-titel">' + icon(an ? 'haken' : 'plus') + z + '</span></button>'; }).join('') + '</div></div>' +
-        feld({ label: 'Software und Zugänge', pfad: 'e.software', wert: e.software, mehrzeilig: true, breit: true, platz: 'z. B. Figma, Zugang zum CRM', hinweis: 'Freiwillig. Die IT sieht das als Hinweis im Vorgang.' }) +
+        '<div class="feld breit"><span class="feld-label" id="w-zub">Zubehör <span class="freiwillig">antippen zum An- und Abwählen</span></span><div class="wahl" role="group" aria-labelledby="w-zub">' + LISTEN.zubehoer.map(function (z) { var an = !!e.zubehoer[z]; return '<button type="button" class="wahl-knopf' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="e.zubehoer.' + z + '"><span class="wahl-titel">' + icon(an ? 'haken' : 'plus') + z + '</span></button>'; }).join('') + '</div></div>' +
+        feld({ label: 'Besondere Programme oder Zugänge', pfad: 'e.software', wert: e.software, mehrzeilig: true, breit: true, platz: 'z. B. Figma, Zugang zum CRM', hinweis: 'Outlook, Teams, Word und Excel sind immer dabei. Hier nur eintragen, was darüber hinausgeht.' }) +
         '</div><div class="meldung info">' + icon('geraet') + '<span>' + lieferung + '</span></div>';
     } else if (e.step === 5) {
-      inhalt = '<h2>Erster Tag</h2><p class="unter">Damit der Start gut klappt.</p><div class="felder">' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Erster Tag</h2><p class="unter">Damit der Start gut klappt.</p><div class="felder">' +
         wahl({ label: 'Beginn', pfad: 'e.startZeit', wert: e.startZeit, optionen: LISTEN.startZeiten.map(function (z) { return { w: z, t: z + ' Uhr' }; }) }) +
         feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: intern, leer: 'Noch offen', breit: true, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen.' }) +
         feld({ label: 'Notiz für IT und Team', pfad: 'e.notiz', wert: e.notiz, mehrzeilig: true, breit: true, platz: 'z. B. kommt erst um 10 Uhr, braucht einen höhenverstellbaren Tisch' }) + '</div>';
@@ -524,26 +576,25 @@
       var bloecke = [
         ['Person', 1, [['Name', (e.vorname + ' ' + e.nachname).trim()], ['Private E-Mail', e.privatMail], ['Mobilnummer', e.mobil || 'keine']]],
         ['Vertrag', 2, [['Mitarbeitertyp', e.typ], ['Erster Tag', L.de(e.eintritt)], ['Befristung', e.befristet ? 'bis ' + L.de(e.befristetBis) : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate, bis ' + probeEnde : 'keine'], ['Wochenstunden', e.stunden + ' Std.']]],
-        ['Zuordnung', 3, [['Unternehmen', e.unternehmen], ['Team', e.team], ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', e.land], ['Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : '')]]],
-        ['Ausstattung', 4, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Software und Zugänge', e.software || 'Standard']]],
+        ['Zuordnung', 3, [['Unternehmen', e.unternehmen], ['Team', e.team], ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], ['Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : '')]]],
+        ['Ausstattung', 4, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
         ['Erster Tag', 5, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
       ];
-      inhalt = '<h2>Alles richtig?</h2><p class="unter">Mit „Ändern“ springst du zurück in den Schritt. Angelegt wird erst nach deiner Bestätigung.</p><div class="pruefen">' + bloecke.map(function (b) {
-        return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3><button type="button" class="btn still klein" data-akt="eStufe" data-nr="' + b[1] + '">Ändern</button></div>' + dl(b[2]) + '</div>';
-      }).join('') + '</div><h3 class="abstand">So sieht der Zeitplan aus <small>' + plan.length + ' Schritte</small></h3>' + miniPlan(plan);
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Alles richtig?</h2><p class="unter">Mit „Ändern“ springst du zurück in den Schritt. Angelegt wird erst, wenn du unten bestätigst.</p><div class="pruefen">' + bloecke.map(function (b) {
+        return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3><button type="button" class="btn still klein" data-akt="eStufe" data-nr="' + b[1] + '" aria-label="' + b[0] + ' ändern">' + icon('stift') + 'Ändern</button></div>' + dl(b[2]) + '</div>';
+      }).join('') + '</div><h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + miniPlan(plan);
     }
     var fehlerBox = ui.eVersuch[e.step] && !eStufeOk(e.step) ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Es fehlt noch etwas. Bitte ergänze die rot markierten Felder.</span></div>' : '';
     var gruppen = L.zugehoerigkeit(ep), liz = L.lizenzen(e.typ);
-    return kopf('Neuer Eintritt', 'Einmal ausfüllen. Kontor macht daraus Konto, Gruppen und den Zeitplan.') +
+    return kopf('Neuer Eintritt', 'Einmal ausfüllen. Den Rest planen wir für dich: Konto, Programme, Gerät und alle Termine.') +
       schritteLeiste(E_NAMEN, e.step, 'eStufe') +
       '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="e">' + fehlerBox + '<div class="einblenden" data-key="e' + e.step + '">' + inhalt + '</div>' +
-        '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="eZurueck">' + (e.step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button><span class="form-stand">Schritt ' + e.step + ' von 6</span>' +
-        '<button type="submit" class="btn primaer">' + (e.step === 6 ? icon('haken') + 'Eintritt anlegen' : 'Weiter' + icon('pfeil')) + '</button></div></form>' +
-      '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>So entsteht das Konto</h2></div>' +
-        '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono">' + esc(L.anmeldename(e.vorname, e.nachname)) + '</span></div></div>' +
-        '<h3>Gruppen</h3>' + (gruppen.length ? '<ul class="marken">' + gruppen.map(function (g) { return '<li data-key="' + esc(g.name) + '"><span>' + esc(g.name) + '</span><small>aus ' + g.grund + '</small></li>'; }).join('') + '</ul>' : '<p class="hinweis">Erscheinen, sobald du in Schritt 3 Unternehmen und Team gewählt hast.</p>') +
-        '<h3>Lizenzen <small>Beispiel, vergibt die IT</small></h3>' + (liz.length ? '<ul class="marken schlicht">' + liz.map(function (l) { return '<li data-key="' + l + '"><span>' + l + '</span></li>'; }).join('') + '</ul>' : '<p class="hinweis">Ergeben sich aus dem Mitarbeitertyp in Schritt 2.</p>') +
-        '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Geburtsdatum, Adresse, Steuer- und Bankdaten bleiben in Kenjo. Konto und Lizenzen legt die IT in Kontor an.</span></div></aside></div>';
+        formFuss(e.step, 6, 'e', 'Eintritt anlegen', '', angefangen(e, leerE)) + '</form>' +
+      '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Das richtet die IT daraus ein</h2></div>' +
+        '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono">' + esc(L.anmeldename(e.vorname, e.nachname)) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
+        '<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du in Schritt 3 Unternehmen und Team gewählt hast.</p>') +
+        '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du in Schritt 2 den Mitarbeitertyp gewählt hast.</p>') +
+        '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Geburtsdatum, Adresse, Steuer- und Bankdaten bleiben in Kenjo.</span></div></aside></div>';
   }
 
   /* ---------- Seite: Austritt ---------- */
@@ -551,8 +602,8 @@
   var A_FELDER = { 1: ['pid', 'datum', 'austrittArt'], 2: ['zugriff'], 3: [], 4: [] };
   function aFehler() {
     var a = ui.a;
-    return { pid: !a.pid ? 'Bitte wähl die Person.' : '', datum: !L.gueltig(a.datum) ? 'Bitte trag den letzten Arbeitstag ein.' : '', austrittArt: !a.austrittArt ? 'Bitte wähl die Art des Austritts.' : '',
-      zugriff: a.postfach === 'shared' && !a.zugriff ? 'Bitte wähl, wer Zugriff auf das Postfach bekommt.' : '' };
+    return { pid: !a.pid ? 'Bitte wähle die Person.' : '', datum: !L.gueltig(a.datum) ? 'Bitte trage den letzten Arbeitstag ein.' : '', austrittArt: !a.austrittArt ? 'Bitte wähle die Art des Austritts.' : '',
+      zugriff: a.postfach === 'shared' && !a.zugriff ? 'Bitte wähle, wer die Mails weiter lesen darf.' : '' };
   }
   function aStufeOk(n) { var f = aFehler(); return A_FELDER[n].every(function (k) { return !f[k]; }); }
   function aPlan() {
@@ -569,42 +620,41 @@
     var geraete = p ? d.geraete.filter(function (g) { return g.pid === p.id; }) : [];
     var plan = aPlan(), inhalt = '';
     if (a.step === 1) {
-      inhalt = '<h2>Wer geht?</h2><p class="unter">Kontor plant daraus Übergabe, Sperre, Postfach und Geräterückgabe.</p><div class="felder">' +
-        feld({ label: 'Person', pfad: 'a.pid', wert: a.pid, zahl: true, optionen: personOptionen(function (x) { return L.status(d, x).k === 'aktiv'; }), pflicht: true, fehler: F.pid, breit: true, hinweis: p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen + ' · dabei seit ' + L.de(p.eintritt)) : '' }) +
-        feld({ label: 'Letzter Arbeitstag', pfad: 'a.datum', wert: a.datum, typ: 'date', pflicht: true, fehler: F.datum, hinweis: L.gueltig(a.datum) ? 'Das ist ' + L.relativ(a.datum) + '. Das Konto wird am Tag danach gesperrt.' : '' }) +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer geht?</h2><p class="unter">Daraus planen wir Übergabe, Kontosperre, Postfach und die Rückgabe der Geräte.</p><div class="felder">' +
+        feld({ label: 'Person', pfad: 'a.pid', wert: a.pid, zahl: true, optionen: personOptionen(istIntern), pflicht: true, fehler: F.pid, breit: true, hinweis: p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen + ' · dabei seit ' + L.de(p.eintritt)) : 'Hier stehen alle, die gerade bei uns arbeiten.' }) +
+        feld({ label: 'Letzter Arbeitstag', pfad: 'a.datum', wert: a.datum, typ: 'date', pflicht: true, fehler: F.datum, achtung: L.gueltig(a.datum) && L.tage(a.datum) < 0, hinweis: L.gueltig(a.datum) ? (L.tage(a.datum) < 0 ? 'Das war ' + L.relativ(a.datum) + '. Alle Schritte sind dann sofort fällig.' : L.lang(a.datum) + ', ' + L.relativ(a.datum) + '. Am Tag danach wird das Konto gesperrt.') : '' }) +
         wahl({ label: 'Art des Austritts', pfad: 'a.austrittArt', wert: a.austrittArt, pflicht: true, fehler: F.austrittArt, optionen: LISTEN.austrittArten }) + '</div>';
     } else if (a.step === 2) {
       var notizText = 'Vielen Dank für Ihre Nachricht. Ich bin nicht mehr im Unternehmen tätig. Bitte wenden Sie sich an ' + (a.zugriff ? L.name(d, a.zugriff) : 'meine Kolleginnen und Kollegen') + '.';
-      inhalt = '<h2>Übergabe</h2><p class="unter">Was passiert mit den Mails und Dateien von ' + esc(vor) + '?</p><div class="felder">' +
-        wahl({ label: 'Postfach', pfad: 'a.postfach', wert: a.postfach, karten: true, optionen: [
-          { w: 'shared', t: 'In ein freigegebenes Postfach umwandeln (empfohlen)', text: 'Die Mails bleiben erhalten, die Lizenz wird trotzdem frei. Ohne diesen Schritt wären die Mails mit der Lizenz weg.' },
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Übergabe</h2><p class="unter">Was passiert mit den Mails und Dateien von ' + esc(vor) + '?</p><div class="felder">' +
+        wahl({ label: 'Mails von ' + vor, pfad: 'a.postfach', wert: a.postfach, karten: true, optionen: [
+          { w: 'shared', t: 'Aufheben und fürs Team lesbar machen (empfohlen)', text: 'Die Mails bleiben erhalten, und es fallen keine Kosten mehr an. Die IT nennt das „freigegebenes Postfach“.' },
           { w: 'loeschen', t: 'Nach 30 Tagen löschen', text: 'Nur wenn sicher nichts Wichtiges darin liegt.' }] }) +
-        (a.postfach === 'shared' ? feld({ label: 'Zugriff auf das Postfach für', pfad: 'a.zugriff', wert: a.zugriff, zahl: true, optionen: andere, pflicht: true, fehler: F.zugriff }) : '') +
-        feld({ label: 'OneDrive-Dateien gehen an', pfad: 'a.dateien', wert: a.dateien, zahl: true, optionen: andere, leer: 'Niemanden' }) +
-        wahl({ label: 'Abwesenheitsnotiz einrichten?', pfad: 'a.notiz', wert: a.notiz, optionen: [{ w: true, t: 'Ja' }, { w: false, t: 'Nein' }] }) +
-        (a.notiz ? '<div class="feld breit"><span class="feld-label">Vorschau der Abwesenheitsnotiz</span><div class="mailvorschau">' + icon('mail') + '<p>' + esc(notizText) + '</p></div></div>' : '') + '</div>';
+        (a.postfach === 'shared' ? feld({ label: 'Wer darf die Mails weiter lesen?', pfad: 'a.zugriff', wert: a.zugriff, zahl: true, optionen: andere, pflicht: true, fehler: F.zugriff }) : '') +
+        feld({ label: 'Wer bekommt die Dateien (OneDrive)?', pfad: 'a.dateien', wert: a.dateien, zahl: true, optionen: andere, leer: 'Niemand' }) +
+        wahl({ label: 'Automatische Antwort auf neue Mails einrichten?', pfad: 'a.notiz', wert: a.notiz, optionen: [{ w: true, t: 'Ja' }, { w: false, t: 'Nein' }] }) +
+        (a.notiz ? '<div class="feld breit"><span class="feld-label">So sieht die Abwesenheitsnotiz aus</span><div class="mailvorschau">' + icon('mail') + '<p>' + esc(notizText) + '</p></div></div>' : '') + '</div>';
     } else if (a.step === 3) {
-      inhalt = '<h2>Geräte zurück</h2><p class="unter">Diese Geräte sind ' + esc(vor) + ' zugeordnet. Abgehakt heißt: kommt zurück.</p>' +
-        (geraete.length ? '<ul class="auswahl-liste">' + geraete.map(function (g) { var an = !!a.geraete[g.id]; return '<li><button type="button" class="auswahl-zeile' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="a.geraete.' + g.id + '"><span class="haken klein' + (an ? ' an' : '') + '">' + icon('haken') + '</span><span class="z-haupt"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span class="mono">' + esc(g.sn) + '</span></span></button></li>'; }).join('') + '</ul><div class="felder">' +
-          wahl({ label: 'Wie kommen die Geräte zurück?', pfad: 'a.rueckgabe', wert: a.rueckgabe, optionen: [{ w: 'Büro', t: 'Abgabe im Büro' }, { w: 'Versand', t: 'Versandkarton nach Hause' }] }) + '</div>'
-          : leer('geraet', esc(vor) + ' hat keine Geräte. Hier gibt es nichts zu tun, geh einfach weiter.'));
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Geräte zurück</h2><p class="unter">' + (geraete.length ? 'Diese Geräte hat ' + esc(vor) + '. Ein Haken heißt: kommt zurück.' : '') + '</p>' +
+        (geraete.length ? '<ul class="auswahl-liste">' + geraete.map(function (g) { var an = !!a.geraete[g.id]; return '<li><button type="button" class="auswahl-zeile' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="a.geraete.' + g.id + '"><span class="haken klein' + (an ? ' an' : '') + '">' + icon('haken') + '</span><span class="z-haupt"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span class="mono">' + esc(g.sn) + '</span></span><span class="z-klein">' + (an ? 'kommt zurück' : 'bleibt bei ' + esc(vor)) + '</span></button></li>'; }).join('') + '</ul><div class="felder">' +
+          wahl({ label: 'Wie kommen die Geräte zurück?', pfad: 'a.rueckgabe', wert: a.rueckgabe, optionen: [{ w: 'Büro', t: 'Abgabe im Büro' }, { w: 'Versand', t: 'Versandkarton nach Hause' }] }) + '</div><div class="meldung info">' + icon('info') + '<span>Sobald ein Gerät da ist, bestätigst du die Rückgabe unter „Geräte“. Der Schritt im Zeitplan wird dann von selbst grün.</span></div>'
+          : leer('geraet', esc(vor) + ' hat keine Geräte von uns. Hier gibt es nichts zu tun, klick einfach auf „Weiter“.'));
     } else {
       var zurueck = geraete.filter(function (g) { return a.geraete[g.id]; });
-      inhalt = '<h2>Alles richtig?</h2><p class="unter">Gemeldet wird erst nach deiner Bestätigung.</p>' + dl([['Person', p ? p.vorname + ' ' + p.nachname : ''], ['Letzter Arbeitstag', L.de(a.datum)], ['Art', a.austrittArt],
-        ['Postfach', a.postfach === 'shared' ? 'freigegebenes Postfach für ' + L.name(d, a.zugriff) : 'nach 30 Tagen löschen'], ['Dateien gehen an', a.dateien ? L.name(d, a.dateien) : 'niemanden'], ['Abwesenheitsnotiz', a.notiz ? 'ja' : 'nein'],
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Alles richtig?</h2><p class="unter">Gemeldet wird erst, wenn du unten bestätigst.</p>' + dl([['Person', p ? p.vorname + ' ' + p.nachname : ''], ['Letzter Arbeitstag', L.de(a.datum)], ['Art', a.austrittArt],
+        ['Mails', a.postfach === 'shared' ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : 'werden nach 30 Tagen gelöscht'], ['Dateien gehen an', a.dateien ? L.name(d, a.dateien) : 'niemanden'], ['Abwesenheitsnotiz', a.notiz ? 'ja' : 'nein'],
         ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Rückgabe', zurueck.length ? (a.rueckgabe === 'Büro' ? 'Abgabe im Büro' : 'per Versandkarton') : '']]) +
-        '<h3 class="abstand">So sieht der Zeitplan aus <small>' + plan.length + ' Schritte</small></h3>' + miniPlan(plan);
+        '<h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + miniPlan(plan);
     }
     var fehlerBox = ui.aVersuch[a.step] && !aStufeOk(a.step) ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Es fehlt noch etwas. Bitte ergänze die rot markierten Felder.</span></div>' : '';
     return kopf('Austritt melden', 'Vier kurze Schritte. Danach weiß jede Stelle, was wann zu tun ist.') + schritteLeiste(A_NAMEN, a.step, 'aStufe') +
-      '<div class="raster assistent schmal"><form class="karte polster formular" novalidate data-form="a">' + fehlerBox + '<div class="einblenden" data-key="a' + a.step + '">' + inhalt + '</div>' +
-      '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="aZurueck">' + (a.step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button><span class="form-stand">Schritt ' + a.step + ' von 4</span>' +
-      '<button type="submit" class="btn primaer">' + (a.step === 4 ? icon('haken') + 'Austritt melden' : 'Weiter' + icon('pfeil')) + '</button></div></form>' +
+      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="a">' + fehlerBox + '<div class="einblenden" data-key="a' + a.step + '">' + inhalt + '</div>' +
+      formFuss(a.step, 4, 'a', 'Austritt melden', '', angefangen(a, leerA)) + '</form>' +
       '<aside class="karte polster vorschau"><div class="vorschau-kopf"><span class="etikett">Gut zu wissen</span><h2>Das passiert danach</h2></div><ul class="ablauf">' +
         '<li>' + icon('personen') + '<span><strong>Vorher:</strong> Übergabe im Team, Zeugnis und der Termin für die Geräte.</span></li>' +
-        '<li>' + icon('schloss') + '<span><strong>Am Tag danach:</strong> Die IT sperrt das Konto und sammelt die Zugänge ein.</span></li>' +
-        '<li>' + icon('mail') + '<span><strong>Erst das Postfach, dann die Lizenz:</strong> So gehen keine Mails verloren, und es bleiben keine Lizenzen an gesperrten Konten hängen.</span></li>' +
-        '<li>' + icon('geraet') + '<span><strong>Zum Schluss:</strong> Geräte prüfen, zurücksetzen und wieder ins Lager.</span></li></ul></aside></div>';
+        '<li>' + icon('schloss') + '<span><strong>Am Tag danach:</strong> Die IT sperrt das Konto und entzieht alle Zugänge.</span></li>' +
+        '<li>' + icon('mail') + '<span><strong>Erst die Mails sichern, dann die Lizenz freigeben:</strong> So geht nichts verloren, und wir zahlen nicht für Konten, die niemand mehr nutzt.</span></li>' +
+        '<li>' + icon('geraet') + '<span><strong>Zum Schluss:</strong> Geräte prüfen, Daten löschen und zurück ins Lager.</span></li></ul></aside></div>';
   }
 
   /* ---------- Seite: Wechsel ---------- */
@@ -617,9 +667,9 @@
   }
   function xFehler() {
     var x = ui.x, p = L.person(d, x.pid);
-    return { pid: !p ? 'Bitte wähl die Person.' : '', datum: !L.gueltig(x.datum) ? 'Bitte trag ein, ab wann der Wechsel gilt.' : '',
+    return { pid: !p ? 'Bitte wähle die Person.' : '', datum: !L.gueltig(x.datum) ? 'Bitte trage ein, ab wann der Wechsel gilt.' : '',
       buero: p && x.neu.modell !== 'Homeoffice' && !x.neu.buero ? 'Bei Hybrid und Office brauchen wir ein Büro.' : '',
-      nichts: p && xAenderungen().length === 0 ? 'Du hast noch nichts geändert. Wähl links mindestens einen neuen Wert.' : '' };
+      nichts: p && xAenderungen().length === 0 ? 'Du hast noch nichts geändert. Wähle unter „Neue Werte“ mindestens einen neuen Wert.' : '' };
   }
   function sWechsel() {
     var x = ui.x, p = L.person(d, x.pid), aend = xAenderungen(), alleF = xFehler(), F = {};
@@ -628,57 +678,62 @@
     var gAlt = p ? L.zugehoerigkeit(p).map(function (g) { return g.name; }) : [];
     var gNeu = p ? L.zugehoerigkeit(Object.assign({}, p, x.neu, { chef: Number(x.neu.chef) })).map(function (g) { return g.name; }) : [];
     var marken = function (liste, andere, klasse) { return '<ul class="marken schlicht">' + liste.map(function (g) { return '<li class="' + (andere.indexOf(g) < 0 ? klasse : '') + '" data-key="' + esc(g) + '"><span>' + esc(g) + '</span></li>'; }).join('') + '</ul>'; };
+    var teamNeu = p && x.neu.team !== p.team, chefGleich = p && Number(x.neu.chef) === Number(p.chef || 0);
+    var chefHinweis = teamNeu && chefGleich ? (p.chef ? 'Neues Team: Bleibt ' + esc(L.name(d, p.chef)) + ' die vorgesetzte Person? Sonst hier ändern.' : 'Neues Team: Gibt es jetzt eine vorgesetzte Person?') : '';
     return kopf('Wechsel melden', 'Neues Team, neue Position oder anderes Büro. Ändere nur, was sich ändert.') +
       '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="x">' +
         (fehlt ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>' + esc(alleF.pid || alleF.datum || alleF.buero || alleF.nichts) + '</span></div>' : '') +
         '<h2>Wer wechselt, und ab wann?</h2><div class="felder">' +
-        feld({ label: 'Person', pfad: 'x.pid', wert: x.pid, zahl: true, optionen: personOptionen(function (q) { return L.status(d, q).k === 'aktiv'; }), pflicht: true, fehler: F.pid, hinweis: p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) : '' }) +
-        feld({ label: 'Gilt ab', pfad: 'x.datum', wert: x.datum, typ: 'date', pflicht: true, fehler: F.datum }) + '</div>' +
-        (p ? '<h2 class="abstand">Neue Werte</h2><p class="unter">Vorausgefüllt mit dem heutigen Stand.</p><div class="felder">' +
-          feld({ label: 'Unternehmen', pfad: 'x.neu.unternehmen', wert: x.neu.unternehmen, optionen: LISTEN.unternehmen, leer: false }) +
-          feld({ label: 'Team', pfad: 'x.neu.team', wert: x.neu.team, optionen: LISTEN.teams, leer: false }) +
+        feld({ label: 'Person', pfad: 'x.pid', wert: x.pid, zahl: true, optionen: personOptionen(function (q) { return L.status(d, q).k === 'aktiv'; }), pflicht: true, fehler: F.pid, hinweis: p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) : 'Wer schon einen Wechsel oder Austritt laufen hat, steht nicht in der Liste.' }) +
+        feld({ label: 'Gilt ab', pfad: 'x.datum', wert: x.datum, typ: 'date', pflicht: true, fehler: F.datum, hinweis: L.gueltig(x.datum) ? L.lang(x.datum) + ', ' + L.relativ(x.datum) + '.' : '' }) + '</div>' +
+        (p ? '<h2 class="abstand">Neue Werte</h2><p class="unter">Hier steht der heutige Stand. Ändere nur, was neu ist. Rechts siehst du sofort den Unterschied.</p><div class="felder">' +
+          feld({ label: 'Unternehmen', pfad: 'x.neu.unternehmen', wert: x.neu.unternehmen, optionen: LISTEN.unternehmen, leer: false, pflicht: true }) +
+          feld({ label: 'Team', pfad: 'x.neu.team', wert: x.neu.team, optionen: LISTEN.teams, leer: false, pflicht: true }) +
           feld({ label: 'Position', pfad: 'x.neu.position', wert: x.neu.position }) +
-          feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: personOptionen(function (q) { return istIntern(q) && q.id !== p.id; }), leer: 'Keine' }) +
-          feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false }) +
+          feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: personOptionen(function (q) { return istIntern(q) && q.id !== p.id; }), leer: 'Keine', hinweis: chefHinweis, achtung: !!chefHinweis }) +
+          feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true }) +
           (x.neu.modell !== 'Homeoffice' ? feld({ label: 'Büro', pfad: 'x.neu.buero', wert: x.neu.buero, optionen: LISTEN.bueros, pflicht: true, fehler: F.buero }) : '') + '</div>'
-          : '<div class="leer klein">' + icon('wechsel') + '<p>Wähl zuerst die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.</p></div>') +
-        '<div class="form-fuss"><a class="btn sekundaer" href="#/uebersicht">Abbrechen</a><span class="form-stand"></span><button type="submit" class="btn primaer">' + icon('haken') + 'Wechsel melden</button></div></form>' +
+          : '<div class="leer klein">' + icon('wechsel') + '<p>Wähle zuerst oben die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.</p></div>') +
+        '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="xZurueck">Abbrechen</button><span class="form-stand">' + (p && aend.length ? (aend.length === 1 ? '1 Änderung' : aend.length + ' Änderungen') : '') + '</span><button type="submit" class="btn primaer">' + icon('haken') + 'Wechsel melden</button></div></form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Was sich ändert</h2></div>' +
         (aend.length ? aenderungsListe(aend) : '<p class="hinweis">' + (p ? 'Noch nichts geändert. Sobald du links einen Wert änderst, siehst du hier alt und neu.' : 'Hier siehst du alt und neu nebeneinander, sobald du eine Person gewählt hast.') + '</p>') +
-        (p ? '<h3>Gruppen vorher</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gruppen nachher</h3>' + marken(gNeu, gAlt, 'rein') +
-          '<div class="vorschau-fuss">' + icon('info') + '<span>Gruppen und Kanäle passen sich an, sobald die IT den Wechsel in Kontor einträgt. Du musst nichts einzeln bestellen.</span></div>' : '') + '</aside></div>';
+        (p ? '<h3>Gehört heute zu</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gehört danach zu</h3>' + marken(gNeu, gAlt, 'rein') +
+          '<div class="vorschau-fuss">' + icon('info') + '<span>Teams-Kanäle und Verteiler stellen sich um, sobald die IT den Wechsel eingetragen hat. Du musst nichts einzeln bestellen.</span></div>' : '') + '</aside></div>';
   }
 
   /* ---------- Seite: Geräte ---------- */
-  var G_WEITER = { Bestellt: ['Vorbereitet', 'Ist vorbereitet'], Vorbereitet: ['Ausgegeben', 'Ist ausgegeben'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Rückgabe bestätigen'] };
+  var G_WEITER = { Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
   function sGeraete() {
     var q = ui.gSuche.trim().toLowerCase(), n = ui.gNeu;
-    var filter = ['Alle'].concat(LISTEN.geraeteStatus).map(function (s) { return { w: s, t: s, n: d.geraete.filter(function (g) { return s === 'Alle' || g.status === s; }).length }; });
+    var filter = ['Alle'].concat(LISTEN.geraeteStatus).map(function (s) { return { w: s, t: G_TEXT[s] || s, n: d.geraete.filter(function (g) { return s === 'Alle' || g.status === s; }).length }; });
     var zeilen = d.geraete.filter(function (g) { return (ui.gFilter === 'Alle' || g.status === ui.gFilter) && (!q || (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? L.name(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) >= 0); });
     var form = '';
     if (n) {
-      var fm = n.versuch && !n.modell.trim() ? 'Bitte trag das Modell ein.' : '';
-      var fs = n.versuch ? (!n.sn.trim() ? 'Bitte trag die Seriennummer ein.' : (d.geraete.some(function (g) { return g.sn.toLowerCase() === n.sn.trim().toLowerCase(); }) ? 'Diese Seriennummer gibt es schon.' : '')) : '';
-      form = '<form class="karte polster formular einblenden" novalidate data-form="g"><h2>Gerät eintragen</h2><p class="unter">Die Seriennummer steht meist auf der Unterseite oder auf dem Karton.</p>' +
+      var fm = n.versuch && !n.modell.trim() ? 'Bitte trage das Modell ein.' : '';
+      var fs = n.versuch ? (!n.sn.trim() ? 'Bitte trage die Seriennummer ein.' : (d.geraete.some(function (g) { return g.sn.toLowerCase() === n.sn.trim().toLowerCase(); }) ? 'Diese Seriennummer gibt es schon. Bitte prüfe die Eingabe.' : '')) : '';
+      form = '<form class="karte polster formular einblenden" novalidate data-form="g"><h2>Gerät eintragen</h2><p class="unter">Die Seriennummer steht meist auf der Unterseite des Geräts oder auf dem Karton, oft hinter „S/N“.</p>' +
         (fm || fs ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Es fehlt noch etwas. Bitte ergänze die rot markierten Felder.</span></div>' : '') + '<div class="felder vier">' +
-        feld({ label: 'Art', pfad: 'gNeu.art', wert: n.art, optionen: LISTEN.geraeteArten, leer: false }) +
+        feld({ label: 'Was ist es?', pfad: 'gNeu.art', wert: n.art, optionen: LISTEN.geraeteArten, leer: false, pflicht: true }) +
         feld({ label: 'Modell', pfad: 'gNeu.modell', wert: n.modell, pflicht: true, fehler: fm, platz: 'z. B. ThinkPad T14' }) +
         feld({ label: 'Seriennummer', pfad: 'gNeu.sn', wert: n.sn, pflicht: true, fehler: fs, platz: 'z. B. BSP-T14-0300' }) +
-        feld({ label: 'Für wen?', pfad: 'gNeu.pid', wert: n.pid, zahl: true, optionen: personOptionen(function (p) { return L.status(d, p).k !== 'weg'; }), leer: 'Niemand, kommt ins Lager' }) +
+        feld({ label: 'Für wen?', pfad: 'gNeu.pid', wert: n.pid, zahl: true, optionen: personOptionen(function (p) { return L.status(d, p).k !== 'weg'; }), leer: 'Für niemanden, kommt ins Lager' }) +
         '</div><div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="gNeuZu">Abbrechen</button><span class="form-stand"></span><button type="submit" class="btn primaer">' + icon('haken') + 'Gerät eintragen</button></div></form>';
     }
+    var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gSuche" data-wert="">Suche leeren</button>' : (ui.gFilter !== 'Alle' ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gFilter" data-wert="Alle">Alle Geräte zeigen</button>' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>');
     return kopf('Geräte', 'Wer hat welches Gerät, mit Seriennummer. Neue Geräte trägst du selbst ein.', n ? '' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>') + form +
       '<div class="werkzeug">' + chips(filter, ui.gFilter, 'gFilter', 'Geräte nach Status filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="gSuche">Geräte durchsuchen</label><input id="gSuche" type="search" data-feld="gSuche" value="' + esc(ui.gSuche) + '" placeholder="Modell, Seriennummer oder Person"></div></div>' +
+      '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (s, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + s + '</span>'; }).join('') + '</p>' +
       (zeilen.length ? '<ul class="liste">' + zeilen.map(function (g) {
-        var w = G_WEITER[g.status], akt = g.status === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
+        var w = G_WEITER[g.status], ohneSn = g.sn === 'wird vergeben';
+        var akt = g.status === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
           : '<button type="button" class="btn ' + (g.status === 'Ausgegeben' ? 'still' : 'sekundaer') + ' klein" data-akt="gWeiter" data-id="' + g.id + '">' + w[1] + '</button>';
-        return '<li data-key="' + g.id + '"><div class="zeile geraet-zeile"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span>' +
+        return '<li data-key="' + g.id + '"><div class="zeile geraet-zeile' + (ui.neuG === g.id ? ' neu' : '') + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span>' +
           '<span class="z-haupt"><strong>' + esc(g.modell) + '</strong><span>' + esc(g.art) + '</span></span>' +
-          '<span class="z-zwei"><span class="z-klein">Seriennummer</span><span class="mono">' + esc(g.sn) + '</span></span>' +
+          '<span class="z-zwei"><span class="z-klein">Seriennummer</span>' + (ohneSn ? '<button type="button" class="link-knopf" data-akt="gSn" data-id="' + g.id + '">' + icon('stift') + 'Eintragen</button>' : '<span class="mono">' + esc(g.sn) + '</span>') + '</span>' +
           '<span class="z-zwei"><span class="z-klein">Bei</span>' + (g.pid ? '<a href="#/person/' + g.pid + '">' + esc(L.name(d, g.pid)) + '</a>' : '<span>Lager</span>') + '</span>' +
-          '<span class="z-status">' + pille(g.status) + '</span><span class="z-aktion">' + akt + '</span></div></li>';
-      }).join('') + '</ul>' : '<div class="karte">' + leer('geraet', q ? 'Zu „' + esc(ui.gSuche) + '“ gibt es kein Gerät. Prüf die Seriennummer oder wähl „Alle“.' : 'Kein Gerät hat diesen Status. Wähl einen anderen Filter oder trag ein neues Gerät ein.') + '</div>');
+          '<span class="z-status">' + pille(G_TEXT[g.status] || g.status, g.status) + '</span><span class="z-aktion">' + akt + '</span></div></li>';
+      }).join('') + '</ul>' : '<div class="karte">' + leer('geraet', q ? 'Zu „' + esc(ui.gSuche) + '“ gibt es kein Gerät.' : (ui.gFilter === 'Alle' ? 'Noch ist kein Gerät eingetragen.' : 'Kein Gerät hat gerade diesen Status.'), leerKnopf) + '</div>');
   }
 
   /* ---------- Seite: Checklisten ---------- */
@@ -687,15 +742,15 @@
     var laufend = d.vorgaenge.filter(function (v) { return v.art === art && L.stand(d, v).offen > 0; }).length;
     var bezug = { Eintritt: 'ersten Arbeitstag', Austritt: 'letzten Arbeitstag', Wechsel: 'Tag des Wechsels' }[art];
     var tabs = ['Eintritt', 'Austritt', 'Wechsel'].map(function (t) { return { w: t, t: t, n: d.vorlagen[t].filter(function (s) { return s.aktiv; }).length }; });
-    return kopf('Checklisten', 'Hier legst du fest, welche Schritte zu einem Vorgang gehören und wann sie fällig sind.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
+    return kopf('Checklisten', 'Hier legst du fest, welche Schritte zu einem Vorgang gehören und wann sie dran sind.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
       '<div class="werkzeug">' + chips(tabs, art, 'clTab', 'Vorgangsart wählen') + '</div>' +
-      '<div class="meldung info">' + icon('info') + '<span>Änderungen gelten sofort für alle Zeitpläne' + (laufend ? ', auch für ' + (laufend === 1 ? 'den einen laufenden ' + art : 'die ' + laufend + ' laufenden ' + (art === 'Wechsel' ? 'Wechsel' : art + 'e')) : '') + '. Die Fälligkeit zählt ab dem ' + bezug + '.</span></div>' +
+      '<div class="meldung info">' + icon('info') + '<span>Änderungen gelten sofort für alle Zeitpläne' + (laufend ? ', auch für ' + (laufend === 1 ? 'den einen laufenden ' + art : 'die ' + laufend + ' laufenden ' + (art === 'Wechsel' ? 'Wechsel' : art + 'e')) : '') + '. Gezählt wird ab dem ' + bezug + '. Mit dem Schalter nimmst du einen Schritt heraus, mit Minus und Plus verschiebst du ihn um einen Tag.</span></div>' +
       '<section class="karte"><ul class="vorlagen">' + liste.map(function (t, i) {
         var fest = t.tage === 'probezeit';
         return '<li class="vorlage' + (t.aktiv ? '' : ' aus') + '" data-key="' + art + t.key + '">' +
           '<button type="button" class="schalter' + (t.aktiv ? ' an' : '') + '" role="switch" aria-checked="' + t.aktiv + '" aria-label="' + esc(t.text) + (t.aktiv ? ' ausschalten' : ' einschalten') + '" data-akt="clSchalter" data-nr="' + i + '"><span></span></button>' +
-          '<div class="vorlage-mitte"><strong>' + esc(t.text) + '</strong><span class="schritt-meta">' + pille(t.wer === 'Personal' ? 'Personal' : t.wer, t.wer) + (t.bed ? '<span class="bedingung">' + LISTEN.bedingung[t.bed] + '</span>' : '') + '</span></div>' +
-          '<div class="tage"' + (fest ? ' title="Hängt an der Probezeit und lässt sich nicht verschieben."' : '') + '>' +
+          '<div class="vorlage-mitte"><strong>' + esc(t.text) + '</strong><span class="schritt-meta">' + pille(t.wer, t.wer) + (t.bed ? '<span class="bedingung">' + LISTEN.bedingung[t.bed] + '</span>' : '') + (t.aktiv ? '' : '<span class="bedingung">ausgeschaltet</span>') + '</span></div>' +
+          '<div class="tage"' + (fest ? ' title="Hängt am Ende der Probezeit und lässt sich nicht verschieben."' : '') + '>' +
             (fest ? '' : '<button type="button" class="rund klein" data-akt="clTage" data-nr="' + i + '" data-um="-1" aria-label="' + esc(t.text) + ': einen Tag früher">' + icon('minus') + '</button>') +
             '<span class="tage-text' + (fest ? ' fest' : '') + '">' + L.wannText(t.tage) + '</span>' +
             (fest ? '' : '<button type="button" class="rund klein" data-akt="clTage" data-nr="' + i + '" data-um="1" aria-label="' + esc(t.text) + ': einen Tag später">' + icon('plus') + '</button>') + '</div></li>';
@@ -704,12 +759,14 @@
 
   /* ---------- Zeichnen ---------- */
   var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, checklisten: sChecklisten };
+  var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   function zeichne(neu) {
     var html = (SEITEN[route.seite] || sUebersicht)();
     var ziel = $('ansicht');
     if (neu) { ziel.innerHTML = '<div class="seiteninhalt einblenden">' + html + '</div>'; }
     else { var t = document.createElement('div'); t.innerHTML = '<div class="seiteninhalt">' + html + '</div>'; gleicheAb(ziel, t); }
     ui.frisch = '';
+    if (FORMULARE[route.seite]) speichereEntwurf();
     zeichneRahmen();
   }
   function zeichneModal() {
@@ -719,17 +776,41 @@
       '<h2 id="modal-titel">' + esc(m.titel) + '</h2><p id="modal-text">' + esc(m.text) + '</p>' + (m.inhalt || '') +
       '<div class="modal-fuss"><button type="button" class="btn sekundaer" data-akt="modalZu">' + (m.neinLabel || 'Abbrechen') + '</button><button type="button" class="btn ' + (m.gefahr ? 'gefahr' : 'primaer') + '" data-akt="modalOk" id="modal-ok">' + esc(m.okLabel) + '</button></div></div>';
     document.body.classList.add('modal-offen');
-    var erstes = ort.querySelector('select, input') || $('modal-ok');
-    erstes.focus();
+    (ort.querySelector('select, input') || $('modal-ok')).focus();
   }
   function frage(m) { ui.modal = m; ui.modalZurueck = document.activeElement; zeichneModal(); }
   function modalZu() { var z = ui.modalZurueck; ui.modal = null; zeichneModal(); if (z && document.body.contains(z)) z.focus(); }
-  var toastUhr;
-  function toast(text, ton) {
+
+  /* Kurze Meldung unten. Mit „Rückgängig“, wenn sich der Schritt zurücknehmen lässt. */
+  var toastUhr, toastZurueck = null;
+  function toastWeg() { var ort = $('toast'), t = ort.firstChild; toastZurueck = null; if (t) { t.classList.add('weg'); setTimeout(function () { if (ort.firstChild === t) ort.innerHTML = ''; }, 250); } }
+  function toastStart(ms) { clearTimeout(toastUhr); toastUhr = setTimeout(toastWeg, ms); }
+  function toast(text, ton, zurueck) {
     var ort = $('toast');
-    ort.innerHTML = '<div class="toast ' + (ton || 'ok') + '">' + icon(ton === 'info' ? 'info' : 'haken') + '<span>' + esc(text) + '</span><button type="button" class="toast-zu" data-akt="toastZu" aria-label="Meldung schließen">' + icon('x') + '</button></div>';
-    clearTimeout(toastUhr);
-    toastUhr = setTimeout(function () { var t = ort.firstChild; if (t) { t.classList.add('weg'); setTimeout(function () { ort.innerHTML = ''; }, 250); } }, 4500);
+    toastZurueck = zurueck || null;
+    ort.innerHTML = '<div class="toast ' + (ton || 'ok') + '">' + icon(ton === 'info' ? 'info' : 'haken') + '<span>' + esc(text) + '</span>' +
+      (zurueck ? '<button type="button" class="toast-undo" data-akt="toastUndo">' + icon('undo') + 'Rückgängig</button>' : '') +
+      '<button type="button" class="toast-zu" data-akt="toastZu" aria-label="Meldung schließen">' + icon('x') + '</button></div>';
+    toastStart(zurueck ? 8000 : 4500);
+  }
+  /* Merkt sich den Stand vor einer Änderung. Damit lässt sich jede Aktion zurücknehmen. */
+  function merke() { return JSON.stringify(d); }
+  function zurueckAuf(stand, hash) {
+    return function () { d = JSON.parse(stand); speichern(); ui.neuV = 0; ui.neuG = ''; if (hash) geheZu(hash); else zeichne(); toast('Zurückgenommen. Alles ist wieder wie vorher.', 'info'); };
+  }
+  function feier() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var ring = $('ring'); if (!ring) return;
+    var r = ring.getBoundingClientRect(), box = document.createElement('div');
+    box.className = 'konfetti'; box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
+    var farben = ['var(--akzent)', 'var(--ok)', '#f2b84b', 'var(--akzent-text)', '#e8789a'];
+    for (var i = 0; i < 22; i++) {
+      var s = document.createElement('span'), w = Math.random() * Math.PI * 2, weit = 50 + Math.random() * 90;
+      s.style.setProperty('--x', Math.cos(w) * weit + 'px'); s.style.setProperty('--y', (Math.sin(w) * weit - 30) + 'px'); s.style.setProperty('--d', Math.round(Math.random() * 540 - 270) + 'deg');
+      s.style.background = farben[i % farben.length]; s.style.animationDelay = Math.round(Math.random() * 120) + 'ms';
+      box.appendChild(s);
+    }
+    document.body.appendChild(box); setTimeout(function () { box.remove(); }, 1600);
   }
   function geheZu(hash) { if (location.hash === hash) seitenwechsel(); else location.hash = hash; }
   function zumFehler() {
@@ -737,7 +818,7 @@
     if (f) { f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  function nachOben() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function neueStufe() { zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var h = $('stufe-titel'); if (h) h.focus({ preventScroll: true }); }
 
   /* ---------- Was nach einer Eingabe mitgezogen wird ---------- */
   function nachSetzen(pfad, wert) {
@@ -758,8 +839,8 @@
   function hake(vid, key, wer) {
     var v = findeV(vid); if (!v) return;
     var t = L.aufgaben(d, v).filter(function (q) { return q.key === key; })[0]; if (!t) return;
-    var schluessel = v.id + '-' + key, jetzt = !v.done[key];
-    if (jetzt) { v.done[key] = HEUTE; v.verlauf.push([HEUTE, t.text, wer]); ui.frisch = schluessel; }
+    var vorher = merke(), schluessel = v.id + '-' + key, jetzt = !v.done[key];
+    if (jetzt) { v.done[key] = HEUTE; v.verlauf.push([HEUTE, 'Erledigt: ' + t.text, wer]); ui.frisch = schluessel; }
     else { delete v.done[key]; v.verlauf.push([HEUTE, 'Wieder geöffnet: ' + t.text, wer]); }
     ui.gehalten[schluessel] = true;
     /* Beim Wechsel ändern sich die Angaben der Person erst, wenn die IT sie in Kontor einträgt. */
@@ -769,8 +850,9 @@
       else if (p && v.d.angewendet) { Object.assign(p, v.d.alt); v.d.angewendet = false; }
     }
     speichern(); zeichne();
-    if (jetzt) { var st = L.stand(d, v); toast(st.offen === 0 ? 'Geschafft! Der ' + v.art + ' von ' + L.name(d, v.pid) + ' ist abgeschlossen.' : 'Erledigt: ' + t.text); }
-    else toast('Wieder geöffnet: ' + t.text, 'info');
+    var fertig = jetzt && L.stand(d, v).offen === 0;
+    if (fertig && route.seite === 'vorgang') feier();
+    toast(jetzt ? (fertig ? 'Geschafft! Der ' + v.art + ' von ' + L.name(d, v.pid) + ' ist abgeschlossen.' : 'Erledigt: ' + t.text) : 'Wieder geöffnet: ' + t.text, jetzt ? 'ok' : 'info', zurueckAuf(vorher));
   }
   var AKT = {
     haken: function (el) { hake(el.dataset.vid, el.dataset.schritt, 'Personal'); },
@@ -778,138 +860,238 @@
     erinnern: function (el) {
       var v = findeV(el.dataset.vid); if (!v) return;
       var t = L.aufgaben(d, v).filter(function (q) { return q.key === el.dataset.schritt; })[0]; if (!t) return;
-      d.erinnert[v.id + '-' + t.key] = HEUTE; v.verlauf.push([HEUTE, 'Erinnerung an ' + (t.wer === 'IT' ? 'die IT' : 'die Hardware') + ': ' + t.text, 'Personal']);
-      speichern(); zeichne(); toast('Erinnerung an ' + (t.wer === 'IT' ? 'die IT' : 'die Hardware') + ' geschickt: ' + t.text);
+      var vorher = merke();
+      d.erinnert[v.id + '-' + t.key] = HEUTE; v.verlauf.push([HEUTE, 'Erinnerung an ' + teamWort(t.wer) + ': ' + t.text, 'Personal']);
+      speichern(); zeichne(); toast((t.wer === 'IT' ? 'Die IT' : 'Das Hardware-Team') + ' hat eine Erinnerung bekommen: ' + t.text, 'ok', zurueckAuf(vorher));
     },
     setze: function (el) {
       var w = el.dataset.wert; if (el.dataset.typ === 'zahl') w = Number(w); if (el.dataset.typ === 'bool') w = w === 'true';
       setze(ui, el.dataset.pfad, w); nachSetzen(el.dataset.pfad, w); zeichne();
     },
     umschalten: function (el) { setze(ui, el.dataset.pfad, !lese(ui, el.dataset.pfad)); zeichne(); },
+    hFilter: function (el) { ui.hFilter = ui.hFilter === el.dataset.wert ? 'alle' : el.dataset.wert; zeichne(); AKT.rolleZu({ dataset: { ziel: 'aufgaben' } }); },
+    rolleZu: function (el) { var z = $(el.dataset.ziel); if (z) { z.scrollIntoView({ behavior: 'smooth', block: 'start' }); z.classList.remove('aufblitzen'); void z.offsetWidth; z.classList.add('aufblitzen'); } },
     planVerlaengern: function (el) {
       var p = L.person(d, el.dataset.pid); if (!p) return;
+      var vorher = merke();
       p.planBis = L.plusMonate(p.planBis, 3); speichern(); zeichne();
-      toast('Arbeitsplan von ' + p.vorname + ' gilt jetzt bis ' + L.de(p.planBis) + '. Kontor trägt ihn ins Time Tracking ein.');
+      toast('Der Arbeitsplan von ' + p.vorname + ' gilt jetzt bis ' + L.de(p.planBis) + '.', 'ok', zurueckAuf(vorher));
     },
-    kenjo: function () { toast('Im echten Kontor öffnet sich hier das Profil in Kenjo. Die sensiblen Daten bleiben dort.', 'info'); },
+    kenjo: function () { toast('Hier öffnet sich später das Profil in Kenjo. Die vertraulichen Daten bleiben dort.', 'info'); },
     zuweisen: function (el) {
-      var g = d.geraete.filter(function (q) { return q.id === ui.zuw; })[0], p = L.person(d, el.dataset.pid);
-      if (!g || !p) { toast('Wähl zuerst ein Gerät aus dem Lager.', 'info'); var s = $('f-zuw'); if (s) s.focus(); return; }
-      g.pid = p.id; g.status = 'Ausgegeben'; ui.zuw = ''; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' an ' + p.vorname + ' ausgegeben.');
+      var g = findeG(ui.zuw), p = L.person(d, el.dataset.pid);
+      if (!g || !p) { toast('Wähle zuerst ein Gerät aus der Liste.', 'info'); var s = $('f-zuw'); if (s) s.focus(); return; }
+      var vorher = merke();
+      g.pid = p.id; g.status = 'Ausgegeben'; ui.zuw = ''; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist jetzt bei ' + p.vorname + '.', 'ok', zurueckAuf(vorher));
     },
     /* Eintritt */
-    eStufe: function (el) { ui.e.step = Number(el.dataset.nr); zeichne(); nachOben(); },
-    eZurueck: function () { if (ui.e.step === 1) { ui.e = leerE(); ui.eVersuch = {}; geheZu('#/uebersicht'); } else { ui.e.step--; zeichne(); nachOben(); } },
+    eStufe: function (el) { ui.e.step = Number(el.dataset.nr); neueStufe(); },
+    eZurueck: function () {
+      if (ui.e.step > 1) { ui.e.step--; neueStufe(); return; }
+      var raus = function () { ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); geheZu('#/uebersicht'); };
+      if (!angefangen(ui.e, leerE)) { raus(); return; }
+      frage({ titel: 'Eintritt nicht anlegen?', text: 'Deine Eingaben für diesen Eintritt werden gelöscht.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
+    },
     eWeiter: function () {
       var e = ui.e;
       if (!eStufeOk(e.step)) { ui.eVersuch[e.step] = true; zeichne(); zumFehler(); return; }
-      if (e.step < 6) { e.step++; zeichne(); nachOben(); return; }
+      if (e.step < 6) { e.step++; neueStufe(); return; }
       var name = (e.vorname.trim() + ' ' + e.nachname.trim()), plan = ePlan();
-      frage({ titel: 'Eintritt anlegen?', text: name + ' startet am ' + L.de(e.eintritt) + '. Die IT bekommt den Vorgang in Kontor, und der Zeitplan mit ' + plan.length + ' Schritten beginnt.', okLabel: 'Eintritt anlegen', ok: function () {
-        var pid = d.naechste.p++, vid = d.naechste.v++;
+      frage({ titel: 'Eintritt anlegen?', text: name + ' startet am ' + L.de(e.eintritt) + '. Die IT wird informiert, und der Zeitplan mit ' + plan.length + ' Schritten beginnt.', okLabel: 'Eintritt anlegen', ok: function () {
+        var vorher = merke(), pid = d.naechste.p++, vid = d.naechste.v++;
         var p = { id: pid, vorname: e.vorname.trim(), nachname: e.nachname.trim(), typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position.trim() || e.typ, chef: e.chef, land: e.land, modell: e.modell, buero: e.buero, eintritt: e.eintritt, probezeit: e.probezeit, stunden: e.stunden, mobil: e.mobil.trim(), privatMail: e.privatMail.trim() };
         if (e.typ === 'Werkstudent') p.planBis = L.plusMonate(e.eintritt, 3);
         if (e.befristet) p.befristetBis = e.befristetBis;
         d.personen.push(p);
         d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim() }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
         if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Bestellt' });
-        ui.e = leerE(); ui.eVersuch = {}; speichern(); geheZu('#/vorgang/' + vid);
-        toast('Eintritt von ' + p.vorname + ' ' + p.nachname + ' angelegt. Die IT ist informiert.');
+        ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; geheZu('#/vorgang/' + vid);
+        toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
       } });
     },
     /* Austritt */
-    aStufe: function (el) { ui.a.step = Number(el.dataset.nr); zeichne(); nachOben(); },
-    aZurueck: function () { if (ui.a.step === 1) { ui.a = leerA(); ui.aVersuch = {}; geheZu('#/uebersicht'); } else { ui.a.step--; zeichne(); nachOben(); } },
+    aStufe: function (el) { ui.a.step = Number(el.dataset.nr); neueStufe(); },
+    aZurueck: function () {
+      if (ui.a.step > 1) { ui.a.step--; neueStufe(); return; }
+      var raus = function () { ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); geheZu('#/uebersicht'); };
+      if (!angefangen(ui.a, leerA)) { raus(); return; }
+      frage({ titel: 'Austritt nicht melden?', text: 'Deine Eingaben für diesen Austritt werden gelöscht.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
+    },
     aWeiter: function () {
       var a = ui.a;
       if (!aStufeOk(a.step)) { ui.aVersuch[a.step] = true; zeichne(); zumFehler(); return; }
-      if (a.step < 4) { a.step++; zeichne(); nachOben(); return; }
+      if (a.step < 4) { a.step++; neueStufe(); return; }
       var p = L.person(d, a.pid);
-      frage({ titel: 'Austritt melden?', text: p.vorname + ' ' + p.nachname + ' geht am ' + L.de(a.datum) + '. Die IT sperrt das Konto am Tag danach' + (a.postfach === 'shared' ? ' und wandelt das Postfach um, bevor die Lizenzen zurückgehen.' : '.'), okLabel: 'Austritt melden', ok: function () {
-        var vid = d.naechste.v++, zurueck = d.geraete.filter(function (g) { return g.pid === p.id && a.geraete[g.id]; });
+      frage({ titel: 'Austritt melden?', text: p.vorname + ' ' + p.nachname + ' geht am ' + L.de(a.datum) + '. Am Tag danach sperrt die IT das Konto' + (a.postfach === 'shared' ? ' und sichert die Mails, bevor die Lizenz freigegeben wird.' : '.'), okLabel: 'Austritt melden', ok: function () {
+        var vorher = merke(), vid = d.naechste.v++, zurueck = d.geraete.filter(function (g) { return g.pid === p.id && a.geraete[g.id]; });
         d.vorgaenge.push({ id: vid, art: 'Austritt', pid: p.id, datum: a.datum, d: { postfach: a.postfach, zugriff: a.postfach === 'shared' ? a.zugriff : 0, dateien: a.dateien, notiz: a.notiz, austrittArt: a.austrittArt, geraete: zurueck.length > 0, rueckgabe: a.rueckgabe }, done: {}, verlauf: [[HEUTE, 'Austritt gemeldet und an die IT übergeben', 'Personal']] });
         p.austritt = a.datum; zurueck.forEach(function (g) { g.status = 'Rückgabe offen'; });
-        ui.a = leerA(); ui.aVersuch = {}; speichern(); geheZu('#/vorgang/' + vid);
-        toast('Austritt von ' + p.vorname + ' ' + p.nachname + ' gemeldet.');
+        ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; geheZu('#/vorgang/' + vid);
+        toast('Der Austritt von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
       } });
     },
     /* Wechsel */
+    xZurueck: function () {
+      var raus = function () { ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); geheZu('#/uebersicht'); };
+      if (!ui.x.pid && !ui.x.datum) { raus(); return; }
+      frage({ titel: 'Wechsel nicht melden?', text: 'Deine Eingaben für diesen Wechsel werden gelöscht.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
+    },
     xMelden: function () {
       var x = ui.x, f = xFehler();
       if (Object.keys(f).some(function (k) { return f[k]; })) { ui.xVersuch = true; zeichne(); zumFehler(); return; }
       var p = L.person(d, x.pid), aend = xAenderungen();
-      frage({ titel: 'Wechsel melden?', text: p.vorname + ' ' + p.nachname + ' wechselt zum ' + L.de(x.datum) + ': ' + aend.map(function (a) { return a.feld + ' ' + a.neu; }).join(', ') + '. Gruppen und Kanäle passen sich danach von selbst an.', okLabel: 'Wechsel melden', ok: function () {
-        var vid = d.naechste.v++, alt = {}, neu = {};
+      frage({ titel: 'Wechsel melden?', text: p.vorname + ' ' + p.nachname + ' wechselt zum ' + L.de(x.datum) + ': ' + aend.map(function (a) { return a.feld + ' ' + a.neu; }).join(', ') + '. Teams-Kanäle und Verteiler stellen sich danach von selbst um.', okLabel: 'Wechsel melden', ok: function () {
+        var vorher = merke(), vid = d.naechste.v++, alt = {}, neu = {};
         aend.forEach(function (a) { alt[a.k] = p[a.k] || (a.k === 'chef' ? 0 : ''); neu[a.k] = a.k === 'chef' ? Number(x.neu.chef) : x.neu[a.k]; });
         d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet: ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', '), 'Personal']] });
-        ui.x = leerX(); ui.xVersuch = false; speichern(); geheZu('#/vorgang/' + vid);
-        toast('Wechsel von ' + p.vorname + ' ' + p.nachname + ' gemeldet.');
+        ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; geheZu('#/vorgang/' + vid);
+        toast('Der Wechsel von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
       } });
     },
     /* Geräte */
-    gNeuAuf: function () { ui.gNeu = leerG(); zeichne(); var f = $('f-gNeu-modell'); if (f) f.focus(); },
+    gNeuAuf: function () { ui.gNeu = leerG(); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); },
     gNeuZu: function () { ui.gNeu = null; zeichne(); },
     gNeuSpeichern: function () {
       var n = ui.gNeu, sn = n.sn.trim();
       if (!n.modell.trim() || !sn || d.geraete.some(function (g) { return g.sn.toLowerCase() === sn.toLowerCase(); })) { n.versuch = true; zeichne(); zumFehler(); return; }
+      var vorher = merke();
       var g = { id: 'g' + (d.naechste.g++), art: n.art, modell: n.modell.trim(), sn: sn.toUpperCase(), pid: n.pid, status: n.pid ? 'Ausgegeben' : 'Frei' };
-      d.geraete.unshift(g); ui.gNeu = null; ui.gFilter = 'Alle'; ui.gSuche = ''; speichern(); zeichne();
-      toast(g.art + ' ' + g.modell + ' (' + g.sn + ') eingetragen' + (g.pid ? ' und an ' + L.name(d, g.pid) + ' ausgegeben.' : '. Es liegt jetzt im Lager.'));
+      d.geraete.unshift(g); ui.gNeu = null; ui.gFilter = 'Alle'; ui.gSuche = ''; ui.neuG = g.id; speichern(); zeichne();
+      toast(g.art + ' ' + g.modell + ' ist eingetragen' + (g.pid ? ' und bei ' + L.name(d, g.pid) + '.' : ' und liegt im Lager.'), 'ok', zurueckAuf(vorher));
     },
     gWeiter: function (el) {
-      var g = d.geraete.filter(function (q) { return q.id === el.dataset.id; })[0]; if (!g) return;
+      var g = findeG(el.dataset.id); if (!g) return;
       var w = G_WEITER[g.status]; if (!w) return;
-      var wer = g.pid ? L.name(d, g.pid) : '';
-      g.status = w[0]; if (w[0] === 'Frei') g.pid = 0;
+      var vorher = merke(), pid = g.pid, wer = pid ? L.name(d, pid) : '', dazu = '';
+      g.status = w[0];
+      if (w[0] === 'Frei') {
+        g.pid = 0;
+        /* Sind alle Geräte der Person zurück, ist der Schritt im Austritt erledigt. */
+        var av = d.vorgaenge.filter(function (v) { return v.art === 'Austritt' && v.pid === pid && !v.done.rueckgabe; })[0];
+        if (av && !d.geraete.some(function (q) { return q.pid === pid && q.status === 'Rückgabe offen'; })) { av.done.rueckgabe = HEUTE; av.verlauf.push([HEUTE, 'Erledigt: Geräte zurück', 'Personal']); dazu = ' Im Austritt von ' + wer + ' ist „Geräte zurück“ damit erledigt.'; }
+      }
       speichern(); zeichne();
-      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'Rückgabe bestätigt, liegt wieder im Lager.' : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert.' : 'jetzt „' + w[0] + '“.'));
+      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert.' : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' : 'an ' + wer + ' übergeben.'), 'ok', zurueckAuf(vorher));
     },
     gAusgeben: function (el) {
-      var g = d.geraete.filter(function (q) { return q.id === el.dataset.id; })[0]; if (!g) return;
+      var g = findeG(el.dataset.id); if (!g) return;
       var opt = personOptionen(function (p) { return L.status(d, p).k !== 'weg'; });
       frage({ titel: 'Gerät ausgeben', text: g.art + ' ' + g.modell + ' (' + g.sn + ') geht an:', okLabel: 'Ausgeben',
-        inhalt: '<div class="feld"><label for="modal-person">Person</label><select id="modal-person"><option value="0">Bitte wählen</option>' + opt.map(function (o) { return '<option value="' + o.w + '">' + esc(o.t) + '</option>'; }).join('') + '</select><p class="fehler" id="modal-fehler" hidden>' + icon('warn') + 'Bitte wähl eine Person.</p></div>',
+        inhalt: '<div class="feld"><label for="modal-person">Person</label><select id="modal-person"><option value="0">Bitte wählen</option>' + opt.map(function (o) { return '<option value="' + o.w + '">' + esc(o.t) + '</option>'; }).join('') + '</select><p class="fehler" id="modal-fehler" hidden>' + icon('warn') + 'Bitte wähle eine Person.</p></div>',
         ok: function () {
           var pid = Number($('modal-person').value);
           if (!pid) { $('modal-fehler').hidden = false; $('modal-person').setAttribute('aria-invalid', 'true'); $('modal-person').focus(); return false; }
-          g.pid = pid; g.status = 'Ausgegeben'; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' an ' + L.name(d, pid) + ' ausgegeben.');
+          var vorher = merke();
+          g.pid = pid; g.status = 'Ausgegeben'; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist jetzt bei ' + L.name(d, pid) + '.', 'ok', zurueckAuf(vorher));
+        } });
+    },
+    gSn: function (el) {
+      var g = findeG(el.dataset.id); if (!g) return;
+      frage({ titel: 'Seriennummer eintragen', text: g.art + ' ' + g.modell + (g.pid ? ' für ' + L.name(d, g.pid) : '') + '. Die Nummer steht meist auf der Unterseite oder auf dem Karton.', okLabel: 'Speichern',
+        inhalt: '<div class="feld"><label for="modal-sn">Seriennummer</label><input id="modal-sn" type="text" autocomplete="off" placeholder="z. B. BSP-T14-0300"><p class="fehler" id="modal-fehler" hidden></p></div>',
+        ok: function () {
+          var sn = $('modal-sn').value.trim(), f = !sn ? 'Bitte trage die Seriennummer ein.' : (d.geraete.some(function (q) { return q.id !== g.id && q.sn.toLowerCase() === sn.toLowerCase(); }) ? 'Diese Seriennummer gibt es schon.' : '');
+          if (f) { $('modal-fehler').innerHTML = icon('warn') + f; $('modal-fehler').hidden = false; $('modal-sn').setAttribute('aria-invalid', 'true'); $('modal-sn').focus(); return false; }
+          var vorher = merke();
+          g.sn = sn.toUpperCase(); speichern(); zeichne(); toast('Seriennummer ' + g.sn + ' gespeichert.', 'ok', zurueckAuf(vorher));
         } });
     },
     /* Checklisten */
     clSchalter: function (el) {
-      var t = d.vorlagen[ui.clTab][Number(el.dataset.nr)]; t.aktiv = !t.aktiv; speichern(); zeichne();
-      toast('„' + t.text + '“ ist ' + (t.aktiv ? 'wieder Teil aller Zeitpläne.' : 'aus allen Zeitplänen entfernt.'), t.aktiv ? 'ok' : 'info');
+      var vorher = merke(), t = d.vorlagen[ui.clTab][Number(el.dataset.nr)]; t.aktiv = !t.aktiv; speichern(); zeichne();
+      toast('„' + t.text + '“ ' + (t.aktiv ? 'gehört wieder zu allen Zeitplänen.' : 'ist aus allen Zeitplänen herausgenommen.'), t.aktiv ? 'ok' : 'info', zurueckAuf(vorher));
     },
     clTage: function (el) {
       var t = d.vorlagen[ui.clTab][Number(el.dataset.nr)]; if (t.tage === 'probezeit') return;
       t.tage += Number(el.dataset.um); speichern(); zeichne();
     },
     clStandard: function () {
-      frage({ titel: 'Standard wiederherstellen?', text: 'Alle drei Checklisten gehen zurück auf den Anfang. Deine Vorgänge und abgehakten Schritte bleiben erhalten.', okLabel: 'Wiederherstellen', ok: function () { d.vorlagen = KP.vorlagenStandard(); speichern(); zeichne(); toast('Die Checklisten sind wieder auf dem Standard.'); } });
+      frage({ titel: 'Standard wiederherstellen?', text: 'Alle drei Checklisten gehen zurück auf den Anfang. Deine Vorgänge und abgehakten Schritte bleiben erhalten.', okLabel: 'Wiederherstellen', ok: function () { var vorher = merke(); d.vorlagen = KP.vorlagenStandard(); speichern(); zeichne(); toast('Die Checklisten sind wieder auf dem Standard.', 'ok', zurueckAuf(vorher)); } });
     },
     /* Rahmen */
     thema: function () {
       var neu = document.documentElement.getAttribute('data-theme') === 'dunkel' ? 'hell' : 'dunkel';
       document.documentElement.setAttribute('data-theme', neu);
-      try { window.localStorage.setItem(THEMA, neu); } catch (err) { /* egal */ }
+      lege(THEMA, neu);
       zeichneThema();
     },
     menue: function () { menue(!document.body.classList.contains('menue-offen')); },
     menueZu: function () { menue(false); },
     zuruecksetzen: function () {
-      frage({ titel: 'Beispieldaten zurücksetzen?', text: 'Alles, was du im Prototyp angeklickt und angelegt hast, wird gelöscht. Danach ist wieder der Anfangsstand da.', okLabel: 'Zurücksetzen', gefahr: true, ok: function () {
-        d = KP.beispieldaten(); ui = neuUi(); speichern(); menue(false); geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
+      frage({ titel: 'Beispieldaten zurücksetzen?', text: 'Alles, was du hier angeklickt und angelegt hast, wird gelöscht. Danach ist wieder der Anfangsstand da.', okLabel: 'Zurücksetzen', gefahr: true, ok: function () {
+        d = KP.beispieldaten(); ui = neuUi(); speichern(); lege(ENTWURF, null); menue(false); geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
       } });
     },
     modalZu: function () { modalZu(); },
     modalOk: function () { var m = ui.modal; if (!m) return; if (m.ok() === false) return; ui.modal = null; zeichneModal(); },
-    toastZu: function () { $('toast').innerHTML = ''; }
+    toastZu: function () { clearTimeout(toastUhr); toastWeg(); },
+    toastUndo: function () { var f = toastZurueck; toastZurueck = null; clearTimeout(toastUhr); if (f) f(); },
+    tour: function () { menue(false); if (route.seite !== 'uebersicht') { ui.tourNachWechsel = true; geheZu('#/uebersicht'); } else tourZeige(0); },
+    tourWeiter: function () { if (ui.tour >= TOUR_SCHRITTE.length - 1) tourEnde(); else tourZeige(ui.tour + 1); },
+    tourZurueck: function () { if (ui.tour > 0) tourZeige(ui.tour - 1); },
+    tourEnde: function () { tourEnde(); }
   };
   function menue(auf) {
     document.body.classList.toggle('menue-offen', auf);
     document.querySelector('.schleier').hidden = !auf;
     document.querySelector('[data-akt="menue"]').setAttribute('aria-expanded', String(auf));
   }
+
+  /* ---------- Kurze Tour beim ersten Öffnen ---------- */
+  var TOUR_SCHRITTE = [
+    { titel: 'Willkommen bei Kontor Personal', text: 'Hier planst du Eintritte, Austritte und Wechsel und siehst jederzeit, was schon erledigt ist. Die Tour dauert eine halbe Minute. Alle Namen sind erfunden, du kannst also alles ausprobieren.' },
+    { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben siehst du auf einen Blick, was heute fällig ist und was schon überfällig ist. Ein Klick auf eine Zahl zeigt dir genau diese Aufgaben.' },
+    { ziel: ['#heute .haken', '#aufgaben .haken'], titel: 'Abhaken mit einem Klick', text: 'Erledigt? Dann klick auf das Kästchen. Falsch geklickt? Unten erscheint für ein paar Sekunden „Rückgängig“.' },
+    { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT oder beim Hardware-Team liegt. Du siehst, wenn es erledigt ist, und kannst mit einem Klick erinnern.' },
+    { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus, den Zeitplan für alle Beteiligten erstellen wir daraus.' },
+    { ziel: ['.suche'], titel: 'Schnell finden', text: 'Tippe einen Namen, ein Team oder eine Seriennummer ein, um direkt zur Person oder zum Gerät zu springen.' },
+    { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Über das Fragezeichen kannst du dir die Tour jederzeit noch einmal ansehen. Viel Freude beim Ausprobieren!' }
+  ];
+  function tourZiel(liste) {
+    for (var i = 0; i < (liste || []).length; i++) {
+      var el = document.querySelector(liste[i]); if (!el) continue;
+      var r = el.getBoundingClientRect(), stil = getComputedStyle(el);
+      if (r.width > 0 && r.height > 0 && stil.visibility !== 'hidden' && r.right > 0 && r.left < window.innerWidth) return el;
+    }
+    return null;
+  }
+  function tourZeige(nr) {
+    var s = TOUR_SCHRITTE[nr], ort = $('tour'), erst = ui.tour === null;
+    ui.tour = nr;
+    if (erst) ui.tourZurueck = document.activeElement;
+    var ziel = tourZiel(s.ziel);
+    if (ziel) ziel.scrollIntoView({ block: 'center', behavior: 'auto' });
+    ort.innerHTML = '<div class="tour-sperre"></div><div class="tour-licht' + (ziel ? '' : ' ohne') + '"></div>' +
+      '<div class="tour-karte" role="dialog" aria-modal="true" aria-labelledby="tour-titel" aria-describedby="tour-text"><span class="etikett">Kurze Tour · ' + (nr + 1) + ' von ' + TOUR_SCHRITTE.length + '</span>' +
+      '<h2 id="tour-titel">' + s.titel + '</h2><p id="tour-text">' + s.text + '</p>' +
+      '<div class="tour-punkte" aria-hidden="true">' + TOUR_SCHRITTE.map(function (x, i) { return '<span class="' + (i === nr ? 'an' : '') + '"></span>'; }).join('') + '</div>' +
+      '<div class="tour-fuss">' + (nr < TOUR_SCHRITTE.length - 1 ? '<button type="button" class="btn still klein" data-akt="tourEnde">Überspringen</button>' : '<span></span>') + '<span class="tour-rechts">' +
+      (nr > 0 ? '<button type="button" class="btn sekundaer klein" data-akt="tourZurueck">Zurück</button>' : '') +
+      '<button type="button" class="btn primaer klein" id="tour-weiter" data-akt="tourWeiter">' + (nr === 0 ? 'Tour starten' : (nr === TOUR_SCHRITTE.length - 1 ? 'Los geht’s' : 'Weiter')) + '</button></span></div></div>';
+    document.body.classList.add('tour-offen');
+    tourLage();
+    $('tour-weiter').focus({ preventScroll: true });
+  }
+  function tourLage() {
+    if (ui.tour === null) return;
+    var ort = $('tour'), licht = ort.querySelector('.tour-licht'), karte = ort.querySelector('.tour-karte'); if (!karte) return;
+    var ziel = tourZiel(TOUR_SCHRITTE[ui.tour].ziel), bw = window.innerWidth, bh = window.innerHeight, kw = karte.offsetWidth, kh = karte.offsetHeight, rand = 12;
+    if (!ziel) { karte.style.left = Math.max(rand, (bw - kw) / 2) + 'px'; karte.style.top = Math.max(rand, (bh - kh) / 2) + 'px'; return; }
+    var r = ziel.getBoundingClientRect(), p = 6;
+    licht.style.left = (r.left - p) + 'px'; licht.style.top = (r.top - p) + 'px'; licht.style.width = (r.width + 2 * p) + 'px'; licht.style.height = (r.height + 2 * p) + 'px';
+    var oben = r.bottom + p + 12;
+    if (oben + kh > bh - rand) oben = r.top - p - 12 - kh;
+    if (oben < rand) oben = Math.max(rand, bh - kh - rand);
+    karte.style.top = oben + 'px';
+    karte.style.left = Math.min(Math.max(rand, r.left), bw - kw - rand) + 'px';
+  }
+  function tourEnde() {
+    ui.tour = null; $('tour').innerHTML = ''; document.body.classList.remove('tour-offen'); lege(TOUR, 'gesehen');
+    var z = ui.tourZurueck; if (z && document.body.contains(z)) z.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  window.addEventListener('resize', tourLage);
+  window.addEventListener('scroll', tourLage, { passive: true });
 
   /* ---------- Ereignisse ---------- */
   document.addEventListener('click', function (ev) {
@@ -929,48 +1111,82 @@
     ev.preventDefault();
     ({ e: AKT.eWeiter, a: AKT.aWeiter, x: AKT.xMelden, g: AKT.gNeuSpeichern })[f]();
   });
+  function fangeTab(ev, ort) {
+    var f = ort.querySelectorAll('button, select, input, a[href]'); if (!f.length) return;
+    var erst = f[0], letzt = f[f.length - 1];
+    if (!ort.contains(document.activeElement)) { ev.preventDefault(); erst.focus(); }
+    else if (ev.shiftKey && document.activeElement === erst) { ev.preventDefault(); letzt.focus(); }
+    else if (!ev.shiftKey && document.activeElement === letzt) { ev.preventDefault(); erst.focus(); }
+  }
   document.addEventListener('keydown', function (ev) {
+    var ziel = ev.target, tippt = ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.tagName === 'SELECT';
+    if (ui.tour !== null) {
+      if (ev.key === 'Escape') { tourEnde(); return; }
+      if (ev.key === 'ArrowRight') { AKT.tourWeiter(); return; }
+      if (ev.key === 'ArrowLeft') { AKT.tourZurueck(); return; }
+      if (ev.key === 'Tab') fangeTab(ev, $('tour').querySelector('.tour-karte'));
+      return;
+    }
     if (ev.key === 'Escape') {
       if (ui.modal) { modalZu(); return; }
       if (!$('suchtreffer').hidden) { sucheZu(); return; }
       if (document.body.classList.contains('menue-offen')) menue(false);
     }
-    if (ui.modal && ev.key === 'Tab') {
-      var f = $('modal').querySelectorAll('button, select, input'), erst = f[0], letzt = f[f.length - 1];
-      if (ev.shiftKey && document.activeElement === erst) { ev.preventDefault(); letzt.focus(); }
-      else if (!ev.shiftKey && document.activeElement === letzt) { ev.preventDefault(); erst.focus(); }
+    if (ui.modal) {
+      if (ev.key === 'Tab') fangeTab(ev, $('modal').querySelector('.modal'));
+      if (ev.key === 'Enter' && (ziel.tagName === 'SELECT' || ziel.tagName === 'INPUT')) { ev.preventDefault(); AKT.modalOk(); }
+      return;
     }
-    if (ui.modal && ev.key === 'Enter' && ev.target.tagName === 'SELECT') { ev.preventDefault(); AKT.modalOk(); }
-    if (ev.target.id === 'suchfeld') {
+    /* Mit „/“ springst du von überall in die Suche. */
+    if (ev.key === '/' && !tippt && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); $('suchfeld').focus(); return; }
+    /* Reiter lassen sich mit den Pfeiltasten wechseln. */
+    if (ziel.getAttribute && ziel.getAttribute('role') === 'tab' && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) {
+      var nachbarTab = ev.key === 'ArrowRight' ? ziel.nextElementSibling : ziel.previousElementSibling;
+      if (nachbarTab) { ev.preventDefault(); var id = nachbarTab.id; nachbarTab.click(); var neuTab = $(id); if (neuTab) neuTab.focus(); }
+      return;
+    }
+    if (ziel.id === 'suchfeld') {
       var links = $('suchtreffer').querySelectorAll('a');
       if (ev.key === 'Enter' && links[0]) { ev.preventDefault(); links[0].click(); }
       if (ev.key === 'ArrowDown' && links[0]) { ev.preventDefault(); links[0].focus(); }
-    } else if (ev.target.closest && ev.target.closest('#suchtreffer') && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
+    } else if (ziel.closest && ziel.closest('#suchtreffer') && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
       ev.preventDefault();
-      var nachbar = ev.key === 'ArrowDown' ? ev.target.nextElementSibling : ev.target.previousElementSibling;
+      var nachbar = ev.key === 'ArrowDown' ? ziel.nextElementSibling : ziel.previousElementSibling;
       (nachbar || $('suchfeld')).focus();
     }
   });
   $('suchfeld').addEventListener('focus', zeichneSuche);
+  $('toast').addEventListener('mouseenter', function () { clearTimeout(toastUhr); });
+  $('toast').addEventListener('mouseleave', function () { if ($('toast').firstChild) toastStart(2500); });
+  $('toast').addEventListener('focusin', function () { clearTimeout(toastUhr); });
+  $('toast').addEventListener('focusout', function () { if ($('toast').firstChild) toastStart(4000); });
 
   /* ---------- Routing ---------- */
   function seitenwechsel() {
-    var h = location.hash.replace(/^#\/?/, ''), teile = h.split('?'), pfad = teile[0].split('/').filter(Boolean);
+    var h = decodeURI(location.hash).replace(/^#\/?/, ''), teile = h.split('?'), pfad = teile[0].split('/').filter(Boolean);
     route = { seite: SEITEN[pfad[0]] ? pfad[0] : 'uebersicht', id: pfad[1] || '', q: new URLSearchParams(teile[1] || '') };
     var q = route.q, pid = Number(q.get('person'));
-    ui.gehalten = {}; ui.mehrMeine = false; ui.zuw = '';
+    ui.gehalten = {}; ui.zuw = ''; ui.neuG = ''; ui.hFilter = 'alle';
+    ui.neuV = ui.neuVNaechster || 0; ui.neuVNaechster = 0;
     if (route.seite === 'vorgaenge' && q.get('filter')) { ui.vFilter = q.get('filter'); ui.vSuche = ''; }
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; }
     if (route.seite === 'geraete' && q.get('suche')) { ui.gSuche = q.get('suche'); ui.gFilter = 'Alle'; }
-    if (route.seite === 'austritt' && pid && L.person(d, pid)) { ui.a = leerA(); ui.aVersuch = {}; ui.a.pid = pid; nachSetzen('a.pid', pid); }
-    if (route.seite === 'wechsel' && pid && L.person(d, pid)) { ui.x = leerX(); ui.xVersuch = false; ui.x.pid = pid; nachSetzen('x.pid', pid); }
+    if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { ui.a = leerA(); ui.aVersuch = {}; ui.a.pid = pid; nachSetzen('a.pid', pid); }
+    if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { ui.x = leerX(); ui.xVersuch = false; ui.x.pid = pid; nachSetzen('x.pid', pid); }
+    /* Ein Entwurf, der auf jemanden zeigt, den es nicht mehr gibt, wird verworfen. */
+    if (ui.a.pid && !L.person(d, ui.a.pid)) ui.a = leerA();
+    if (ui.x.pid && !L.person(d, ui.x.pid)) ui.x = leerX();
     document.title = (route.seite === 'vorgang' ? vorgangName() + ' · ' : route.seite === 'person' ? (L.name(d, route.id) || 'Person') + ' · ' : '') + (TITEL[route.seite] || 'Übersicht') + ' · Kontor Personal';
+    document.body.classList.toggle('mit-formfuss', !!FORMULARE[route.seite]);
     sucheZu(); menue(false);
     zeichne(true);
     window.scrollTo(0, 0);
+    if (ui.tourNachWechsel) { ui.tourNachWechsel = false; tourZeige(0); }
   }
-  window.addEventListener('hashchange', function () { seitenwechsel(); $('ansicht').focus({ preventScroll: true }); });
+  window.addEventListener('hashchange', function () { if (ui.tour !== null && !ui.tourNachWechsel) tourEnde(); seitenwechsel(); if (ui.tour === null) $('ansicht').focus({ preventScroll: true }); });
 
   zeichneThema();
   seitenwechsel();
+  /* Beim allerersten Öffnen der Übersicht startet die Tour von selbst. */
+  if (route.seite === 'uebersicht' && hole(TOUR) !== 'gesehen') setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
 })();
