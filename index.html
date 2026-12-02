@@ -29,10 +29,7 @@
     </a>
     <nav id="nav" aria-label="Hauptmenü"></nav>
     <div class="seite-fuss">
-      <div class="rolle">
-        <strong>Deine Rolle: Personal</strong>
-        Du planst und behältst den Überblick. Konten, Programme und Zugänge richtet die IT ein.
-      </div>
+      <div class="rolle" id="rolleBox"></div>
       <button type="button" class="btn still klein" data-akt="tour">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 115 .900c0 1.700-2.500 2.100-2.500 3.800M12 17h.010"/></svg>
         Kurze Tour ansehen
@@ -63,6 +60,7 @@
       <button type="button" class="rund" id="themaKnopf" data-akt="thema" aria-label="Zum dunklen Design wechseln"></button>
     </header>
 
+    <div class="sicht" id="sicht" role="region" aria-label="Ansicht wählen, nur im Prototyp"></div>
     <main id="ansicht" tabindex="-1"></main>
     <footer class="fusszeile">Klick-Prototyp mit erfundenen Daten. Es wird nichts gespeichert oder gesendet, alles bleibt in deinem Browser.</footer>
   </div>

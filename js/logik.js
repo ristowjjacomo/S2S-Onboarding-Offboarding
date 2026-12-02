@@ -315,6 +315,28 @@ KP.logik = (function () {
     var n = tage(faellig, heute);
     return n < 0 ? 'ueberfaellig' : (n === 0 ? 'heute' : (n <= 7 ? 'bald' : 'geplant'));
   }
+  /* ---------- Rollen ---------- */
+  /* Im Prototyp lässt sich die Ansicht umschalten. In Kontor regelt das später die Anmeldung. */
+  var ROLLEN = ['Personal', 'IT', 'Hardware', 'Lohn', 'Teamleitung'];
+  function sicht(d) { var s = (d && d.sicht) || {}; return { rolle: ROLLEN.indexOf(s.rolle) >= 0 ? s.rolle : 'Personal', pid: Number(s.pid) || 0 }; }
+  /* Wer führt gerade ein Team? Alle, die bei jemandem als vorgesetzte Person stehen. */
+  function leitungen(d) {
+    var ids = {}; d.personen.forEach(function (p) { if (p.chef && !p.austritt) ids[p.chef] = true; });
+    return d.personen.filter(function (p) { return ids[p.id]; }).sort(function (a, b) { return a.nachname.localeCompare(b.nachname, 'de'); });
+  }
+  /* Gehört der Vorgang zum Team dieser Leitung? Beim Wechsel zählt auch die neue Leitung. */
+  function imTeam(v, p, pid) { return !!pid && !!p && (p.chef === pid || (!!v && v.art === 'Wechsel' && !!v.d && !!v.d.neu && Number(v.d.neu.chef) === pid)); }
+  /* Eine Teamleitung sieht nur ihr Team. Alle anderen Rollen sehen jeden Vorgang. */
+  function darfSehen(d, v, p) { var s = sicht(d); return s.rolle !== 'Teamleitung' || imTeam(v, p || person(d, v.pid), s.pid); }
+  function darfPerson(d, p) { var s = sicht(d); return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid)); }
+  /* Darf die Rolle diesen Schritt abhaken? Personal hakt auch für das Team ab, alle anderen nur das Eigene. */
+  function eigenFuer(d, wer, v, p) {
+    var s = sicht(d);
+    if (s.rolle === 'Personal') return wer === 'Personal' || wer === 'Team';
+    if (s.rolle === 'Teamleitung') return wer === 'Team' && imTeam(v, p, s.pid);
+    return wer === s.rolle;
+  }
+
   /* Der Zeitplan eines Vorgangs: alle Schritte mit Datum, Phase, Zuständigkeit und Status. */
   function aufgaben(d, v, pFest, heute) {
     var p = pFest || person(d, v.pid) || {};
@@ -329,7 +351,7 @@ KP.logik = (function () {
       var erledigt = (v.done || {})[t.key] || '';
       return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', pflicht: t.pflicht || '', phase: keys.indexOf(t.phase) >= 0 ? t.phase : letzte,
         faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll && !f.gekappt, grund: f.grund, frist: f.frist || '',
-        erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: t.wer === 'Personal' || t.wer === 'Team', nr: i };
+        erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: eigenFuer(d, t.wer, v, p), nr: i };
     }).sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.nr - b.nr; });
   }
   function stand(d, v, heute) {
@@ -384,7 +406,7 @@ KP.logik = (function () {
   function termine(d, von, bis, heute) {
     var liste = [];
     d.vorgaenge.forEach(function (v) {
-      var p = person(d, v.pid); if (!p) return;
+      var p = person(d, v.pid); if (!p || !darfSehen(d, v, p)) return;
       if (v.datum >= von && v.datum <= bis) liste.push({ datum: v.datum, art: 'tag', vorgang: v.art, vid: v.id, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname,
         text: v.art === 'Eintritt' ? 'Erster Tag' : (v.art === 'Austritt' ? 'Letzter Tag' : 'Wechsel'), erledigt: '', lage: '', eigen: false, wer: '', key: '' });
       aufgaben(d, v, null, heute).forEach(function (t) {
@@ -398,6 +420,7 @@ KP.logik = (function () {
   function zahlen(d, heute) {
     var z = { ueber: 0, heute: 0, woche: 0, wartet: 0, offen: 0, mitUeber: 0, laufend: { Eintritt: 0, Austritt: 0, Wechsel: 0 } };
     d.vorgaenge.forEach(function (v) {
+      if (!darfSehen(d, v)) return;
       var st = stand(d, v, heute);
       if (st.offen > 0) { z.offen++; z.laufend[v.art]++; }
       if (st.ueber > 0) z.mitUeber++;
@@ -418,5 +441,6 @@ KP.logik = (function () {
     person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
+    ROLLEN: ROLLEN, sicht: sicht, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
 })();

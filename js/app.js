@@ -117,7 +117,22 @@
     Frei: 'neutral', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral', Lohn: 'neutral' };
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
-  var WER = { Personal: 'Du', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
+  var WER = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
+  /* Rollen: Was heißt die Rolle, was darf sie sehen, was steht in der Seitenleiste. */
+  var ROLLE_NAME = { Personal: 'Personal', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung', Teamleitung: 'Teamleitung' };
+  var ROLLE_TEXT = {
+    Personal: 'Du planst und behältst den Überblick. Konten, Programme und Zugänge richtet die IT ein.',
+    IT: 'Du richtest Konten, Programme und Zugänge ein. Geplant und gemeldet wird in der Personalabteilung.',
+    Hardware: 'Du bestellst Geräte, richtest sie ein und nimmst sie am Ende zurück.',
+    Lohn: 'Du meldest an und ab und stellst die Papiere aus.',
+    Teamleitung: 'Du siehst dein Team: wer kommt, wer geht und was bei dir liegt.' };
+  var ROLLE_SEITEN = { IT: 'uebersicht vorgaenge vorgang kalender personen person geraete', Hardware: 'uebersicht vorgaenge vorgang kalender personen person geraete', Lohn: 'uebersicht vorgaenge vorgang kalender personen person', Teamleitung: 'uebersicht vorgaenge vorgang kalender personen person' };
+  function rolle() { return L.sicht(d); }
+  function istPersonal() { return rolle().rolle === 'Personal'; }
+  function darfSeite(seite) { var r = rolle().rolle; return r === 'Personal' || (ROLLE_SEITEN[r] || '').split(' ').indexOf(seite) >= 0; }
+  /* „Du“ steht dort, wo die eigene Rolle dran ist. */
+  function werKurz(wer, eigen) { var r = rolle().rolle; return (r === 'Teamleitung' ? wer === 'Team' && eigen !== false : wer === r) ? 'Du' : WER[wer]; }
+  function rolleWer() { var r = rolle().rolle; return r === 'Teamleitung' ? 'Team' : r; }
   var WER_LANG = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung' };
   var GERAET_ICON = { Laptop: 'geraet', Monitor: 'monitor', Headset: 'headset', Dockingstation: 'docking', Handy: 'handy' };
   var G_TEXT = { Frei: 'Frei (im Lager)' };
@@ -202,7 +217,7 @@
   }
   function miniPlan(aufg) {
     return '<ol class="miniplan">' + aufg.map(function (t) {
-      return '<li' + (t.faellig < HEUTE ? ' class="vorbei"' : '') + '><span class="mp-datum">' + L.kurz(t.faellig) + '</span><span class="mp-text">' + esc(t.text) + (t.faellig < HEUTE ? ' <span class="mp-marke">schon fällig</span>' : '') + (t.verlegt ? ' <span class="mp-marke ruhig">' + esc(verlegtText(t)) + '</span>' : '') + '</span>' + pille(WER[t.wer], t.wer) + '</li>';
+      return '<li' + (t.faellig < HEUTE ? ' class="vorbei"' : '') + '><span class="mp-datum">' + L.kurz(t.faellig) + '</span><span class="mp-text">' + esc(t.text) + (t.faellig < HEUTE ? ' <span class="mp-marke">schon fällig</span>' : '') + (t.verlegt ? ' <span class="mp-marke ruhig">' + esc(verlegtText(t)) + '</span>' : '') + '</span>' + pille(werKurz(t.wer), t.wer) + '</li>';
     }).join('') + '</ol>';
   }
   function lizenzMarken(liz) { return '<ul class="marken schlicht">' + liz.map(function (l) { return '<li data-key="' + esc(l.name) + '"><span>' + esc(l.name) + '</span><small>' + esc(l.text) + '</small></li>'; }).join('') + '</ul>'; }
@@ -242,19 +257,19 @@
     var wann = an ? 'erledigt am ' + L.de(t.erledigt) : L.kurz(t.faellig) + ' · ' + L.relativ(t.faellig);
     var box = t.eigen
       ? '<button type="button" class="haken' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" data-akt="haken" data-vid="' + v.id + '" data-schritt="' + t.key + '" aria-pressed="' + an + '" aria-label="' + (an ? 'Wieder öffnen: ' : 'Abhaken: ') + esc(t.text) + '">' + icon('haken') + '</button>'
-      : '<span class="haken fremd' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" title="' + (an ? 'Erledigt' : 'Wird grün, sobald ' + teamWort(t.wer) + ' fertig ist.') + '">' + icon(an ? 'haken' : 'uhr') + '</span>';
+      : '<span class="haken fremd' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" title="' + (an ? 'Erledigt' : (t.wer === 'Personal' ? 'Wird grün, sobald die Personalabteilung fertig ist.' : 'Wird grün, sobald ' + teamWort(t.wer) + ' fertig ist.')) + '">' + icon(an ? 'haken' : 'uhr') + '</span>';
     var aktion = '';
     if (o.geraete && !an && ((v.art === 'Austritt' && t.key === 'rueckgabe') || (v.art === 'Eintritt' && (t.key === 'bestellen' || t.key === 'einrichten')))) aktion += '<a class="btn sekundaer klein" href="#/geraete?suche=' + encodeURIComponent(p.vorname + ' ' + p.nachname) + '">' + icon('geraet') + 'Zu den Geräten</a>';
-    if (!t.eigen && o.erinnern && !an) {
+    if (!t.eigen && o.erinnern && !an && istPersonal()) {
       aktion += d.erinnert[schluessel] ? '<span class="still-text">' + icon('haken') + 'Erinnert</span>' : '<button type="button" class="btn sekundaer klein" data-akt="erinnern" data-vid="' + v.id + '" data-schritt="' + t.key + '" title="' + teamGross(t.wer) + ' bekommt eine kurze Nachricht.">' + icon('glocke') + 'Erinnern</button>';
     }
-    if (!t.eigen && o.demo && ui.demo) aktion += '<button type="button" class="btn demo klein" data-akt="demo" data-vid="' + v.id + '" data-schritt="' + t.key + '">' + (an ? 'Zurücknehmen' : 'Als ' + t.wer + ' erledigen') + '</button>';
+    if (!t.eigen && o.demo && ui.demo && istPersonal()) aktion += '<button type="button" class="btn demo klein" data-akt="demo" data-vid="' + v.id + '" data-schritt="' + t.key + '">' + (an ? 'Zurücknehmen' : 'Als ' + t.wer + ' erledigen') + '</button>';
     var marken = (t.pflicht ? pflichtKnopf(t.pflicht, t.text, ' data-vid="' + v.id + '" data-schritt="' + t.key + '"') : '') + (t.wo === 'Kenjo' ? '<span class="ort-kenjo">in Kenjo erledigen</span>' : '');
     var frist = t.frist && !an && t.frist !== t.faellig ? '<span class="frist">spätestens am ' + L.de(t.frist) + '</span>' : '';
     return '<li class="schritt l-' + t.lage + '" data-key="' + schluessel + '">' + box +
       '<div class="schritt-mitte"><div class="schritt-titel">' + esc(t.text) + '</div><div class="schritt-meta">' +
-      (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : pille(WER[t.wer], t.wer)) +
-      '<span>' + wann + '</span>' + frist + marken + (t.verlegt && !an ? '<span class="verlegt">' + icon('kalender') + esc(verlegtText(t)) + '</span>' : '') + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + t.wer + '</span>' : '') + '</div>' +
+      (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : pille(werKurz(t.wer, t.eigen), t.wer)) +
+      '<span>' + wann + '</span>' + frist + marken + (t.verlegt && !an ? '<span class="verlegt">' + icon('kalender') + esc(verlegtText(t)) + '</span>' : '') + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + WER_LANG[t.wer] + '</span>' : '') + '</div>' +
       (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + esc(t.hilfe) + '</div>' : '') + '</div>' +
       '<div class="schritt-rechts">' + pille(LAGE[t.lage], t.lage) + aktion + '</div></li>';
   }
@@ -266,12 +281,13 @@
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['checklisten', 'Checklisten', 'check']
   ];
   var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', checklisten: 'Checklisten' };
-  function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
+  function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
     var zz = L.zahlen(d), meine = zz.ueber + zz.heute, offen = zz.offen;
     var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen, 'offene Vorgänge'] };
-    var html = NAV.map(function (n) {
+    var sichtbar = NAV.filter(function (n, i) { return n[0] === '-' ? NAV.slice(i + 1).some(function (m, j, rest) { return m[0] !== '-' && darfSeite(m[0]) && !rest.slice(0, j).some(function (x) { return x[0] === '-'; }); }) : darfSeite(n[0]); });
+    var html = sichtbar.map(function (n) {
       if (n[0] === '-') return '<div class="nav-gruppe">' + n[1] + '</div>';
       var z = zahl[n[0]];
       return '<a class="nav-punkt' + (aktiv === n[0] ? ' an' : '') + '" href="#/' + n[0] + '"' + (aktiv === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2]) + '<span>' + n[1] + '</span>' +
@@ -283,6 +299,41 @@
     else if (route.seite === 'person') kr += '<a href="#/personen">Personen</a>' + icon('pfeil') + '<span class="kr-jetzt">' + esc(L.name(d, route.id) || 'Person') + '</span>';
     else kr += '<span class="kr-jetzt">' + (TITEL[route.seite] || 'Übersicht') + '</span>';
     $('kruemel').innerHTML = kr;
+    zeichneSicht();
+  }
+  /* Der Umschalter „Ansicht als“. Er wird nur neu gebaut, wenn sich etwas ändert, damit der Fokus bleibt. */
+  function zeichneSicht() {
+    var si = rolle(), le = L.leitungen(d), sig = si.rolle + '|' + si.pid + '|' + le.map(function (p) { return p.id; }).join(',');
+    if (ui.sichtSig === sig) return;
+    ui.sichtSig = sig;
+    $('sicht').innerHTML = '<div class="sicht-innen"><span class="sicht-marke">Nur im Prototyp</span><label for="sichtRolle">Ansicht als</label>' +
+      '<select id="sichtRolle">' + L.ROLLEN.map(function (r) { return '<option value="' + r + '"' + (r === si.rolle ? ' selected' : '') + '>' + ROLLE_NAME[r] + '</option>'; }).join('') + '</select>' +
+      (si.rolle === 'Teamleitung' ? '<label class="unsichtbar" for="sichtPid">Welche Teamleitung?</label><select id="sichtPid">' + le.map(function (p) { return '<option value="' + p.id + '"' + (p.id === si.pid ? ' selected' : '') + '>' + esc(p.vorname + ' ' + p.nachname + ' · ' + p.team) + '</option>'; }).join('') + '</select>' : '') +
+      '<span class="sicht-text">In Kontor gibt es diesen Umschalter nicht. Dort entscheidet deine Anmeldung, was du siehst und abhaken darfst.</span></div>';
+    $('rolleBox').innerHTML = '<strong>Deine Rolle: ' + ROLLE_NAME[si.rolle] + '</strong>' + ROLLE_TEXT[si.rolle];
+    document.body.classList.toggle('andere-rolle', si.rolle !== 'Personal');
+  }
+  function setzeSicht(r, pid) {
+    var le = L.leitungen(d);
+    if (r === 'Teamleitung' && !le.some(function (p) { return p.id === pid; })) {
+      /* Vorschlag: die Leitung, in deren Team gerade am meisten läuft. */
+      var beste = le.map(function (p) {
+        var n = 0; d.vorgaenge.forEach(function (v) { var vp = L.person(d, v.pid); if (!L.imTeam(v, vp, p.id)) return; n += L.stand(d, v).offen > 0 ? 1 : 0; L.aufgaben(d, v).forEach(function (t) { if (t.wer === 'Team' && !t.erledigt && L.tage(t.faellig) <= 14) n += 10; }); });
+        return [n, p.id];
+      }).sort(function (a, b) { return b[0] - a[0]; })[0];
+      pid = beste ? beste[1] : 0;
+    }
+    d.sicht = { rolle: r, pid: r === 'Teamleitung' ? pid : 0 }; speichern();
+    ui.vWer = 'Alle'; ui.hFilter = 'alle'; ui.demo = false; ui.gehalten = {};
+    var si = rolle(), wer = si.rolle === 'Teamleitung' ? L.name(d, si.pid) + ', Teamleitung' : ROLLE_NAME[si.rolle];
+    if (!darfSeite(route.seite) || route.seite === 'vorgang' || route.seite === 'person') { if (route.seite === 'uebersicht') zeichne(true); else geheZu('#/uebersicht'); } else zeichne(true);
+    toast('Du siehst Kontor jetzt als ' + wer + '.', 'info');
+  }
+  /* Freundliche Seite für alles, was zu einer anderen Rolle gehört. */
+  function sGesperrt(was) {
+    var si = rolle();
+    return kopf(was || 'Das liegt bei der Personalabteilung', 'Als ' + ROLLE_NAME[si.rolle] + ' brauchst du diese Seite nicht.') +
+      '<div class="karte">' + leer('tuer', 'In Kontor siehst du später nur, was zu deiner Rolle gehört. Hier im Prototyp kannst du die Ansicht oben umschalten.', '<a class="btn primaer" href="#/uebersicht">Zur Übersicht</a><button type="button" class="btn sekundaer" data-akt="sichtPersonal">Als Personal ansehen</button>') + '</div>';
   }
   function vorgangName() { var v = findeV(route.id); return v ? L.name(d, v.pid) : 'Vorgang'; }
   function findeV(id) { return d.vorgaenge.filter(function (v) { return v.id === Number(id); })[0]; }
@@ -299,11 +350,11 @@
     if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
     var treffer = [];
     d.personen.forEach(function (p) {
-      if ((p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen).toLowerCase().indexOf(q) >= 0)
+      if (L.darfPerson(d, p) && (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen).toLowerCase().indexOf(q) >= 0)
         treffer.push('<a href="#/person/' + p.id + '">' + avatar(p) + '<span class="tr-text"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span><span class="tr-art">Person</span></a>');
     });
     d.geraete.forEach(function (g) {
-      if ((g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
+      if (darfSeite('geraete') && (g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
         treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn === 'wird vergeben' ? L.name(d, g.pid) : g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.name(d, g.pid) : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
     });
     box.innerHTML = treffer.length ? treffer.slice(0, 8).join('') : '<p class="tr-leer">Nichts gefunden. Versuche es mit einem Namen, einem Team oder einer Seriennummer.</p>';
@@ -338,7 +389,8 @@
     var it = alle.filter(function (x) { return !x.t.eigen && L.tage(x.t.faellig) <= 7 && sichtbar(x); }).sort(nachDatum);
     var itOffen = it.filter(function (x) { return !x.t.erledigt; }).length;
     var zz = L.zahlen(d), ueberAlle = zz.mitUeber;
-    var kommend = d.vorgaenge.filter(function (v) { return L.stand(d, v).offen > 0; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+    var si = rolle(), pers = si.rolle === 'Personal', tl = si.rolle === 'Teamleitung';
+    var kommend = d.vorgaenge.filter(function (v) { return L.darfSehen(d, v) && L.stand(d, v).offen > 0; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
     var plaene = d.personen.filter(function (p) { return p.typ === 'Werkstudent' && p.planBis && !p.austritt; }).sort(function (a, b) { return a.planBis < b.planBis ? -1 : 1; });
 
     /* Der Satz, der in 5 Sekunden sagt, was heute los ist. */
@@ -375,17 +427,17 @@
     /* Zuerst, was bald ansteht. Was schon war, kommt danach. */
     var reihe = kommend.filter(function (v) { return v.datum >= HEUTE; }).concat(kommend.filter(function (v) { return v.datum < HEUTE; }).reverse());
 
-    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div><a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a></header>' +
+    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
         (erster ? '' : '<div class="heute-bild">' + bild('pflanze') + '</div>') +
         '<div class="heute-zahlen">' + kacheln.map(function (k) {
           return '<button type="button" class="kachel k-' + k[3] + (k[2] ? '' : ' null') + '" data-akt="hFilter" data-wert="' + k[0] + '" aria-label="' + k[1] + ': ' + schritteWort(k[2]) + ' für dich. In der Liste zeigen"><b>' + k[2] + '</b><span>' + k[1] + '</span></button>';
-        }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten" aria-label="Wartet auf andere: ' + schritteWort(itOffen) + '. Dorthin springen"><b>' + itOffen + '</b><span>Wartet auf andere</span></button></div></section>' +
-      '<section class="menschen" id="laufend" aria-labelledby="laufend-titel"><header class="abschnitt-kopf"><div><h2 id="laufend-titel">Wer kommt, wer geht</h2><p>Alle laufenden Vorgänge mit ihrer Phase. Ein Klick öffnet den Zeitplan.</p></div>' +
+        }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten" aria-label="' + (pers ? 'Wartet auf andere' : 'Bei den anderen') + ': ' + schritteWort(itOffen) + '. Dorthin springen"><b>' + itOffen + '</b><span>' + (pers ? 'Wartet auf andere' : 'Bei den anderen') + '</span></button></div></section>' +
+      '<section class="menschen" id="laufend" aria-labelledby="laufend-titel"><header class="abschnitt-kopf"><div><h2 id="laufend-titel">' + (tl ? 'Dein Team: wer kommt, wer geht' : 'Wer kommt, wer geht') + '</h2><p>' + (tl ? 'Alles, was in deinem Team gerade läuft. Ein Klick öffnet den Zeitplan.' : 'Alle laufenden Vorgänge mit ihrer Phase. Ein Klick öffnet den Zeitplan.') + '</p></div>' +
         '<p class="kpis">' + kpis.map(function (k) { return '<a class="kpi ' + k[3] + '" href="' + k[2] + '"><span class="kpi-wert">' + k[1] + '</span> <span class="kpi-label">' + k[0] + '</span></a>'; }).join('') + '</p></header>' +
         (reihe.length ? '<ul class="menschen-liste">' + reihe.map(mensch).join('') + '</ul>'
-          : '<div class="karte">' + leer('tuer', 'Gerade läuft kein Vorgang. Sobald jemand kommt, geht oder wechselt, siehst du es hier.', '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>') + '</div>') +
+          : '<div class="karte">' + leer('tuer', tl ? 'In deinem Team steht gerade kein Eintritt, Austritt oder Wechsel an. Sobald sich das ändert, siehst du es hier.' : 'Gerade läuft kein Vorgang. Sobald jemand kommt, geht oder wechselt, siehst du es hier.', pers ? '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') + '</div>') +
       '</section>' +
       '<div class="raster zwei">' +
         '<div class="spalte">' +
@@ -395,17 +447,17 @@
           '</section>' +
         '</div>' +
         '<div class="spalte">' +
-          '<section class="karte" id="warten"><header class="karte-kopf"><div><h2>Wartet auf andere</h2><p>Was diese Woche bei IT, Hardware oder Lohn liegt. Nachfragen musst du nicht. Ein Klick auf „Erinnern“ schickt eine kurze Nachricht.</p></div></header>' +
-            (it.length ? '<ul class="schritte">' + it.map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>'
-              : leer('haken', 'Bei IT, Hardware und Lohn ist diese Woche nichts offen.', '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>')) +
+          '<section class="karte" id="warten"><header class="karte-kopf"><div><h2>' + (pers ? 'Wartet auf andere' : 'Was die anderen gerade tun') + '</h2><p>' + (pers ? 'Was diese Woche bei IT, Hardware oder Lohn liegt. Nachfragen musst du nicht. Ein Klick auf „Erinnern“ schickt eine kurze Nachricht.' : 'Was diese Woche bei den anderen Stellen liegt. Du musst nichts tun. Du siehst nur, wie es läuft.') + '</p></div></header>' +
+            (it.length ? '<ul class="schritte">' + it.slice(0, pers ? 99 : 6).map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>' + (!pers && it.length > 6 ? '<p class="karte-hinweis">Und ' + (it.length - 6) + ' weitere. Du findest sie im <a href="#/kalender">Kalender</a>.</p>' : '')
+              : leer('haken', pers ? 'Bei IT, Hardware und Lohn ist diese Woche nichts offen.' : 'Bei den anderen Stellen ist diese Woche nichts offen.', '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>')) +
           '</section>' +
-          '<section class="karte" id="studenten"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb.</p></div></header>' +
+          (!pers ? '' : '<section class="karte" id="studenten"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb.</p></div></header>' +
             (plaene.length ? '<ul class="plaene">' + plaene.map(function (p) {
               var bald = L.tage(p.planBis) <= 14;
               return '<li class="plan' + (bald ? ' bald' : '') + '" data-key="pl' + p.id + '"><div><a href="#/person/' + p.id + '"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong></a> · ' + p.stunden + ' Std. pro Woche<span class="plan-status">' + (bald ? icon('warn') + 'Läuft ' + L.relativ(p.planBis) + ' ab (' + L.de(p.planBis) + ')' : 'Gilt bis ' + L.de(p.planBis)) + '</span></div>' +
                 '<button type="button" class="btn ' + (bald ? 'primaer' : 'sekundaer') + ' klein" data-akt="planVerlaengern" data-pid="' + p.id + '" aria-label="Arbeitsplan von ' + esc(p.vorname) + ' verlängern bis ' + L.de(L.planVerlaengert(p.planBis)) + '">Verlängern bis ' + L.de(L.planVerlaengert(p.planBis)) + '</button></li>' + immaZeile(p);
             }).join('') + '</ul>' : leer('uhr', 'Zurzeit gibt es keine Werkstudenten mit Arbeitsplan.', '<a class="btn sekundaer" href="#/personen">Zu den Personen</a>')) +
-          '</section>' +
+          '</section>') +
         '</div>' +
       '</div>';
   }
@@ -421,15 +473,16 @@
       if (f === 'Alle') return true;
       return v.art === f && st.offen > 0;
     }
-    var zaehle = function (f) { return d.vorgaenge.filter(function (v) { return passtFilter(v, f); }).length; };
-    var zeilen = d.vorgaenge.filter(function (v) {
+    var meineV = d.vorgaenge.filter(function (v) { return L.darfSehen(d, v); }), pers = istPersonal();
+    var zaehle = function (f) { return meineV.filter(function (v) { return passtFilter(v, f); }).length; };
+    var zeilen = meineV.filter(function (v) {
       var p = L.person(d, v.pid) || {};
       return passtFilter(v, ui.vFilter) && (!q || (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + v.art).toLowerCase().indexOf(q) >= 0);
     }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
     var filter = [['Offen', 'Offen'], ['Überfällig', 'Überfällig'], ['Eintritt', 'Eintritte'], ['Austritt', 'Austritte'], ['Wechsel', 'Wechsel'], ['Abgeschlossen', 'Abgeschlossen'], ['Alle', 'Alle']].map(function (f) { return { w: f[0], t: f[1], n: zaehle(f[0]) }; });
-    var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vSuche" data-wert="">Suche leeren</button>' : (ui.vFilter === 'Alle' || ui.vFilter === 'Offen' ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vFilter" data-wert="Alle">Alle Vorgänge zeigen</button>');
-    var leerSatz = q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang.' : ({ 'Überfällig': 'Nichts überfällig. Alles liegt im Plan.', Abgeschlossen: 'Noch ist kein Vorgang abgeschlossen.', Offen: 'Gerade läuft kein Vorgang.' }[ui.vFilter] || 'Dazu gibt es gerade keinen Vorgang.');
-    return kopf('Vorgänge', 'Jeder Eintritt, Austritt und Wechsel mit seinem Zeitplan.', '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>') +
+    var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vSuche" data-wert="">Suche leeren</button>' : (ui.vFilter === 'Alle' || ui.vFilter === 'Offen' ? (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vFilter" data-wert="Alle">Alle Vorgänge zeigen</button>');
+    var leerSatz = q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang.' : ({ 'Überfällig': 'Nichts überfällig. Alles liegt im Plan.', Abgeschlossen: 'Noch ist kein Vorgang abgeschlossen.', Offen: rolle().rolle === 'Teamleitung' ? 'In deinem Team läuft gerade kein Eintritt, Austritt oder Wechsel.' : 'Gerade läuft kein Vorgang.' }[ui.vFilter] || 'Dazu gibt es gerade keinen Vorgang.');
+    return kopf('Vorgänge', rolle().rolle === 'Teamleitung' ? 'Eintritte, Austritte und Wechsel in deinem Team.' : 'Jeder Eintritt, Austritt und Wechsel mit seinem Zeitplan.', pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') +
       '<div class="werkzeug">' + chips(filter, ui.vFilter, 'vFilter', 'Vorgänge filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="vSuche">Vorgänge nach Name durchsuchen</label><input id="vSuche" type="search" data-feld="vSuche" value="' + esc(ui.vSuche) + '" placeholder="Name oder Team"></div></div>' +
       (zeilen.length ? '<ul class="liste">' + zeilen.map(function (v) {
@@ -437,7 +490,7 @@
         return '<li data-key="v' + v.id + '"><a class="zeile vorgang-zeile" href="#/vorgang/' + v.id + '">' + avatar(p) +
           '<span class="z-haupt"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span>' +
           '<span class="z-art">' + pille(v.art) + '<span class="z-datum">' + L.de(v.datum) + ' · ' + L.relativ(v.datum) + '</span>' + (st.offen ? phaseMarke(v, p) : '') + '</span>' +
-          '<span class="z-naechste"><span class="z-klein">Als Nächstes</span>' + (n ? '<span>' + esc(n.text) + '</span><span class="z-klein">' + WER[n.wer] + ' · ' + L.relativ(n.faellig) + '</span>' : '<span class="gruen">' + icon('haken') + 'Alles erledigt</span>') + '</span>' +
+          '<span class="z-naechste"><span class="z-klein">Als Nächstes</span>' + (n ? '<span>' + esc(n.text) + '</span><span class="z-klein">' + werKurz(n.wer, n.eigen) + ' · ' + L.relativ(n.faellig) + '</span>' : '<span class="gruen">' + icon('haken') + 'Alles erledigt</span>') + '</span>' +
           '<span class="z-stand">' + balken(st) + '<span>' + st.fertig + ' von ' + st.gesamt + '</span>' + (st.ueber ? '<span class="rot">' + st.ueber + ' überfällig</span>' : '') + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
       }).join('') + '</ul>' : '<div class="karte">' + leer('liste', leerSatz, leerKnopf) + '</div>');
   }
@@ -496,14 +549,15 @@
   function sVorgang() {
     var v = findeV(route.id);
     if (!v) return kopf('Diesen Vorgang gibt es nicht', 'Vielleicht wurde er zurückgenommen oder der Link ist alt.') + '<div class="karte">' + leer('liste', 'In der Liste findest du alle Vorgänge.', '<a class="btn primaer" href="#/vorgaenge">Zu den Vorgängen</a>') + '</div>';
-    var p = L.person(d, v.pid) || {}, st = L.stand(d, v), aufg = L.aufgaben(d, v);
+    if (!L.darfSehen(d, v)) return sGesperrt('Dieser Vorgang gehört zu einem anderen Team');
+    var p = L.person(d, v.pid) || {}, st = L.stand(d, v), aufg = L.aufgaben(d, v), pers = istPersonal();
     var tagWort = { Eintritt: 'Erster Tag', Austritt: 'Letzter Tag', Wechsel: 'Wechsel zum' }[v.art];
     var umfang = 2 * Math.PI * 26;
     var tabs = [['zeitplan', 'Zeitplan'], ['angaben', 'Angaben'], ['verlauf', 'Verlauf']];
     var innen = '';
     if (ui.vTab === 'zeitplan') {
       var wer = ['Alle', 'Personal', 'Team', 'IT', 'Hardware', 'Lohn'].filter(function (w) { return w === 'Alle' || aufg.some(function (t) { return t.wer === w; }); })
-        .map(function (w) { return { w: w, t: w === 'Alle' ? 'Alle' : WER[w], n: aufg.filter(function (t) { return (w === 'Alle' || t.wer === w) && !t.erledigt; }).length }; });
+        .map(function (w) { return { w: w, t: w === 'Alle' ? 'Alle' : werKurz(w), n: aufg.filter(function (t) { return (w === 'Alle' || t.wer === w) && !t.erledigt; }).length }; });
       if (!wer.some(function (w) { return w.w === ui.vWer; })) ui.vWer = 'Alle';
       var sicht = aufg.filter(function (t) { return (ui.vWer === 'Alle' || t.wer === ui.vWer) && (!ui.vPflicht || t.pflicht); });
       var nPflicht = aufg.filter(function (t) { return t.pflicht && (ui.vWer === 'Alle' || t.wer === ui.vWer); }).length, zuZahl = 0;
@@ -520,12 +574,12 @@
           '<span class="ph-name">' + esc(x.name) + '</span><span class="ph-zeit">' + phaseZeit(x) + '</span><span class="ph-stand' + (fertig === alle.length ? ' fertig' : '') + '">' + (fertig === alle.length ? icon('haken') + 'alles erledigt' : fertig + ' von ' + alle.length + ' erledigt') + '</span></button>' + (x.lage === 'jetzt' ? '<span class="ph-jetzt">Jetzt</span>' : '') + '</li>' +
           (zu ? '' : a.map(function (t) { return schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'heute' || t.lage === 'bald' }); }).join(''));
       }).join('');
-      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist. Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag.</p></div></header>' +
+      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>' + (pers ? 'Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist.' : 'Du hakst nur deine eigenen Schritte ab. Sie tragen das Zeichen „Du“. Alles andere wird grün, sobald es dort erledigt ist.') + ' Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag.</p></div></header>' +
         phasenLeiste(v, p, aufg) +
         '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') +
           '<button type="button" class="chip nur-pflicht' + (ui.vPflicht ? ' an' : '') + '" aria-pressed="' + ui.vPflicht + '" data-akt="umschalten" data-pfad="vPflicht" title="Zeigt nur, was das Gesetz vorgibt.">' + icon('paragraf') + 'Nur Pflichtschritte <span class="zahl">' + nPflicht + '</span></button></div>' +
         (sicht.length ? '<ul class="schritte' + (ui.druck ? ' druck' : '') + '">' + zeilen + '</ul>' : leer('check', ui.vPflicht ? 'In dieser Auswahl gibt es keinen Pflichtschritt.' : 'Für diese Auswahl gibt es keine Schritte.', '<button type="button" class="btn sekundaer" data-akt="alleSchritte">Alle Schritte zeigen</button>')) +
-        '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT, Hardware und Lohn selbst erledigen. Im echten Kontor passiert das von allein.</span></div></section>';
+        (!pers ? '' : '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT, Hardware und Lohn selbst erledigen. Im echten Kontor passiert das von allein.</span></div>') + '</section>';
     } else if (ui.vTab === 'angaben') {
       var z = [[tagWort.replace(' zum', ' am'), L.de(v.datum) + ' (' + L.relativ(v.datum) + ')']];
       if (v.art === 'Wechsel') {
@@ -544,7 +598,7 @@
       }
     } else {
       innen = '<section class="karte polster"><h2>Verlauf</h2><p class="unter">Wer hat wann was erledigt. Das Neueste steht oben.</p><ol class="verlauf">' + v.verlauf.slice().reverse().map(function (e) {
-        return '<li><span class="verlauf-punkt"></span><div><strong>' + esc(e[1]) + '</strong><span>' + L.de(e[0]) + ' · ' + esc(e[2] === 'Personal' ? 'Personal (du)' : (WER_LANG[e[2]] || e[2])) + '</span></div></li>';
+        return '<li><span class="verlauf-punkt"></span><div><strong>' + esc(e[1]) + '</strong><span>' + L.de(e[0]) + ' · ' + esc((WER_LANG[e[2]] || e[2]) + (e[2] === rolleWer() ? ' (du)' : '')) + '</span></div></li>';
       }).join('') + '</ol></section>';
     }
     var eigene = aufg.filter(function (t) { return t.eigen && !t.erledigt; })[0];
@@ -575,9 +629,10 @@
       if (f === 'Werkstudenten') return p.typ === 'Werkstudent';
       return true;
     }
-    var filter = ['Alle', 'Aktiv', 'Kommen', 'Gehen', 'Werkstudenten'].map(function (f) { return { w: f, t: f, n: d.personen.filter(function (p) { return passtFilter(p, f); }).length }; });
-    var zeilen = d.personen.filter(function (p) { return passtFilter(p, ui.pFilter) && (!q || (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen).toLowerCase().indexOf(q) >= 0); }).sort(nachName);
-    return kopf('Personen', 'Das Stammdatenblatt jeder Person, mit Zuordnung und Ausstattung.', '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>') +
+    var meineP = d.personen.filter(function (p) { return L.darfPerson(d, p); }), pers = istPersonal();
+    var filter = ['Alle', 'Aktiv', 'Kommen', 'Gehen', 'Werkstudenten'].map(function (f) { return { w: f, t: f, n: meineP.filter(function (p) { return passtFilter(p, f); }).length }; });
+    var zeilen = meineP.filter(function (p) { return passtFilter(p, ui.pFilter) && (!q || (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen).toLowerCase().indexOf(q) >= 0); }).sort(nachName);
+    return kopf('Personen', rolle().rolle === 'Teamleitung' ? 'Dein Team, mit Zuordnung und Ausstattung.' : 'Das Stammdatenblatt jeder Person, mit Zuordnung und Ausstattung.', pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') +
       '<div class="werkzeug">' + chips(filter, ui.pFilter, 'pFilter', 'Personen filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="pSuche">Personen durchsuchen</label><input id="pSuche" type="search" data-feld="pSuche" value="' + esc(ui.pSuche) + '" placeholder="Name, Team oder Position"></div></div>' +
       (zeilen.length ? '<ul class="liste">' + zeilen.map(function (p) {
@@ -594,15 +649,17 @@
   function sPerson() {
     var p = L.person(d, route.id);
     if (!p) return kopf('Diese Person gibt es hier nicht', 'Vielleicht ist der Link alt.') + '<div class="karte">' + leer('personen', 'In der Liste findest du alle Personen.', '<a class="btn primaer" href="#/personen">Zu den Personen</a>') + '</div>';
+    if (!L.darfPerson(d, p)) return sGesperrt('Diese Person gehört zu einem anderen Team');
     var st = L.status(d, p), name = p.vorname + ' ' + p.nachname;
     var geraete = d.geraete.filter(function (g) { return g.pid === p.id; });
     var lager = d.geraete.filter(function (g) { return !g.pid && g.status === 'Frei'; });
-    var vorg = d.vorgaenge.filter(function (v) { return v.pid === p.id; });
+    var vorg = d.vorgaenge.filter(function (v) { return v.pid === p.id && L.darfSehen(d, v, p); });
     var wechsel = vorg.filter(function (v) { return v.art === 'Wechsel' && L.stand(d, v).offen > 0 && !v.d.angewendet; })[0];
     var probeEnde = p.probezeit ? L.probezeitEnde(p.eintritt, p.probezeit) : '';
     var gruppen = L.zugehoerigkeit(p), liz = L.lizenzen(p.typ);
     var knoepfe = '';
-    if (st.k === 'aktiv') knoepfe = '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a><a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
+    if (!istPersonal()) knoepfe = '';
+    else if (st.k === 'aktiv') knoepfe = '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a><a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     else if (st.k === 'wechselt') knoepfe = '<a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     return '<a class="zurueck" href="#/personen">' + icon('zurueck') + 'Alle Personen</a>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(name) + '</h1>' + pille(st.t, st.k) + '</div>' +
@@ -1070,7 +1127,7 @@
   var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, checklisten: sChecklisten };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   function zeichne(neu) {
-    var html = (SEITEN[route.seite] || sUebersicht)();
+    var html = darfSeite(route.seite) ? (SEITEN[route.seite] || sUebersicht)() : sGesperrt();
     var ziel = $('ansicht');
     if (neu) { ziel.innerHTML = '<div class="seiteninhalt einblenden">' + html + '</div>'; }
     else { var t = document.createElement('div'); t.innerHTML = '<div class="seiteninhalt">' + html + '</div>'; gleicheAb(ziel, t); }
@@ -1105,7 +1162,7 @@
   /* Merkt sich den Stand vor einer Änderung. Damit lässt sich jede Aktion zurücknehmen. */
   function merke() { return JSON.stringify(d); }
   function zurueckAuf(stand, hash) {
-    return function () { d = JSON.parse(stand); speichern(); ui.neuV = 0; ui.neuG = ''; if (hash) geheZu(hash); else zeichne(); toast('Zurückgenommen. Alles ist wieder wie vorher.', 'info'); };
+    return function () { var si = d.sicht; d = JSON.parse(stand); if (si) d.sicht = si; else delete d.sicht; speichern(); ui.neuV = 0; ui.neuG = ''; if (hash) geheZu(hash); else zeichne(); toast('Zurückgenommen. Alles ist wieder wie vorher.', 'info'); };
   }
   function feier() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1195,7 +1252,7 @@
     return t.text;
   }
   var AKT = {
-    haken: function (el) { hake(el.dataset.vid, el.dataset.schritt, 'Personal'); },
+    haken: function (el) { hake(el.dataset.vid, el.dataset.schritt, rolleWer()); },
     demo: function (el) { var v = findeV(el.dataset.vid); var t = v && L.aufgaben(d, v).filter(function (q) { return q.key === el.dataset.schritt; })[0]; if (t) hake(v.id, t.key, t.wer); },
     erinnern: function (el) {
       var v = findeV(el.dataset.vid); if (!v) return;
@@ -1214,6 +1271,7 @@
     alleSchritte: function () { ui.vWer = 'Alle'; ui.vPflicht = false; zeichne(); },
     kalHeute: function () { ui.kTag = HEUTE; ui.kNur = 'alle'; zeichne(); },
     drucken: function () { window.print(); },
+    sichtPersonal: function () { setzeSicht('Personal', 0); },
     umschalten: function (el) { setze(ui, el.dataset.pfad, !lese(ui, el.dataset.pfad)); zeichne(); },
     hFilter: function (el) { ui.hFilter = ui.hFilter === el.dataset.wert ? 'alle' : el.dataset.wert; zeichne(); AKT.rolleZu({ dataset: { ziel: 'aufgaben' } }); },
     rolleZu: function (el) { var z = $(el.dataset.ziel); if (z) { z.scrollIntoView({ behavior: 'smooth', block: 'start' }); z.classList.remove('aufblitzen'); void z.offsetWidth; z.classList.add('aufblitzen'); } },
@@ -1565,6 +1623,10 @@
     if (pfad === 'gNeu.sn') w = grossTippen(el);
     setze(ui, pfad, w); nachSetzen(pfad, w); zeichne();
   });
+  document.addEventListener('change', function (ev) {
+    if (ev.target.id === 'sichtRolle') setzeSicht(ev.target.value, rolle().pid);
+    if (ev.target.id === 'sichtPid') setzeSicht('Teamleitung', Number(ev.target.value));
+  });
   document.addEventListener('submit', function (ev) {
     var f = ev.target.dataset.form; if (!f) return;
     ev.preventDefault();
@@ -1665,5 +1727,5 @@
   seitenwechsel();
   aktHash = location.hash || '#/uebersicht';
   /* Beim allerersten Öffnen der Übersicht startet die Tour von selbst. */
-  if (route.seite === 'uebersicht' && hole(TOUR) !== 'gesehen') setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
+  if (route.seite === 'uebersicht' && hole(TOUR) !== 'gesehen' && istPersonal()) setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
 })();

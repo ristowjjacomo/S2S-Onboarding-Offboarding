@@ -9,7 +9,7 @@
 - [x] **Vorab (teils):** Entscheidungen aus dem letzten Lauf umsetzen (A = 3 Hinweis im Formular, C = 2 und 3), Ergänzung zum Nachweisgesetz in `docs/RECHERCHE.md`
 - [x] **Etappe 1 Gestaltung:** Befunde je Seite, Typo-Skala, ruhige Flächen, Illustrationen, Avatare, Startseite als Tagesüberblick, dunkles Design
 - [x] **Etappe 2 Übersichtlichkeit:** Phasen einklappen, Filter „nur Pflichtschritte“, Kalender (Woche und Monat), Druckansicht
-- [ ] **Etappe 3 Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung
+- [x] **Etappe 3 Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung
 - [ ] **Etappe 4 Fehlende Abläufe:** Versand mit Geräteliste, Arbeitserlaubnis als Frage, Willkommensmail mit Vorschau, Vertragsstatus, jährliche Wiederholungen
 - [ ] **Etappe 5 Sprache und Hilfe:** Texte, „Was bedeutet das?“, Tour
 - [ ] **Etappe 6 Qualität:** alle Prüfungen lokal und live, Firefox, WebKit, Handy-Emulation, Barrierefreiheit, Screenshots mit Galerie

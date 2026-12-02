@@ -161,7 +161,7 @@ KP.vorlagenStandard = function () {
       T('feedback7', 'woche1', 'Feedback nach der ersten Woche', 'Personal', 7, 'Gespräch', '', 'Was fehlt noch, was lief gut? Kleine Dinge lassen sich jetzt leicht beheben.'),
       T('feedback30', 'orient', 'Gespräch nach sechs Wochen', 'Personal', 42, 'Gespräch', '', 'Ein ausführliches Gespräch: Wie läuft die Einarbeitung, und wie war der Start?'),
       T('feedback90', 'orient', 'Gespräch nach zwölf Wochen', 'Personal', 84, 'Gespräch', '', 'Zwischenstand zu den Zielen aus dem Einarbeitungsplan.'),
-      T('probezeit', 'integ', 'Einschätzung zur Probezeit vom Team einholen', 'Personal', -42, 'Gespräch', 'probezeit', 'Sechs Wochen vor dem Ende ist noch Zeit, über offene Punkte zu sprechen.', { ab: 'probezeit' }),
+      T('probezeit', 'integ', 'Probezeitgespräch führen und Einschätzung an Personal geben', 'Team', -42, 'Gespräch', 'probezeit', 'Sechs Wochen vor dem Ende ist noch Zeit, über offene Punkte zu sprechen.', { ab: 'probezeit' }),
       T('probeEnt', 'integ', 'Entscheidung zur Probezeit treffen und mitteilen', 'Personal', -21, 'Kenjo', 'probezeit', 'In der Probezeit gilt eine Kündigungsfrist von zwei Wochen. Wer früh entscheidet, lässt beiden Seiten Zeit.', { ab: 'probezeit' })
     ],
     Austritt: [
