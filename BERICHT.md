@@ -1,174 +1,242 @@
 # Lauf-Bericht: Großer Lauf „Fertiges Produkt“
 
-**02.12.2026, 19:25 Uhr (Start des Laufs, der Bericht wächst mit jeder Etappe)**
+**02.12.2026, 21:10 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
+**Galerie mit allen Seiten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/docs/screenshots/
+
+## Kurz gesagt
+
+Alle sieben Etappen sind fertig, getestet und gepusht. Der Prototyp hat eine neue Gestaltung, einen Kalender, eine Druckansicht, fünf Rollen, fünf neue Abläufe, kleine Erklärungen an Fachbegriffen und eine neue Tour. Lokal bestehen alle Prüfungen in Chrome, Firefox, WebKit, auf dem iPhone und auf Android. Live gibt es eine einzige Abweichung, und die kommt vom Schutzprogramm auf dem Testrechner, nicht von der Seite (siehe „Testergebnis“).
 
 ## Etappenplan
 
-- [x] **Vorab (teils):** Entscheidungen aus dem letzten Lauf umsetzen (A = 3 Hinweis im Formular, C = 2 und 3), Ergänzung zum Nachweisgesetz in `docs/RECHERCHE.md`
-- [x] **Etappe 1 Gestaltung:** Befunde je Seite, Typo-Skala, ruhige Flächen, Illustrationen, Avatare, Startseite als Tagesüberblick, dunkles Design
-- [x] **Etappe 2 Übersichtlichkeit:** Phasen einklappen, Filter „nur Pflichtschritte“, Kalender (Woche und Monat), Druckansicht
-- [x] **Etappe 3 Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung
-- [x] **Etappe 4 Fehlende Abläufe:** Versand mit Geräteliste, Arbeitserlaubnis als Frage, Willkommensmail mit Vorschau, Vertragsstatus, jährliche Wiederholungen
-- [x] **Etappe 5 Sprache und Hilfe:** Texte, „Was bedeutet das?“, Tour
-- [ ] **Etappe 6 Qualität:** alle Prüfungen lokal und live, Firefox, WebKit, Handy-Emulation, Barrierefreiheit, Screenshots mit Galerie
-- [ ] **Etappe 7 Bericht**
-
-Der Skill `frontend-design` ist auf diesem Rechner nicht installiert. Die Gestaltung folgt deshalb den Regeln aus `CLAUDE.md` und eigenen Befunden. Der Skill `humanizer` ist geladen.
-
----
-
-Stand des vorigen Laufs (wird in Etappe 7 ersetzt):
-
-
-**02.12.2026, 19:15 Uhr**
-
-**Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
+- [x] **Vorab:** Entscheidungen aus dem letzten Lauf, Ergänzung zum Nachweisgesetz
+- [x] **Etappe 1 Gestaltung**
+- [x] **Etappe 2 Übersichtlichkeit**
+- [x] **Etappe 3 Rollen**
+- [x] **Etappe 4 Fehlende Abläufe**
+- [x] **Etappe 5 Sprache und Hilfe**
+- [x] **Etappe 6 Qualität**
+- [x] **Etappe 7 Bericht**
 
 ## Was in diesem Lauf gemacht wurde
 
-Deine Entscheidungen aus dem letzten Lauf sind umgesetzt: A, B, C, E und F bleiben wie gebaut. Für D heißen die Unternehmen jetzt erfunden (zum Beispiel „Nordlicht Software“, „Pixelwerk“), die Mail-Endung ist `@nordlicht.example`. Der Aufbau der Listen ist gleich geblieben.
+### Vorab
 
-### 1. Recherche
+- **Entscheidung A = 3:** Der Schritt zum Postfach bleibt. Im Formular „Austritt melden“ steht jetzt ein freundlicher Hinweis zum Datenschutz: Im Postfach können private Mails liegen, deshalb liest nur eine Person mit, und nach drei Monaten schließt die IT das Postfach.
+- **B, C, D, E, F:** bleiben wie entschieden und gebaut.
+- **Nachweisgesetz:** `docs/RECHERCHE.md` nennt jetzt beide Ausnahmen von der Textform. Sie gilt nicht in den Branchen nach § 2a Schwarzarbeitsbekämpfungsgesetz, und die Person kann den Nachweis trotzdem schriftlich verlangen.
 
-[`docs/RECHERCHE.md`](docs/RECHERCHE.md) beschreibt, was beim Eintritt, Austritt und Wechsel üblich und in Deutschland vorgeschrieben ist. Jede Pflicht hat Quelle, Link und Stand. Am Ende steht der Abgleich mit unseren bisherigen Checklisten und eine Liste, was unsicher ist. Oben steht deutlich: keine Rechtsberatung, die Personalabteilung prüft es.
+### Etappe 1: Gestaltung
 
-Die wichtigsten Ergebnisse:
+Ich habe jede Seite als Bild angesehen und die Befunde aufgeschrieben, bevor ich etwas geändert habe.
 
-- **Vertragsbedingungen:** Gehalt und Arbeitszeit müssen am ersten Arbeitstag schriftlich vorliegen, das meiste andere nach 7 Tagen, der Rest nach einem Monat. Seit 2025 reicht eine Datei per Mail mit Empfangsbestätigung.
-- **Befristung und Kündigung brauchen Papier** mit Unterschrift. Eine Mail oder ein Scan reicht nicht. Bei der Befristung muss das vor dem ersten Arbeitstag erledigt sein.
-- **Krankenkasse:** Anmeldung spätestens 6 Wochen nach dem ersten Tag, Abmeldung spätestens 6 Wochen nach dem letzten.
-- **Arbeitsschutz:** Einweisung vor Aufnahme der Arbeit, auch für den Arbeitsplatz zuhause und bei neuen Aufgaben. Dazu das Angebot einer Augenuntersuchung.
-- **Werkstudenten:** Die Immatrikulationsbescheinigung ist für jedes Semester neu nötig.
-- **Wechsel:** Wesentliche Änderungen müssen spätestens am Tag des Wechsels schriftlich mitgeteilt sein.
-- **Postfach nach dem Austritt:** Eine Datenschutzbehörde rät davon ab, dass andere das Postfach weiter lesen. Das betrifft unseren Schritt „Mails für das Team aufheben“. Siehe Entscheidung A.
-- Ein Raster aus 30, 60 und 90 Tagen steht in keiner Quelle. Empfohlen sind Gespräche nach etwa zwei und sechs Wochen.
-
-### 2. Checklisten erweitert
-
-| Checkliste | Vorher | Jetzt | Davon Pflicht |
-|---|---|---|---|
-| Eintritt | 15 Schritte | 31 Schritte | 11 |
-| Austritt | 13 Schritte | 26 Schritte | 8 |
-| Wechsel | 6 Schritte | 9 Schritte | 2 |
-
-- Jeder Schritt hat eine Phase, eine Zuständigkeit, eine Fälligkeit, eine Bedingung und einen Satz „Warum?“.
-- Neue Zuständigkeit **Lohn und Buchhaltung**, zum Beispiel für die Anmeldung bei der Krankenkasse. Diese Schritte hakst du nicht selbst ab, du kannst erinnern.
-- Neue Bedingungen: nur Angestellte mit Lohn bei uns, nur Freelancer, nur über Dienstleister im Ausland, nur bei Befristung, nur Homeoffice und Hybrid, nur Kündigung und Aufhebungsvertrag, nicht bei Ruhestand.
-- Schritte, die das Gesetz vorgibt, tragen eine kleine Markierung **„§ Pflicht“**. Ein Klick zeigt Grund, Frist und Quelle in einfachen Worten, bei manchen auch die Termine für genau diese Person.
-- Was in Kenjo passiert, trägt den Hinweis **„in Kenjo erledigen“**. Kontor speichert weiter keine Personaldaten.
-- Wer einen Pflichtschritt aus der Checkliste nimmt, bekommt vorher einen Hinweis.
-- **Werkstudenten:** Auf der Übersicht steht neben dem Arbeitsplan die Immatrikulation. 30 Tage vor dem neuen Semester wird sie gelb, ein Klick auf „Liegt vor“ notiert die neue Bescheinigung.
-- **Fristen:** `logik.js` rechnet acht gesetzliche Fristen aus. Rutscht ein Schritt hinter seine Frist, zieht der Zeitplan ihn auf den letzten Werktag davor. Am Schritt steht „spätestens am …“.
-
-### 3. Phasen in der Oberfläche
-
-- Im Zeitplan stehen die Schritte nach Phasen gruppiert. Oben zeigt eine Leiste, welche Phase läuft, was vorbei ist und was kommt, mit einem Satz dazu. Ein Klick auf eine Phase springt zu ihren Schritten.
-- Auf der Übersicht zeigt die neue Karte „Laufende Vorgänge“ bei jedem Vorgang die aktuelle Phase. Die Liste der Vorgänge zeigt sie auch.
-- Die Checklisten sind nach Phasen sortiert.
-- Eintritt: Vor dem ersten Tag, Erster Tag, Erste Woche, Orientierung, Bis Ende der Probezeit. Austritt: Austritt steht fest, Übergabe, Letzter Tag, Nachbereitung. Wechsel: Vorbereitung, Tag des Wechsels, Danach.
-
-### 4. Beispieldaten
-
-| Phase | Person im Beispiel |
+| Befund vorher | Was jetzt anders ist |
 |---|---|
-| Vor dem ersten Tag | Lena Hoffmann (05.01.2027), Tim Becker, Werkstudent (28.12.2026) |
-| Erste Woche | Elif Demir (seit 30.11.2026) |
-| Orientierung | Hannah Scholz (seit 05.10.2026) |
-| Kurz vor Ende der Probezeit | David Krüger (seit 22.06.2026) |
-| Austritt in der Übergabe | Sara Yilmaz (letzter Tag 31.12.2026) |
-| Austritt in der Nachbereitung | Oliver Sommer (letzter Tag 27.11.2026) |
-| Wechsel in der Vorbereitung | Jonas Weber (16.12.2026) |
+| Jede Karte hatte einen Rahmen, dazu Trennlinien in den Listen. Die Seite wirkte wie ein Raster aus Kästen. | Karten liegen als ruhige weiße Flächen auf warmem Papierton. Rahmen gibt es im hellen Design keine mehr. |
+| Auf der Startseite standen vier gleich laute Kennzahlen und eine Tabelle. | Die Startseite begrüßt mit Datum, nennt eine Hauptsache („Das steht heute an“) und zeigt Menschen als Karten mit Avatar, Phase und Fortschritt. |
+| Im Zeitplan trug jede Zeile mehrere farbige Marken. Alles war gleich wichtig. | Eine Zeile zeigt Titel, Termin und Zuständigkeit. Nur Überfälliges fällt auf, mit einem roten Strich links. |
+| Schrift 14 Pixel, Überschriften kaum größer als der Text. | Typo-Skala mit Inter: Text 15, Abschnitt 18, Seitentitel 32 Pixel. |
+| Das Stammdatenblatt war durch eine alte Regel auf 46 Pixel gequetscht. | Fehler behoben, das Blatt nutzt die volle Breite. |
+| Leere Zustände bestanden aus einem Symbol und einem Satz. | Acht eigene, einfarbige Zeichnungen in der Akzentfarbe (fertig, Pflanze, Kalender, Tür, Post, Gerät, Suche, leer). |
+| Das dunkle Design war das helle mit umgedrehten Farben. | Eigene dunkle Töne, eigene Avatarfarben, geprüfte Kontraste. |
 
-Alle Namen sind erfunden.
+Vorher und nachher im Vergleich (hell):
 
-### Unterwegs gefunden und behoben
+| Seite | Vorher | Nachher |
+|---|---|---|
+| Übersicht | [Bild](docs/screenshots/vorher/01-uebersicht-hell.png) | [Bild](docs/screenshots/01-uebersicht-hell.png) |
+| Übersicht, dunkel | [Bild](docs/screenshots/vorher/01-uebersicht-dunkel.png) | [Bild](docs/screenshots/01-uebersicht-dunkel.png) |
+| Vorgänge | [Bild](docs/screenshots/vorher/02-vorgaenge-hell.png) | [Bild](docs/screenshots/02-vorgaenge-hell.png) |
+| Zeitplan | [Bild](docs/screenshots/vorher/03-vorgang-zeitplan-hell.png) | [Bild](docs/screenshots/03-vorgang-zeitplan-hell.png) |
+| Stammdatenblatt | [Bild](docs/screenshots/vorher/04-stammdatenblatt-hell.png) | [Bild](docs/screenshots/04-stammdatenblatt-hell.png) |
+| Geräte | [Bild](docs/screenshots/vorher/08-geraete-hell.png) | [Bild](docs/screenshots/08-geraete-hell.png) |
+| Checklisten | [Bild](docs/screenshots/vorher/09-checklisten-hell.png) | [Bild](docs/screenshots/09-checklisten-hell.png) |
+| Übersicht am Handy | [Bild](docs/screenshots/vorher/10-handy-uebersicht-hell.png) | [Bild](docs/screenshots/10-handy-uebersicht-hell.png) |
 
-- Nach dem Umstellen der Daten hätte die Seite gespeicherte Klicks nicht wieder geladen. Der Ablauftest hat das gezeigt, es ist behoben.
-- Die Phasenleiste ragte am Handy seitlich heraus. Sie bricht jetzt um und steht am Handy untereinander.
+Die [Galerie](docs/screenshots/index.html) zeigt die Paare nebeneinander.
+
+### Etappe 2: Übersichtlichkeit
+
+- **Phasen einklappen:** Erledigte Phasen sind im Zeitplan zu. Ein Klick auf die Zeile klappt sie auf.
+- **Filter „Nur Pflichtschritte“** im Zeitplan.
+- **Kalender** mit Monat und Woche: jede Fälligkeit, jeder erste und letzte Tag, jeder Wechsel. Ein Klick auf einen Termin öffnet den Vorgang. Am Handy startet der Kalender in der Wochenansicht. [Monat](docs/screenshots/17-kalender-monat-hell.png), [Woche](docs/screenshots/18-kalender-woche-hell.png)
+- **Druckansicht:** Der Knopf „Drucken oder als PDF speichern“ öffnet den Druckdialog des Browsers. Das Druck-CSS blendet Menü und Knöpfe aus, klappt alle Phasen auf und setzt einen Kopf mit Name, Stand und Auswahl darüber. [Bild](docs/screenshots/23-druckansicht-hell.png)
+
+### Etappe 3: Rollen
+
+- Oben sitzt der Umschalter **„Ansicht als“**: Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung. Personal ist Standard.
+- Jede Rolle sieht auf der Startseite ihre eigenen Aufgaben und hakt nur ihre Schritte ab. Seiten, die nicht zur Rolle gehören, erklären das freundlich und führen zurück.
+- Die **Teamleitung** wählt zusätzlich ihren Namen und sieht dann nur ihr Team: wer kommt, wer geht, was sie selbst tun muss (Begrüßung, Einarbeitungsplan, Einweisung, Probezeitgespräch).
+- Der Umschalter ist mit **„Nur im Prototyp“** gekennzeichnet. Daneben steht: „In Kontor gibt es diesen Umschalter nicht. Dort entscheidet deine Anmeldung, was du siehst und abhaken darfst.“
+- Bilder: [IT](docs/screenshots/25-rolle-it-hell.png), [Hardware](docs/screenshots/26-rolle-hardware-hell.png), [Lohn](docs/screenshots/27-rolle-lohn-hell.png), [Teamleitung](docs/screenshots/28-rolle-teamleitung-hell.png), [gesperrte Seite](docs/screenshots/29-rolle-gesperrt-hell.png)
+
+### Etappe 4: Fehlende Abläufe
+
+- **Gerät nach Hause schicken:** Der Schritt ist mit der Geräteliste verknüpft. „Ist verschickt“ setzt das Gerät auf „Unterwegs“ und hakt den Schritt ab. „Ist angekommen“ setzt es auf „Ausgegeben“. Hakt das Hardware-Team den Schritt im Zeitplan ab, zieht die Geräteliste mit. [Bild](docs/screenshots/24-geraet-unterwegs-hell.png)
+- **Arbeitserlaubnis:** Das Formular fragt „Braucht die Person eine Arbeitserlaubnis? Nein / Ja / Weiß ich noch nicht“. Der Schritt erscheint nur bei „Ja“ und „Weiß ich noch nicht“. Eine Staatsangehörigkeit steht nirgends. [Bild](docs/screenshots/05-neuer-eintritt-hell.png)
+- **Willkommensmail:** „Mail ansehen“ zeigt die Vorschau mit gefüllten Platzhaltern (Vorname, erster Tag, Uhrzeit, Ort, vorgesetzte Person, Pate oder Patin). Personal passt den Text an oder ändert die Vorlage für alle. „Senden“ hakt den Schritt ab. Im Fenster steht, dass im Prototyp keine Mail rausgeht. [Bild](docs/screenshots/21-willkommensmail-hell.png)
+- **Vertrag:** Am Schritt stehen drei Stufen (Entwurf, Zur Unterschrift, Unterschrieben). Bei Befristung erscheint der Hinweis „auf Papier unterschreiben, und zwar vor dem ersten Tag“. [Bild](docs/screenshots/20-vertrag-und-zeitplan-hell.png)
+- **Jedes Jahr:** eigener Bereich mit Fälligkeit je Person für die Einweisung in den Arbeitsschutz, das Angebot der Augenuntersuchung, die Immatrikulation und den Arbeitsplan. Die Termine stehen auch im Kalender. [Bild](docs/screenshots/19-jedes-jahr-hell.png)
+
+### Etappe 5: Sprache und Hilfe
+
+- Alle neuen Texte sind kurz, in „du“ und ohne Fachsprache. Drei ältere Fehlermeldungen sagen jetzt, was zu tun ist („Bitte trage höchstens 48 ein“).
+- **„Was bedeutet das?“:** 17 kurze Erklärungen, erreichbar direkt am Begriff, zum Beispiel Kenjo, Phase, Pflichtschritt, Probezeit, Befristung auf Papier, Arbeitsplan, Immatrikulation, Lizenz, Pate oder Patin. [Bild](docs/screenshots/22-was-bedeutet-das-hell.png)
+- **Tour:** elf Stationen, neu dabei sind Kalender, „Jedes Jahr“ und „Ansicht als“.
+
+### Etappe 6: Qualität
+
+- `tests/logik.test.html` hat jetzt **281 Tests** (vorher 204). Neu sind Kalender, Rollen, Arbeitserlaubnis, Vertrag, Willkommensmail, „Jedes Jahr“, Geräte und Begriffe.
+- Eine neue Ablaufprüfung mit 109 Punkten deckt alles aus diesem Lauf ab.
+- Playwright mit Firefox und WebKit, dazu iPhone 14 und Pixel 7 in der Emulation. Die Browser liegen nur lokal im Benutzerordner, nichts davon ist im Repo.
+- **axe-core** auf 16 Ansichten, hell und dunkel. Erster Lauf: drei Arten ernster Befunde. Alle sind behoben:
+  - Kontrast: die Zahl im aktiven Filter, gedimmte Marken an erledigten Schritten, Tage des Nachbarmonats im Kalender
+  - Beschriftung: Knöpfe, deren Name für Vorleseprogramme den sichtbaren Text nicht enthielt
+  - Links im Fließtext waren nur an der Farbe erkennbar und sind jetzt unterstrichen
+- **Tastatur:** Durchgang durch Abhaken, Mail-Fenster, Vertrag, Rollenwechsel, Kalender, „Jedes Jahr“, Suche und Tour. Dabei gefunden und behoben: Nach dem Rollenwechsel sprang der Fokus weg vom Umschalter.
+- Am Handy war der Umschalter nur 36 Pixel hoch. Er hat jetzt 44.
+- 62 neue Bilder in `docs/screenshots/` und die Galerie `docs/screenshots/index.html`.
 
 ## Testergebnis
 
-| Prüfung | Lokal | Live-Seite |
-|---|---|---|
-| Ablauftest mit falschen Eingaben (bisherige Prüfungen) | 107 von 107 | 107 von 107 |
-| Neue Prüfungen für Phasen, Pflichtschritte, Fristen, Lohn, Immatrikulation | 51 von 51 | 51 von 51 |
-| `tests/logik.test.html` (vorher 134 Fälle, jetzt 204) | 204 von 204 grün | 204 von 204 grün |
-| Zehn Breiten von 360 bis 1440 Pixel, hell und dunkel, 15 Seiten und Formulare | 0 Probleme | fünf Breiten im neuen Test, 0 Probleme |
-| Konsole und fremde Anfragen | keine Fehler, keine fremde Anfrage | siehe Hinweis |
+### Lokal
 
-Hinweis wie im letzten Lauf: Auf dem Testrechner schaltet sich ein Schutzprogramm in verschlüsselte Verbindungen ein und hängt an die Live-Seite ein eigenes Skript. Der Test zählt das getrennt (33 Anfragen, 4 Meldungen). Von der Seite selbst kommt keine fremde Anfrage.
+| Prüfung | Ergebnis |
+|---|---|
+| Logik-Tests (`tests/logik.test.html`) | 281 von 281 |
+| Abläufe, bisherige Prüfung | 108 von 108 |
+| Phasen, Pflicht, Fristen, Lohn, Immatrikulation | 51 von 51 |
+| Abläufe aus diesem Lauf | 109 von 109 |
+| Chrome 158 | 51 von 51 |
+| Firefox 159 | 51 von 51 |
+| WebKit 27.2 (Safari-Engine) | 51 von 51 |
+| iPhone 14 (WebKit, Emulation) | 43 von 43 |
+| Pixel 7 (Chrome, Emulation) | 42 von 42 |
+| axe-core, ernste Befunde | 0 |
+| Breiten 360 bis 1440 Pixel, hell und dunkel | kein seitliches Scrollen |
+| Konsole | keine Fehler |
+| Fremde Anfragen | keine |
 
-Die Bilder in `docs/screenshots/` sind neu, dazu drei neue Motive: Austritt mit Phasen, Pflicht mit Grund und Quelle, Zeitplan am Handy.
+### Live
 
-Nicht getestet: ein echtes Handy, Safari, Firefox, ein Vorleseprogramm. Die Links zu den Quellen hat der Test nicht einzeln aufgerufen.
+| Prüfung | Ergebnis |
+|---|---|
+| Logik-Tests | 281 von 281 |
+| Abläufe, bisherige Prüfung | 108 von 108 |
+| Phasen, Pflicht, Fristen, Lohn, Immatrikulation | 51 von 51 |
+| Abläufe aus diesem Lauf | 108 von 109 |
+| Chrome 158 | 50 von 51 |
+| Firefox 159 | 50 von 51 |
+| WebKit 27.2 | 51 von 51 |
+| iPhone 14 | 43 von 43 |
+| Pixel 7 | 41 von 42 |
+
+Die fehlende Prüfung ist überall dieselbe: „Keine fremden Anfragen“. Ich bin dem nachgegangen:
+
+- Auf dem Testrechner läuft ein Schutzprogramm, das verschlüsselte Verbindungen von Chrome und Firefox öffnet. Das Zertifikat der Live-Seite stammt in diesen Browsern vom Schutzprogramm, nicht von GitHub.
+- Die Antwort, die Chrome und Firefox bekommen, ist 679 Zeichen länger als `index.html` im Repo. Der Unterschied ist ein eingefügtes Skript, das dann weitere Dateien nachlädt.
+- WebKit läuft am Schutzprogramm vorbei, bekommt die Datei unverändert und meldet **null** fremde Anfragen. Lokal ist es in allen Browsern genauso.
+
+Die Seite selbst macht also keine fremde Anfrage. Auf einem Rechner ohne dieses Programm habe ich das nicht geprüft.
+
+### Was ich nicht geprüft habe
+
+- **Echtes Safari, echtes iPhone, echtes Android-Gerät.** WebKit von Playwright ist die Safari-Engine, aber nicht Safari. Die Handys sind emuliert.
+- **Vorleseprogramm.** axe findet nur, was sich automatisch erkennen lässt. Mit einem Screenreader hat niemand die Seite bedient.
+- **Papierausdruck.** Die Druckansicht ist als PDF und mit Druck-CSS geprüft, nicht auf einem Drucker.
+- **Tab-Reihenfolge in WebKit.** Die Engine überspringt Links beim Tabben, solange die Safari-Einstellung dafür aus ist. Der Sprunglink „Zum Inhalt springen“ ist dort deshalb nur direkt geprüft.
+
+## Eigene Entscheidungen in diesem Lauf
+
+Du warst nicht da, also habe ich entschieden. Alles lässt sich ändern.
+
+1. **Warmer Papierton und größere Schrift.** Der Auftrag hieß „warm, ruhig, hochwertig“. Reines Weiß mit grauen Rahmen wirkt wie ein Admin-Werkzeug.
+2. **Startseite mit Karten statt Tabelle,** Kennzahlen nur noch als leise Textlinks. Eine Hauptsache pro Seite.
+3. **Die Begrüßung richtet sich nach der echten Uhrzeit,** das Datum bleibt das feste Heute des Prototyps. So wirkt die Seite lebendig, und die Beispiele bleiben stimmig.
+4. **Phasen bleiben offen, solange du auf der Seite bist.** Im ersten Versuch klappte eine Phase zu, sobald ihr letzter Schritt abgehakt war. Das fühlte sich an, als verschwinde die Arbeit.
+5. **Wochenansicht als Liste, nicht als sieben Spalten.** In Spalten waren die Texte abgeschnitten.
+6. **Der Kalender zeigt Feiertage für Bayern.** Ein Kalender für alle Standorte gleichzeitig wäre unübersichtlich.
+7. **Die Druckansicht übernimmt den gewählten Filter.** Wer „Nur Pflichtschritte“ wählt, druckt nur diese. Der Kopf nennt die Auswahl.
+8. **Die Rolle wird gespeichert und bleibt nach dem Neuladen.** „Beispieldaten zurücksetzen“ stellt Personal wieder her.
+9. **Personal hakt weiterhin auch Team-Schritte ab.** So war es bisher, und nicht jede Teamleitung wird Kontor nutzen.
+10. **„Probezeitgespräch führen und Einschätzung an Personal geben“ liegt jetzt beim Team.** Im Auftrag stand das Probezeitgespräch bei der Teamleitung. Die Entscheidung zur Probezeit bleibt bei Personal.
+11. **Wer sieht was:** Personen sehen alle Rollen, die Teamleitung nur ihr Team. Geräte sehen Personal, IT und Hardware. Formulare, Checklisten und „Jedes Jahr“ sieht nur Personal.
+12. **Vorgewählte Teamleitung ist die, bei der gerade am meisten zu tun ist.** Sonst wäre die Ansicht beim ersten Umschalten leer.
+13. **Arbeitserlaubnis ist Pflichtfeld,** aber „Weiß ich noch nicht“ ist eine gültige Antwort. So vergisst niemand die Frage.
+14. **Der Vertragsstatus ist kein neues Feld.** Er ergibt sich aus den zwei vorhandenen Schritten (erstellt, abgelegt). Ein Klick auf eine Stufe setzt beide passend.
+15. **Die Mail lässt sich nicht senden, solange ein Platzhalter in Klammern im Text steht.** Sonst ginge „Hallo {Vorname}“ raus.
+16. **Die Vorlage der Mail gilt für alle** und liegt bei den Beispieldaten im Browser.
+17. **Fristen bei „Jedes Jahr“:** Arbeitsschutz alle zwölf Monate. Augenuntersuchung nach dem ersten Jahr, danach alle drei Jahre. „Bald fällig“ heißt 30 Tage vorher, bei Immatrikulation und Arbeitsplan 14 Tage. Die Abstände für die Augenuntersuchung sind übliche Praxis, keine feste gesetzliche Frist. Siehe Entscheidung 4 unten.
+18. **Am Handy startet der Kalender in der Wochenansicht.** Ein Monat mit Einträgen ist auf 390 Pixeln nicht lesbar.
+19. **Der Skill `frontend-design` ist nicht installiert.** Die Gestaltung folgt `CLAUDE.md` und den Befunden oben. `humanizer` war geladen.
+20. **Das Zertifikat des Schutzprogramms habe ich nicht umgangen.** Eine Abkürzung, die die Zertifikatsprüfung abschaltet, wurde abgelehnt. Die Live-Tests laufen mit normaler Prüfung.
 
 ## Offene Punkte
 
-- Die Recherche ist nicht juristisch geprüft. Was unsicher ist, steht in Abschnitt 8 von `docs/RECHERCHE.md`.
-- Recht außerhalb Deutschlands ist nicht recherchiert. Feiertage gibt es weiter nur für Deutschland.
-- Jährliche Wiederholungen (Arbeitsschutz, Augenuntersuchung) sind noch kein eigener Ablauf.
-- Die Formulare fragen die Staatsangehörigkeit nicht ab. Der Schritt zur Arbeitserlaubnis erscheint deshalb bei allen Angestellten und wird abgehakt, wenn er nicht zutrifft.
-- „Gerät nach Hause schicken“ hängt noch nicht an der Geräteliste.
+- **Die Ablaufprüfungen und die Playwright-Tests liegen nicht im Repo.** Sie brauchen Python und Playwright, und das Repo soll ohne Abhängigkeiten bleiben. Im Repo liegt nur `tests/logik.test.html`. Siehe Entscheidung 1.
+- **Rollen sind eine Ansicht, kein Schutz.** Die Daten liegen im Browser, jeder kann umschalten. In Kontor muss die Anmeldung das regeln.
+- **Die Willkommensmail wird nicht versendet** und „Jedes Jahr“ schickt keine Erinnerung. Beides ist im Prototyp nur angedeutet.
+- **Die gespeicherten Beispieldaten haben eine neue Version.** Wer den Prototyp schon offen hatte, startet einmal mit frischen Beispieldaten. Eigene Klicks von vorher sind weg.
+- **Die Fristen in „Jedes Jahr“ sollte die Personalabteilung bestätigen,** vor allem die Abstände bei der Augenuntersuchung.
+- **Feiertage im Kalender gelten nur für Bayern.**
+- Aus dem vorigen Lauf weiter offen: fachliche Abnahme der Checklisten durch die Personalabteilung und die rechtliche Prüfung der Pflicht-Markierungen. Der Prototyp ist keine Rechtsberatung.
 
-## Offene Fragen an die Personalabteilung
+## Entscheidungen für dich
 
-1. Stimmt die Recherche mit eurer Praxis überein? Bitte `docs/RECHERCHE.md` gegenlesen, am besten mit Steuerberatung oder Rechtsberatung.
-2. Macht ihr die Lohnabrechnung selbst oder ein Steuerbüro? Davon hängt ab, wer die Schritte von „Lohn und Buchhaltung“ erledigt und wie die Erinnerung dort ankommt.
-3. Dürfen andere das Postfach einer ausgeschiedenen Person lesen? Was sagt euer Datenschutzbeauftragter? Wenn ja: wie lange?
-4. Gibt es bei euch eine unterschriebene Verpflichtung auf Vertraulichkeit, und wann wird sie unterschrieben?
-5. Wer führt die Einweisung in den Arbeitsschutz durch, und wo wird sie festgehalten? Gibt es sie auch für den Arbeitsplatz zuhause?
-6. Bietet ihr die Augenuntersuchung schon an? Über welchen Betriebsarzt?
-7. Wer erledigt bei Personen über einen Dienstleister im Ausland (EOR) was? Welche unserer Schritte übernimmt der Dienstleister?
-8. Wie geht ihr mit Freelancern um: Gibt es eine Prüfung, ob jemand wirklich selbstständig ist?
-9. Wie oft führt ihr Gespräche in der Probezeit, und wann fällt die Entscheidung? Im Prototyp: nach einer, sechs und zwölf Wochen, Einschätzung sechs Wochen vor dem Ende.
-10. Wie lange bewahrt ihr Personalakten nach dem Austritt auf? Im Prototyp: Lohnunterlagen 6 Jahre, übrige Akte 3 Jahre.
-11. Gibt es einen Betriebsrat? Dann fehlen Schritte bei Einstellung, Wechsel und Kündigung.
-12. Gilt das Büro Cham für Deutschland oder die Schweiz? Im Prototyp ist beides wählbar.
-13. Was bedeutet der Teamname „Development-Free“?
-14. Wollt ihr ehemalige Kolleginnen und Kollegen als Kontakte behalten? Dafür braucht es eine Einwilligung.
+**1. Wohin mit den Ablauf- und Browser-Tests?**
+1. Nur lokal lassen, wie jetzt. Das Repo bleibt ohne Abhängigkeiten.
+2. In einen Ordner `tests/ablauf/` legen, mit kurzer Anleitung. Die Seite selbst braucht sie nicht, aber das Repo enthält dann Python-Skripte.
+3. Zusätzlich bei jedem Push automatisch auf GitHub laufen lassen.
 
-## Entscheidungen für den Projektleiter
+Meine Empfehlung: 2. Die Tests sind die halbe Arbeit dieses Laufs und sollten nicht auf einem Rechner liegen.
 
-**A. Schritt „Mails für das Team aufheben“ beim Austritt**
+**2. Rollen: Wer darf Team-Schritte abhaken?**
+1. Personal und die Teamleitung, wie jetzt.
+2. Nur die Teamleitung. Personal erinnert dann nur.
+3. Nur Personal. Die Teamleitung sieht, hakt aber nichts ab.
 
-1. So lassen wie jetzt: Der Schritt bleibt wählbar, mit Enddatum nach 90 Tagen und der Bitte, private Mails vorher zu löschen. Die Personalabteilung klärt es mit dem Datenschutz. *(empfohlen bis zur Klärung)*
-2. Den Schritt streichen und nur noch die Abwesenheitsnotiz mit neuem Ansprechpartner anbieten. Das entspricht dem Rat der Behörde.
-3. Den Schritt behalten, aber im Formular einen deutlichen Hinweis auf die Bedenken zeigen.
+Meine Empfehlung: 1, bis klar ist, ob alle Teamleitungen Kontor nutzen.
 
-**B. Zuständigkeit „Lohn und Buchhaltung“**
+**3. Was sehen IT, Hardware und Lohn von den Personen?**
+1. Die Personenliste und das Stammdatenblatt, wie jetzt.
+2. Nur die Vorgänge, an denen sie einen Schritt haben.
+3. Lohn sieht alles, IT und Hardware nur ihre Vorgänge.
 
-1. Als eigene Zuständigkeit behalten. *(empfohlen, so gebaut)*
-2. Mit „Personal“ zusammenlegen, falls dieselben Personen das erledigen.
-3. In „extern“ umbenennen, falls ein Steuerbüro die Abrechnung macht.
+Meine Empfehlung: 2. Das ist sparsamer mit Daten und passt zu „Kontor speichert keine Personaldaten“.
 
-**C. Wie viele Schritte soll ein Zeitplan zeigen?**
+**4. Augenuntersuchung: welcher Abstand?**
+1. Nach dem ersten Jahr, dann alle drei Jahre, wie jetzt.
+2. Nur beim Eintritt anbieten, keine Wiederholung in Kontor.
+3. Den Abstand legt die Personalabteilung mit dem Betriebsarzt fest, Kontor bekommt dafür ein Feld.
 
-1. Alle Schritte zeigen, nach Phasen gruppiert. *(so gebaut)*
-2. Vergangene Phasen eingeklappt zeigen, sobald dort alles erledigt ist. Das macht lange Zeitpläne kürzer. *(empfohlen für den nächsten Lauf)*
-3. Zusätzlich einen Filter „nur Pflichtschritte“ anbieten.
+Meine Empfehlung: 3, sobald es in Kontor geht. Bis dahin 1.
 
-**D. Gespräche in Orientierung und Probezeit**
+**5. Willkommensmail in Kontor**
+1. Kontor verschickt sie selbst von der Adresse der Person, die klickt.
+2. Kontor öffnet einen fertigen Entwurf in Outlook, gesendet wird dort.
+3. Kontor zeigt nur den Text zum Kopieren.
 
-1. Wie gebaut: nach einer, sechs und zwölf Wochen, Einschätzung sechs Wochen vor Ende der Probezeit, Entscheidung drei Wochen vorher. *(empfohlen)*
-2. Zurück zum alten Raster mit 7 und 30 Tagen.
-3. Die Personalabteilung nennt ihre eigenen Abstände, wir tragen sie ein.
+Meine Empfehlung: 2. Die Mail bleibt in den gesendeten Mails sichtbar, und Kontor braucht kein Recht zum Senden.
 
-**E. Wie streng ist die Pflicht-Markierung?**
+**6. Kalender: Feiertage**
+1. Nur Bayern, wie jetzt.
+2. Umschalter für das Bundesland.
+3. Je Eintrag den Feiertag am Standort der Person zeigen.
 
-1. Nur als Hinweis, wie gebaut. Pflichtschritte lassen sich nach einer Rückfrage aus der Checkliste nehmen. *(empfohlen für den Prototyp)*
-2. Pflichtschritte lassen sich nicht herausnehmen.
-3. Zusätzlich eine eigene Kachel „Pflichtschritte überfällig“ auf der Übersicht.
+Meine Empfehlung: 3. Die Fälligkeiten rechnen schon so, nur die Anzeige im Kalender nicht.
 
-**F. Prüfung der Recherche**
+**7. Gestaltung: passt die Richtung?**
+1. Ja, so weiter.
+2. Kühler und näher am bisherigen Kontor (weißer Grund, weniger Rundung).
+3. Erst der Personalabteilung zeigen und dann entscheiden.
 
-1. Die Personalabteilung liest gegen und meldet Abweichungen. *(empfohlen als erster Schritt)*
-2. Zusätzlich prüft eine Fachanwältin oder ein Fachanwalt für Arbeitsrecht vor dem Einbau in Kontor.
-3. Die Pflicht-Markierungen bleiben bis zur Prüfung ausgeblendet.
+Meine Empfehlung: 3. Die [Galerie](docs/screenshots/index.html) eignet sich dafür.
 
-**G. Nächster Lauf**
+**8. Nächster Schritt**
+1. Abnahme mit der Personalabteilung anhand der Live-Seite und der Galerie.
+2. Vorher noch ein Lauf auf einem echten iPhone und mit einem Vorleseprogramm.
+3. Direkt mit dem Einbau in Kontor beginnen.
 
-1. Rückmeldungen der Personalabteilung einarbeiten, sobald sie da sind. *(empfohlen)*
-2. Rollenwechsel bauen: Ansicht für IT, Hardware, Lohn und Teamleitung mit jeweils eigenen Aufgaben.
-3. Jährliche Wiederholungen aufnehmen (Arbeitsschutz, Augenuntersuchung), unabhängig von Eintritt und Austritt.
+Meine Empfehlung: 1, parallel dazu 2.
