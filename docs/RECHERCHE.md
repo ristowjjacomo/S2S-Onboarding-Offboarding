@@ -61,6 +61,13 @@ Quelle: Haufe ([Offboarding: Prozess und Checkliste](https://www.haufe.de/person
 
 Eine einzelne Anmeldung jeder Person bei der Berufsgenossenschaft gibt es nicht. Der Betrieb meldet einmal im Jahr die Lohnsumme.
 
+### Nachweisgesetz: wann die Datei per Mail nicht reicht
+
+Zwei Ausnahmen von der Textform (§ 2 Abs. 1 NachwG, Stand 02.12.2026):
+
+- **Bestimmte Branchen:** Die Textform gilt nicht für Beschäftigte in den Wirtschaftsbereichen nach § 2a Abs. 1 Schwarzarbeitsbekämpfungsgesetz, zum Beispiel Bau, Gastronomie, Gebäudereinigung, Spedition und Logistik. Dort bleibt es beim Papier mit Unterschrift. Softwareentwicklung und Beratung stehen nicht in dieser Liste. Quelle: [§ 2a SchwarzArbG](https://www.gesetze-im-internet.de/schwarzarbg_2004/__2a.html).
+- **Auf Verlangen:** Auch wenn die Textform erlaubt ist, kann die Person den Nachweis schriftlich verlangen. Dann bekommt sie ihn unverzüglich auf Papier mit Unterschrift.
+
 ## 4. Pflichten beim Austritt
 
 | Thema | Was gilt | Frist | Art | Quelle (Stand 02.12.2026) | Im Prototyp |

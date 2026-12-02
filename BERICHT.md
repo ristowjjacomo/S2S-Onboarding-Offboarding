@@ -1,4 +1,26 @@
-# Lauf-Bericht: Fachliche Tiefe
+# Lauf-Bericht: Großer Lauf „Fertiges Produkt“
+
+**02.12.2026, 19:25 Uhr (Start des Laufs, der Bericht wächst mit jeder Etappe)**
+
+**Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
+
+## Etappenplan
+
+- [ ] **Vorab:** Entscheidungen aus dem letzten Lauf umsetzen (A = 3 Hinweis im Formular, C = 2 und 3), Ergänzung zum Nachweisgesetz in `docs/RECHERCHE.md`
+- [ ] **Etappe 1 Gestaltung:** Befunde je Seite, Typo-Skala, ruhige Flächen, Illustrationen, Avatare, Startseite als Tagesüberblick, dunkles Design
+- [ ] **Etappe 2 Übersichtlichkeit:** Phasen einklappen, Filter „nur Pflichtschritte“, Kalender (Woche und Monat), Druckansicht
+- [ ] **Etappe 3 Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung
+- [ ] **Etappe 4 Fehlende Abläufe:** Versand mit Geräteliste, Arbeitserlaubnis als Frage, Willkommensmail mit Vorschau, Vertragsstatus, jährliche Wiederholungen
+- [ ] **Etappe 5 Sprache und Hilfe:** Texte, „Was bedeutet das?“, Tour
+- [ ] **Etappe 6 Qualität:** alle Prüfungen lokal und live, Firefox, WebKit, Handy-Emulation, Barrierefreiheit, Screenshots mit Galerie
+- [ ] **Etappe 7 Bericht**
+
+Der Skill `frontend-design` ist auf diesem Rechner nicht installiert. Die Gestaltung folgt deshalb den Regeln aus `CLAUDE.md` und eigenen Befunden. Der Skill `humanizer` ist geladen.
+
+---
+
+Stand des vorigen Laufs (wird in Etappe 7 ersetzt):
+
 
 **02.12.2026, 19:15 Uhr**
 
