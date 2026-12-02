@@ -1,4 +1,7 @@
-/* Datum, Fälligkeiten und Zugehörigkeit. Keine Oberfläche, nur Rechnen. */
+/* Datum, Fälligkeiten, Prüfregeln und Zugehörigkeit. Keine Oberfläche, nur Rechnen.
+   Alle Funktionen sind rein: Sie hängen nur von dem ab, was man ihnen gibt.
+   „heute“ lässt sich überall mitgeben. Fehlt es, gilt das feste Heute des Prototyps (KP.HEUTE).
+   Gerechnet wird mit Kalendertagen in UTC, die Uhrzeit und die Zeitzone des Geräts spielen keine Rolle. */
 window.KP = window.KP || {};
 
 KP.logik = (function () {
@@ -7,27 +10,38 @@ KP.logik = (function () {
   var TAGE_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
   var MONATE_LANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  function jetzt(heute) { return heute || KP.HEUTE; }
 
+  /* ---------- Datum ---------- */
   function dat(iso) { return new Date(iso + 'T12:00:00Z'); }
   function iso(d) { return d.toISOString().slice(0, 10); }
-  function gueltig(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(dat(s)); }
+  /* Gültig ist nur ein Datum, das es wirklich gibt. Der 30.02. fällt durch. */
+  function gueltig(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(dat(s)) && iso(dat(s)) === s; }
   function plusTage(s, n) { var d = dat(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); }
-  function plusMonate(s, n) { var d = dat(s); d.setUTCMonth(d.getUTCMonth() + n); return iso(d); }
-  /* Abstand zum Heute des Prototyps in Tagen. Minus heißt: liegt zurück. */
-  function tage(s) { return Math.round((dat(s) - dat(KP.HEUTE)) / 86400000); }
+  /* Monate addieren. Gibt es den Tag im Zielmonat nicht, gilt der letzte Tag des Monats (31.01. plus 1 Monat = 28.02.). */
+  function plusMonate(s, n) {
+    var t = s.split('-').map(Number), m = t[1] - 1 + n;
+    var jahr = t[0] + Math.floor(m / 12), monat = ((m % 12) + 12) % 12;
+    var letzter = new Date(Date.UTC(jahr, monat + 1, 0)).getUTCDate();
+    return iso(new Date(Date.UTC(jahr, monat, Math.min(t[2], letzter), 12)));
+  }
+  /* Tage von „von“ bis „bis“. Minus heißt: „bis“ liegt davor. */
+  function abstand(von, bis) { return Math.round((dat(bis) - dat(von)) / 86400000); }
+  /* Abstand zum Heute in Tagen. Minus heißt: liegt zurück. */
+  function tage(s, heute) { return abstand(jetzt(heute), s); }
   function de(s) { if (!s) return ''; var t = s.split('-'); return t[2] + '.' + t[1] + '.' + t[0]; }
-  function kurz(s) {
+  function kurz(s, heute) {
     if (!s) return '';
     var t = s.split('-');
-    var jahr = t[0] === KP.HEUTE.slice(0, 4) ? '' : t[0];
+    var jahr = t[0] === jetzt(heute).slice(0, 4) ? '' : t[0];
     return TAGE[dat(s).getUTCDay()] + ', ' + t[2] + '.' + t[1] + '.' + jahr;
   }
   function lang(s) { var d = dat(s); return TAGE_LANG[d.getUTCDay()] + ', ' + d.getUTCDate() + '. ' + MONATE_LANG[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
   function wochenende(s) { var n = dat(s).getUTCDay(); return n === 6 ? 'Samstag' : (n === 0 ? 'Sonntag' : ''); }
   function tagZahl(s) { return s.split('-')[2]; }
   function monat(s) { return MONATE[Number(s.split('-')[1]) - 1]; }
-  function relativ(s) {
-    var n = tage(s);
+  function relativ(s, heute) {
+    var n = tage(s, heute);
     if (n === 0) return 'heute';
     if (n === 1) return 'morgen';
     if (n === -1) return 'gestern';
@@ -35,6 +49,55 @@ KP.logik = (function () {
     return 'in ' + n + ' Tagen';
   }
 
+  /* ---------- Feiertage und Werktage ---------- */
+  /* Ostersonntag nach Gauß. */
+  function ostern(jahr) {
+    var a = jahr % 19, b = Math.floor(jahr / 100), c = jahr % 100, d = Math.floor(b / 4), e = b % 4;
+    var f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    var mon = Math.floor((h + l - 7 * m + 114) / 31), tag = ((h + l - 7 * m + 114) % 31) + 1;
+    return iso(new Date(Date.UTC(jahr, mon - 1, tag, 12)));
+  }
+  var NUR_IN = {
+    '01-06': ['Heilige Drei Könige', 'BW BY ST'], '03-08': ['Internationaler Frauentag', 'BE MV'], '08-15': ['Mariä Himmelfahrt', 'BY SL'],
+    '09-20': ['Weltkindertag', 'TH'], '10-31': ['Reformationstag', 'BB HB HH MV NI SN ST SH TH'], '11-01': ['Allerheiligen', 'BW BY NW RP SL']
+  };
+  var UEBERALL = { '01-01': 'Neujahr', '05-01': 'Tag der Arbeit', '10-03': 'Tag der Deutschen Einheit', '12-25': '1. Weihnachtstag', '12-26': '2. Weihnachtstag' };
+  /* Name des gesetzlichen Feiertags oder ''. „region“ ist das Kürzel des Bundeslands, zum Beispiel BY.
+     Ohne Region (Standort im Ausland) gibt es hier keine Feiertage. */
+  function feiertag(s, region) {
+    if (!region) return '';
+    var md = s.slice(5), o = ostern(Number(s.slice(0, 4)));
+    if (UEBERALL[md]) return UEBERALL[md];
+    if (s === plusTage(o, -2)) return 'Karfreitag';
+    if (s === plusTage(o, 1)) return 'Ostermontag';
+    if (s === plusTage(o, 39)) return 'Christi Himmelfahrt';
+    if (s === plusTage(o, 50)) return 'Pfingstmontag';
+    if (s === plusTage(o, 60) && 'BW BY HE NW RP SL'.indexOf(region) >= 0) return 'Fronleichnam';
+    if (NUR_IN[md] && NUR_IN[md][1].split(' ').indexOf(region) >= 0) return NUR_IN[md][0];
+    if (region === 'SN' && md >= '11-16' && md <= '11-22' && dat(s).getUTCDay() === 3) return 'Buß- und Bettag';
+    return '';
+  }
+  /* Warum ist das kein Werktag? '' heißt: Es ist einer. */
+  function freierTag(s, region) { return wochenende(s) || feiertag(s, region); }
+  function werktag(s, region) { return !freierTag(s, region); }
+  function werktagDavor(s, region) { var t = s; while (!werktag(t, region)) t = plusTage(t, -1); return t; }
+  function werktagDanach(s, region) { var t = s; while (!werktag(t, region)) t = plusTage(t, 1); return t; }
+  /* Welches Bundesland gilt für eine Person? Nach Büro, bei Homeoffice Bayern, im Ausland keins. */
+  function region(p) {
+    if (!p || (p.land && p.land !== 'Germany')) return '';
+    if (p.modell === 'Homeoffice' || !p.buero) return 'BY';
+    return (KP.LISTEN.bueroRegion || {})[p.buero] || 'BY';
+  }
+
+  /* ---------- Vertrag ---------- */
+  /* Letzter Tag der Probezeit: 6 Monate ab dem 01.01. enden am 30.06. */
+  function probezeitEnde(eintritt, monate) { return monate > 0 ? plusTage(plusMonate(eintritt, monate), -1) : ''; }
+  /* Ein Arbeitsplan für Werkstudenten gilt drei Monate. */
+  function planEnde(start) { return plusTage(plusMonate(start, 3), -1); }
+  function planVerlaengert(bis) { return planEnde(plusTage(bis, 1)); }
+
+  /* ---------- Personen ---------- */
   function person(d, id) {
     id = Number(id);
     for (var i = 0; i < d.personen.length; i++) if (d.personen[i].id === id) return d.personen[i];
@@ -42,12 +105,31 @@ KP.logik = (function () {
   }
   function name(d, id) { var p = person(d, id); return p ? p.vorname + ' ' + p.nachname : ''; }
   function kuerzel(p) { return p ? ((p.vorname || '?').charAt(0) + (p.nachname || '').charAt(0)).toUpperCase() : '?'; }
-  function anmeldename(vor, nach) {
-    var f = function (s) {
-      return String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-        .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
-    };
-    return (f(vor) || 'vorname') + '.' + (f(nach) || 'nachname') + '@solutions2share.net';
+  /* Macht aus einem Namen den Teil vor dem @: Umlaute und ß umwandeln, Akzente entfernen. */
+  function mailTeil(s) {
+    return String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9-]+/g, '').replace(/^-+|-+$/g, '');
+  }
+  var DOMAIN = '@solutions2share.net';
+  function vornamen(vor) { return String(vor || '').trim().split(/\s+/).filter(Boolean); }
+  /* Die übliche Adresse: erster Vorname, Punkt, Nachname. */
+  function anmeldename(vor, nach) { return (mailTeil(vornamen(vor)[0]) || 'vorname') + '.' + (mailTeil(nach) || 'nachname') + DOMAIN; }
+  function adresse(p) { return p.mail || anmeldename(p.vorname, p.nachname); }
+  /* Sucht eine freie Adresse. Ist die übliche vergeben, kommt erst der zweite Vorname dazu, dann eine Zahl. */
+  function freieAdresse(d, vor, nach, ausserId) {
+    var belegt = {};
+    d.personen.forEach(function (p) { if (p.id !== ausserId) belegt[adresse(p)] = true; });
+    var basis = anmeldename(vor, nach), v = vornamen(vor);
+    if (!belegt[basis]) return { adresse: basis, basis: basis, vergeben: false };
+    if (v.length > 1 && mailTeil(v[1])) {
+      var zwei = mailTeil(v[0]) + '.' + mailTeil(v[1]) + '.' + (mailTeil(nach) || 'nachname') + DOMAIN;
+      if (!belegt[zwei]) return { adresse: zwei, basis: basis, vergeben: true };
+    }
+    for (var n = 2; n < 100; n++) {
+      var mit = basis.replace('@', n + '@');
+      if (!belegt[mit]) return { adresse: mit, basis: basis, vergeben: true };
+    }
+    return { adresse: basis, basis: basis, vergeben: true };
   }
   function lizenzen(typ) {
     /* Standard laut IT: Microsoft 365 E5 für alle. */
@@ -64,6 +146,35 @@ KP.logik = (function () {
     return g;
   }
 
+  /* ---------- Prüfregeln für Eingaben ---------- */
+  function sauber(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  /* Namen: Buchstaben, dazu Bindestrich, Apostroph und Leerzeichen. */
+  function nameOk(s) { return /^[A-Za-zÀ-ÖØ-öø-ÿĀ-ž]+([ '’-][A-Za-zÀ-ÖØ-öø-ÿĀ-ž]+)*$/.test(sauber(s)); }
+  /* Vorschlag mit großem Anfangsbuchstaben. '' heißt: passt schon. */
+  function nameVorschlag(s) { var t = sauber(s); if (!t || !nameOk(t)) return ''; var v = t.charAt(0).toLocaleUpperCase('de') + t.slice(1); return v === t ? '' : v; }
+  function mailOk(s) { var t = sauber(s); return t.length <= 254 && /^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/.test(t) && t.indexOf('..') < 0 && !/^\.|\.@/.test(t); }
+  /* Mobilnummer mit Ländervorwahl. Eine führende 0 wird durch die Vorwahl des Landes ersetzt. */
+  function mobil(s, land) {
+    var t = sauber(s);
+    if (!t) return { ok: true, wert: '' };
+    if (!/^[+0-9 ()\/.-]+$/.test(t)) return { ok: false, wert: '', grund: 'zeichen' };
+    var plus = t.charAt(0) === '+', z = t.replace(/\(0\)/g, '').replace(/\D/g, '');
+    var vw = (KP.LISTEN.vorwahl || {})[land] || '49';
+    if (!plus && z.indexOf('00') === 0) { z = z.slice(2); plus = true; }
+    if (!plus) { if (z.charAt(0) !== '0') return { ok: false, wert: '', grund: 'vorwahl' }; z = vw + z.slice(1); }
+    if (!/^[1-9]\d{7,14}$/.test(z)) return { ok: false, wert: '', grund: 'laenge' };
+    var alle = Object.keys(KP.LISTEN.vorwahl || {}).map(function (k) { return KP.LISTEN.vorwahl[k]; }).sort(function (a, b) { return b.length - a.length; });
+    var code = alle.filter(function (c) { return z.indexOf(c) === 0; })[0];
+    return { ok: true, wert: '+' + (code ? code + ' ' + z.slice(code.length) : z) };
+  }
+  /* Seriennummer: Großbuchstaben, Ziffern und Bindestrich. */
+  function snForm(s) { return sauber(s).toUpperCase().replace(/\s+/g, ''); }
+  function snOk(s) { return /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(s) && s.length >= 3 && s.length <= 30; }
+  /* Welche Büros gibt es in einem Land? */
+  function buerosFuer(land) { var m = KP.LISTEN.bueroLand || {}; return KP.LISTEN.bueros.filter(function (b) { return (m[b] || []).indexOf(land) >= 0; }); }
+  function bueroPasst(land, buero) { return !buero || buerosFuer(land).indexOf(buero) >= 0; }
+
+  /* ---------- Zeitplan ---------- */
   /* Gilt ein Schritt für diesen Vorgang? */
   function passt(bed, v, p) {
     var d = v.d || {};
@@ -77,41 +188,53 @@ KP.logik = (function () {
     if (bed === 'shared') return d.postfach === 'shared';
     return true;
   }
-  function faelligkeit(t, v, p) {
-    if (t.tage === 'probezeit') return plusTage(plusMonate(v.datum, p.probezeit || 6), -14);
-    return plusTage(v.datum, t.tage);
+  /* Wann ist ein Schritt fällig?
+     „soll“ ist der rechnerische Tag. Fällt er auf ein Wochenende oder einen Feiertag, wird er verlegt:
+     Schritte vor dem Stichtag auf den Werktag davor, Schritte nach dem Stichtag auf den Werktag danach
+     (ein Konto darf nicht gesperrt werden, bevor der letzte Arbeitstag vorbei ist). Schritte am Stichtag selbst bleiben. */
+  function faelligkeit(tageOffset, stichtag, p) {
+    var reg = region(p), soll, davor = true;
+    if (tageOffset === 'probezeit') soll = plusTage(probezeitEnde(stichtag, p.probezeit || 6), -14);
+    else { soll = plusTage(stichtag, tageOffset); davor = tageOffset < 0; if (tageOffset === 0) return { datum: soll, soll: soll, grund: '' }; }
+    var grund = freierTag(soll, reg);
+    return { datum: grund ? (davor ? werktagDavor(soll, reg) : werktagDanach(soll, reg)) : soll, soll: soll, grund: grund };
   }
-  function lage(erledigt, faellig) {
+  /* Status eines Schritts: erledigt, ueberfaellig, heute, bald (in den nächsten 7 Tagen) oder geplant. */
+  function lage(erledigt, faellig, heute) {
     if (erledigt) return 'erledigt';
-    var n = tage(faellig);
-    return n < 0 ? 'ueberfaellig' : (n <= 7 ? 'bald' : 'geplant');
+    var n = tage(faellig, heute);
+    return n < 0 ? 'ueberfaellig' : (n === 0 ? 'heute' : (n <= 7 ? 'bald' : 'geplant'));
   }
   /* Der Zeitplan eines Vorgangs: alle Schritte mit Datum, Zuständigkeit und Status. */
-  function aufgaben(d, v, pFest) {
+  function aufgaben(d, v, pFest, heute) {
     var p = pFest || person(d, v.pid) || {};
     return d.vorlagen[v.art].filter(function (t) { return t.aktiv && passt(t.bed, v, p); }).map(function (t, i) {
-      var faellig = faelligkeit(t, v, p);
+      var f = faelligkeit(t.tage, v.datum, p);
       var text = t.text;
-      if (t.key === 'postfach' && v.d.zugriff) text = 'Postfach in ein freigegebenes Postfach umwandeln, Zugriff für ' + name(d, v.d.zugriff);
+      if (t.key === 'postfach' && v.d.zugriff) text = 'Mails für das Team aufheben, ' + name(d, v.d.zugriff) + ' darf sie lesen';
       if (t.key === 'dateien' && v.d.dateien) text = 'Dateien an ' + name(d, v.d.dateien) + ' übergeben';
       if (t.key === 'ersterTag' && p.chef && name(d, p.chef)) text = 'Begrüßung am ersten Tag durch ' + name(d, p.chef);
       var erledigt = (v.done || {})[t.key] || '';
-      return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', faellig: faellig, erledigt: erledigt, lage: lage(erledigt, faellig),
-        eigen: t.wer === 'Personal' || t.wer === 'Team', nr: i };
+      return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll, grund: f.grund,
+        erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: t.wer === 'Personal' || t.wer === 'Team', nr: i };
     }).sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.nr - b.nr; });
   }
-  function stand(d, v) {
-    var a = aufgaben(d, v);
+  function stand(d, v, heute) {
+    var a = aufgaben(d, v, null, heute);
     var offen = a.filter(function (t) { return !t.erledigt; });
     return { gesamt: a.length, fertig: a.length - offen.length, offen: offen.length,
       ueber: offen.filter(function (t) { return t.lage === 'ueberfaellig'; }).length,
       naechste: offen[0] || null, prozent: a.length ? Math.round((a.length - offen.length) / a.length * 100) : 100 };
   }
+  /* Offener Vorgang einer Art für eine Person, sonst null. */
+  function offener(d, pid, art, heute) {
+    return d.vorgaenge.filter(function (v) { return v.pid === Number(pid) && v.art === art && stand(d, v, heute).offen > 0; })[0] || null;
+  }
   /* Wo steht die Person gerade: kommt, aktiv, wechselt, geht, ausgetreten. */
-  function status(d, p) {
-    if (p.austritt) return tage(p.austritt) < 0 ? { k: 'weg', t: 'Ausgetreten am ' + de(p.austritt) } : { k: 'geht', t: 'Geht am ' + de(p.austritt) };
-    if (tage(p.eintritt) > 0) return { k: 'kommt', t: 'Kommt am ' + de(p.eintritt) };
-    var w = d.vorgaenge.filter(function (v) { return v.pid === p.id && v.art === 'Wechsel' && stand(d, v).offen > 0; })[0];
+  function status(d, p, heute) {
+    if (p.austritt) return tage(p.austritt, heute) < 0 ? { k: 'weg', t: 'Ausgetreten am ' + de(p.austritt) } : { k: 'geht', t: 'Geht am ' + de(p.austritt) };
+    if (tage(p.eintritt, heute) > 0) return { k: 'kommt', t: 'Kommt am ' + de(p.eintritt) };
+    var w = offener(d, p.id, 'Wechsel', heute);
     if (w) return { k: 'wechselt', t: 'Wechselt am ' + de(w.datum) };
     return { k: 'aktiv', t: 'Aktiv' };
   }
@@ -121,8 +244,27 @@ KP.logik = (function () {
     var n = Math.abs(t);
     return n + (n === 1 ? ' Tag ' : ' Tage ') + (t < 0 ? 'vorher' : 'danach');
   }
+  /* Alle Zähler der Oberfläche an einer Stelle, damit Zahlen und Listen nie auseinanderlaufen. */
+  function zahlen(d, heute) {
+    var z = { ueber: 0, heute: 0, woche: 0, wartet: 0, offen: 0, mitUeber: 0, laufend: { Eintritt: 0, Austritt: 0, Wechsel: 0 } };
+    d.vorgaenge.forEach(function (v) {
+      var st = stand(d, v, heute);
+      if (st.offen > 0) { z.offen++; z.laufend[v.art]++; }
+      if (st.ueber > 0) z.mitUeber++;
+      aufgaben(d, v, null, heute).forEach(function (t) {
+        if (t.erledigt) return;
+        var n = tage(t.faellig, heute);
+        if (t.eigen) { if (n < 0) z.ueber++; else if (n === 0) z.heute++; else if (n <= 7) z.woche++; }
+        else if (n <= 7) z.wartet++;
+      });
+    });
+    return z;
+  }
 
-  return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
-    person: person, name: name, kuerzel: kuerzel, anmeldename: anmeldename, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
-    aufgaben: aufgaben, stand: stand, status: status, wannText: wannText };
+  return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
+    ostern: ostern, feiertag: feiertag, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
+    probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
+    person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
+    sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
+    faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
 })();

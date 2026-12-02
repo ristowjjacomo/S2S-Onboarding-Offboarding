@@ -3,19 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Übersicht · Kontor Personal</title>
 <meta name="description" content="Klick-Prototyp der Personalansicht in Kontor: Eintritte, Austritte und Wechsel planen. Alle Daten sind erfunden.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#5357ae">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<script>
-  /* Gemerktes Farbschema setzen, bevor die Seite gezeichnet wird. Hell ist Standard. */
-  try { if (localStorage.getItem('kontor-personal-thema') === 'dunkel') document.documentElement.setAttribute('data-theme', 'dunkel'); } catch (e) {}
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/thema.js"></script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -44,7 +41,6 @@
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8H7"/><path d="M10 1L7 4l3 3"/></svg>
         Beispieldaten zurücksetzen
       </button>
-      <p class="demo-hinweis">Zum Ausprobieren. Alle Namen und Daten sind erfunden.</p>
     </div>
   </aside>
 
@@ -68,6 +64,7 @@
     </header>
 
     <main id="ansicht" tabindex="-1"></main>
+    <footer class="fusszeile">Klick-Prototyp mit erfundenen Daten. Es wird nichts gespeichert oder gesendet, alles bleibt in deinem Browser.</footer>
   </div>
 </div>
 

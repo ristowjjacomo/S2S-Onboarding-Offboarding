@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = KP.logik, LISTEN = KP.LISTEN, HEUTE = KP.HEUTE;
-  var SPEICHER = 'kontor-personal-daten-v3', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
+  var SPEICHER = 'kontor-personal-daten-v4', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Kleine Helfer ---------- */
@@ -61,7 +61,7 @@
       if (a.nodeType !== n.nodeType || a.nodeName !== n.nodeName || (a.nodeType === 1 && a.getAttribute('data-key') !== n.getAttribute('data-key'))) { alt.replaceChild(n, a); continue; }
       if (a.nodeType !== 1) { if (a.nodeValue !== n.nodeValue) a.nodeValue = n.nodeValue; continue; }
       var j, at = a.attributes, nt = n.attributes;
-      for (j = at.length - 1; j >= 0; j--) if (!n.hasAttribute(at[j].name)) a.removeAttribute(at[j].name);
+      for (j = at.length - 1; j >= 0; j--) if (!n.hasAttribute(at[j].name) && !(at[j].name === 'open' && a.nodeName === 'DETAILS')) a.removeAttribute(at[j].name);
       for (j = 0; j < nt.length; j++) if (a.getAttribute(nt[j].name) !== nt[j].value) a.setAttribute(nt[j].name, nt[j].value);
       var tag = a.nodeName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') {
@@ -78,7 +78,7 @@
   function hole(key) { try { return window.localStorage.getItem(key); } catch (err) { return null; } }
   function lege(key, wert) { try { if (wert === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, wert); } catch (err) { /* ohne Speicher läuft es trotzdem */ } }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 3 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 4 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -89,14 +89,14 @@
     return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40,
       unternehmen: '', team: '', position: '', chef: 0, land: 'Germany', modell: '', buero: '',
       geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Dockingstation': false, 'Maus und Tastatur': true }, software: '',
-      buddy: 0, startZeit: '09:00', notiz: '' };
+      buddy: 0, startZeit: '09:00', notiz: '', doppeltOk: false };
   }
   function leerA() { return { step: 1, pid: 0, datum: '', austrittArt: '', postfach: 'shared', zugriff: 0, dateien: 0, notiz: true, rueckgabe: 'Büro', geraete: {} }; }
   function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '' } }; }
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle',
-      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null };
+      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
   var route = { seite: 'uebersicht', id: '', q: new URLSearchParams('') };
@@ -109,11 +109,11 @@
   ladeEntwurf();
 
   /* ---------- Bausteine ---------- */
-  var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', bald: 'warn', geplant: 'neutral',
+  var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', heute: 'akzent', bald: 'warn', geplant: 'neutral',
     kommt: 'akzent', geht: 'warn', aktiv: 'ok', wechselt: 'info', weg: 'neutral',
     Frei: 'neutral', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral' };
-  var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', bald: 'Diese Woche', geplant: 'Geplant' };
+  var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Du', Team: 'Team', IT: 'IT', Hardware: 'Hardware' };
   var GERAET_ICON = { Laptop: 'geraet', Monitor: 'monitor', Headset: 'headset', Dockingstation: 'docking', Handy: 'handy' };
   var G_TEXT = { Frei: 'Frei (im Lager)' };
@@ -143,12 +143,13 @@
         return '<option value="' + esc(w) + '"' + (String(w) === String(o.wert) ? ' selected' : '') + '>' + esc(t) + '</option>';
       }).join('') + '</select>';
     } else if (o.mehrzeilig) {
-      innen = '<textarea' + attr + ' rows="3" placeholder="' + esc(o.platz || '') + '">' + esc(o.wert) + '</textarea>';
+      innen = '<textarea' + attr + (o.mehr || '') + ' rows="3" placeholder="' + esc(o.platz || '') + '">' + esc(o.wert) + '</textarea>';
     } else {
       innen = '<input' + attr + ' type="' + (o.typ || 'text') + '" value="' + esc(o.wert) + '"' + (o.platz ? ' placeholder="' + esc(o.platz) + '"' : '') + (o.mehr || '') + '>';
     }
     return '<div class="feld' + (o.fehler ? ' hat-fehler' : '') + (o.breit ? ' breit' : '') + '"><label for="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : ' <span class="freiwillig">freiwillig</span>') + '</label>' + innen +
-      (o.fehler ? '<p class="fehler" id="' + id + '-f">' + icon('warn') + esc(o.fehler) + '</p>' : '') + (o.hinweis ? '<p class="hinweis' + (o.achtung ? ' achtung' : '') + '" id="' + id + '-h">' + o.hinweis + '</p>' : '') + '</div>';
+      (o.fehler ? '<p class="fehler" id="' + id + '-f">' + icon('warn') + esc(o.fehler) + '</p>' : '') + (o.hinweis ? '<p class="hinweis' + (o.achtung ? ' achtung' : '') + '" id="' + id + '-h">' + o.hinweis + '</p>' : '') +
+      (o.wofuer ? '<details class="wofuer"><summary>Wofür brauchen wir das?</summary><p>' + esc(o.wofuer) + '</p></details>' : '') + '</div>';
   }
   /* Auswahl als Knöpfe oder Karten. */
   function wahl(o) {
@@ -175,9 +176,14 @@
       return '<li class="stufe ' + zust + '"' + (nr === step ? ' aria-current="step"' : '') + '>' + (nr < step ? '<button type="button" data-akt="' + akt + '" data-nr="' + nr + '" aria-label="Zurück zu Schritt ' + nr + ': ' + n + '">' + innen + '</button>' : '<span class="stufe-innen">' + innen + '</span>') + '</li>';
     }).join('') + '</ol>';
   }
+  /* Sagt kurz, warum ein Termin nicht auf dem rechnerischen Tag liegt. */
+  function verlegtText(t) {
+    var tag = L.de(t.soll).slice(0, 6), we = t.grund === 'Samstag' || t.grund === 'Sonntag';
+    return (t.faellig < t.soll ? 'vorgezogen' : 'verschoben') + ', weil der ' + tag + ' ein ' + (we ? t.grund : 'Feiertag') + ' ist' + (we ? '' : ' (' + t.grund + ')');
+  }
   function miniPlan(aufg) {
     return '<ol class="miniplan">' + aufg.map(function (t) {
-      return '<li' + (t.faellig < HEUTE ? ' class="vorbei"' : '') + '><span class="mp-datum">' + L.kurz(t.faellig) + '</span><span class="mp-text">' + esc(t.text) + (t.faellig < HEUTE ? ' <span class="mp-marke">schon fällig</span>' : '') + '</span>' + pille(WER[t.wer], t.wer) + '</li>';
+      return '<li' + (t.faellig < HEUTE ? ' class="vorbei"' : '') + '><span class="mp-datum">' + L.kurz(t.faellig) + '</span><span class="mp-text">' + esc(t.text) + (t.faellig < HEUTE ? ' <span class="mp-marke">schon fällig</span>' : '') + (t.verlegt ? ' <span class="mp-marke ruhig">' + esc(verlegtText(t)) + '</span>' : '') + '</span>' + pille(WER[t.wer], t.wer) + '</li>';
     }).join('') + '</ol>';
   }
   function lizenzMarken(liz) { return '<ul class="marken schlicht">' + liz.map(function (l) { return '<li data-key="' + esc(l.name) + '"><span>' + esc(l.name) + '</span><small>' + esc(l.text) + '</small></li>'; }).join('') + '</ul>'; }
@@ -200,9 +206,9 @@
     return '<li class="schritt l-' + t.lage + '" data-key="' + schluessel + '">' + box +
       '<div class="schritt-mitte"><div class="schritt-titel">' + esc(t.text) + '</div><div class="schritt-meta">' +
       (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : pille(WER[t.wer], t.wer)) +
-      '<span>' + wann + '</span>' + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + t.wer + '</span>' : '') + '</div>' +
+      '<span>' + wann + '</span>' + (t.verlegt && !an ? '<span class="verlegt">' + icon('kalender') + esc(verlegtText(t)) + '</span>' : '') + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + t.wer + '</span>' : '') + '</div>' +
       (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + esc(t.hilfe) + '</div>' : '') + '</div>' +
-      '<div class="schritt-rechts">' + (t.lage === 'bald' && L.tage(t.faellig) === 0 ? pille('Heute', 'akzent') : pille(LAGE[t.lage], t.lage)) + aktion + '</div></li>';
+      '<div class="schritt-rechts">' + pille(LAGE[t.lage], t.lage) + aktion + '</div></li>';
   }
 
   /* ---------- Rahmen: Menü, Suche, Thema ---------- */
@@ -215,8 +221,7 @@
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
-    var meine = alleAufgaben().filter(function (x) { return x.t.eigen && !x.t.erledigt && L.tage(x.t.faellig) <= 0; }).length;
-    var offen = d.vorgaenge.filter(function (v) { return L.stand(d, v).offen > 0; }).length;
+    var zz = L.zahlen(d), meine = zz.ueber + zz.heute, offen = zz.offen;
     var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen, 'offene Vorgänge'] };
     var html = NAV.map(function (n) {
       if (n[0] === '-') return '<div class="nav-gruppe">' + n[1] + '</div>';
@@ -271,15 +276,15 @@
     offen.forEach(function (x) { n[topf(x.t)]++; });
     var it = alle.filter(function (x) { return !x.t.eigen && L.tage(x.t.faellig) <= 7 && sichtbar(x); }).sort(nachDatum);
     var itOffen = it.filter(function (x) { return !x.t.erledigt; }).length;
-    var ueberAlle = alle.filter(function (x) { return x.t.lage === 'ueberfaellig'; }).length;
-    var laufend = function (art) { return d.vorgaenge.filter(function (v) { return v.art === art && L.stand(d, v).offen > 0; }).length; };
+    var zz = L.zahlen(d), ueberAlle = zz.mitUeber;
+    var laufend = function (art) { return zz.laufend[art]; };
     var kommend = d.vorgaenge.filter(function (v) { var k = L.tage(v.datum); return k >= 0 && k <= 60; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
     var plaene = d.personen.filter(function (p) { return p.typ === 'Werkstudent' && p.planBis && !p.austritt; }).sort(function (a, b) { return a.planBis < b.planBis ? -1 : 1; });
 
     /* Der Satz, der in 5 Sekunden sagt, was heute los ist. */
     var titel, unter;
     if (n.ueber + n.heute === 0) {
-      titel = offen.length ? 'Heute steht für dich nichts an.' : 'Alles erledigt. Schön!';
+      titel = offen.length ? 'Heute steht für dich nichts an.' : 'Alles erledigt.';
       unter = n.woche ? 'Diese Woche ' + (n.woche === 1 ? 'kommt noch 1 Schritt' : 'kommen noch ' + n.woche + ' Schritte') + '. Als Nächstes ist das dran:' : (offen.length ? 'Der nächste Schritt hat noch etwas Zeit:' : 'In den nächsten 14 Tagen wartet nichts auf dich.');
     } else {
       titel = n.heute ? (n.heute === 1 ? 'Heute steht 1 Schritt an' : 'Heute stehen ' + n.heute + ' Schritte an') + (n.ueber ? ', ' + (n.ueber === 1 ? '1 ist' : n.ueber + ' sind') + ' überfällig.' : '.') : (n.ueber === 1 ? '1 Schritt ist überfällig.' : n.ueber + ' Schritte sind überfällig.');
@@ -293,21 +298,21 @@
       return z.length ? '<li class="gruppe g-' + g[0] + '" data-key="gr-' + g[0] + '"><span>' + g[1] + '</span></li>' + z.map(function (x) { return schritt(x.v, x.t, { person: true }); }).join('') : '';
     }).join('');
     var leerText = { alle: 'Alles erledigt. In den nächsten 14 Tagen wartet nichts auf dich.', ueber: 'Nichts überfällig. Du bist auf dem Laufenden.', heute: 'Für heute ist alles erledigt.', woche: 'Diese Woche steht sonst nichts mehr an.' }[ui.hFilter];
-    var kpis = [['Eintritte', laufend('Eintritt'), 'in Vorbereitung', '#/vorgaenge?filter=Eintritt', ''], ['Austritte', laufend('Austritt'), 'laufen', '#/vorgaenge?filter=Austritt', ''], ['Wechsel', laufend('Wechsel'), 'laufen', '#/vorgaenge?filter=Wechsel', ''], ['Überfällig', ueberAlle, 'bei allen zusammen', '#/vorgaenge?filter=' + encodeURIComponent('Überfällig'), ueberAlle ? 'rot' : 'gruen']];
+    var kpis = [['Eintritte', laufend('Eintritt'), 'in Vorbereitung', '#/vorgaenge?filter=Eintritt', ''], ['Austritte', laufend('Austritt'), 'laufen', '#/vorgaenge?filter=Austritt', ''], ['Wechsel', laufend('Wechsel'), 'laufen', '#/vorgaenge?filter=Wechsel', ''], ['Mit Verzug', ueberAlle, ueberAlle === 1 ? 'Vorgang mit überfälligen Schritten' : 'Vorgänge mit überfälligen Schritten', '#/vorgaenge?filter=' + encodeURIComponent('Überfällig'), ueberAlle ? 'rot' : 'gruen']];
 
     return kopf(gruss(), 'Heute ist ' + L.lang(HEUTE) + '.', '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>') +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><span class="etikett">Das steht heute an</span><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
         '<div class="heute-zahlen">' + kacheln.map(function (k) {
           return '<button type="button" class="kachel k-' + k[3] + (k[2] ? '' : ' null') + '" data-akt="hFilter" data-wert="' + k[0] + '" aria-label="' + k[1] + ': ' + schritteWort(k[2]) + ' für dich. In der Liste zeigen"><b>' + k[2] + '</b><span>' + k[1] + '</span></button>';
-        }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten" aria-label="Wartet auf die IT: ' + schritteWort(itOffen) + '. Dorthin springen"><b>' + itOffen + '</b><span>Wartet auf die IT</span></button></div></section>' +
+        }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten" aria-label="Wartet auf andere: ' + schritteWort(itOffen) + '. Dorthin springen"><b>' + itOffen + '</b><span>Wartet auf andere</span></button></div></section>' +
       '<div class="raster zwei">' +
         '<div class="spalte">' +
           '<section class="karte" id="aufgaben"><header class="karte-kopf"><div><h2>Deine Aufgaben</h2><p>Alles, was in den nächsten 14 Tagen bei dir liegt. Klick auf das Kästchen, wenn es erledigt ist.</p></div></header>' +
             '<div class="karte-leiste">' + chips(filter, ui.hFilter, 'hFilter', 'Aufgaben filtern') + '</div>' +
             (gruppen ? '<ul class="schritte">' + gruppen + '</ul>' : leer('check', leerText, ui.hFilter === 'alle' ? '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="hFilter" data-wert="alle">Alle Aufgaben zeigen</button>')) +
           '</section>' +
-          '<section class="karte" id="warten"><header class="karte-kopf"><div><h2>Wartet auf IT und Hardware</h2><p>Was diese Woche bei den anderen liegt. Du musst nicht nachfragen: Ein Klick auf „Erinnern“ schickt eine kurze Nachricht.</p></div></header>' +
+          '<section class="karte" id="warten"><header class="karte-kopf"><div><h2>Wartet auf IT und Hardware</h2><p>Was diese Woche bei den anderen liegt. Nachfragen musst du nicht. Ein Klick auf „Erinnern“ schickt eine kurze Nachricht.</p></div></header>' +
             (it.length ? '<ul class="schritte">' + it.map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>'
               : leer('haken', 'Bei IT und Hardware ist diese Woche nichts offen.', '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>')) +
           '</section>' +
@@ -325,7 +330,7 @@
             (plaene.length ? '<ul class="plaene">' + plaene.map(function (p) {
               var bald = L.tage(p.planBis) <= 14;
               return '<li class="plan' + (bald ? ' bald' : '') + '" data-key="pl' + p.id + '"><div><a href="#/person/' + p.id + '"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong></a> · ' + p.stunden + ' Std. pro Woche<span class="plan-status">' + (bald ? icon('warn') + 'Läuft ' + L.relativ(p.planBis) + ' ab (' + L.de(p.planBis) + ')' : 'Gilt bis ' + L.de(p.planBis)) + '</span></div>' +
-                '<button type="button" class="btn ' + (bald ? 'primaer' : 'sekundaer') + ' klein" data-akt="planVerlaengern" data-pid="' + p.id + '" aria-label="Arbeitsplan von ' + esc(p.vorname) + ' verlängern bis ' + L.de(L.plusMonate(p.planBis, 3)) + '">Verlängern bis ' + L.de(L.plusMonate(p.planBis, 3)) + '</button></li>';
+                '<button type="button" class="btn ' + (bald ? 'primaer' : 'sekundaer') + ' klein" data-akt="planVerlaengern" data-pid="' + p.id + '" aria-label="Arbeitsplan von ' + esc(p.vorname) + ' verlängern bis ' + L.de(L.planVerlaengert(p.planBis)) + '">Verlängern bis ' + L.de(L.planVerlaengert(p.planBis)) + '</button></li>';
             }).join('') + '</ul>' : leer('uhr', 'Zurzeit gibt es keine Werkstudenten mit Arbeitsplan.', '<a class="btn sekundaer" href="#/personen">Zu den Personen</a>')) +
           '</section>' +
           '<section class="karte"><header class="karte-kopf"><div><h2>Auf einen Blick</h2><p>Was gerade läuft. Ein Klick zeigt die Liste dazu.</p></div></header><div class="kpis">' + kpis.map(function (k) {
@@ -344,7 +349,7 @@
       if (f === 'Überfällig') return st.ueber > 0;
       if (f === 'Abgeschlossen') return st.offen === 0;
       if (f === 'Alle') return true;
-      return v.art === f;
+      return v.art === f && st.offen > 0;
     }
     var zaehle = function (f) { return d.vorgaenge.filter(function (v) { return passtFilter(v, f); }).length; };
     var zeilen = d.vorgaenge.filter(function (v) {
@@ -386,7 +391,7 @@
         if (!heuteDrin && t.faellig >= HEUTE) { heuteDrin = true; zeilen += '<li class="heute-marke" data-key="heute"><span>Heute, ' + L.de(HEUTE) + '</span></li>'; }
         zeilen += schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'bald' });
       });
-      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT und Hardware liegt, wird von selbst grün, sobald es dort erledigt ist.</p></div></header>' +
+      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT und Hardware liegt, wird grün, sobald es dort erledigt ist. Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag.</p></div></header>' +
         '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') + '</div>' +
         (sicht.length ? '<ul class="schritte">' + zeilen + '</ul>' : leer('check', 'Für diese Auswahl gibt es keine Schritte.', '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vWer" data-wert="Alle">Alle Schritte zeigen</button>')) +
         '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT und Hardware selbst erledigen. Im echten Kontor passiert das von allein.</span></div></section>';
@@ -398,7 +403,7 @@
         z.push(['Mitarbeitertyp', p.typ], ['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position], ['Vorgesetzte Person', p.chef ? L.name(d, p.chef) : 'keine'], ['Arbeitsmodell', p.modell + (p.buero ? ', Büro ' + p.buero : '')]);
         if (v.art === 'Eintritt') {
           z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
-            ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.plusMonate(v.datum, p.probezeit)) : 'keine']);
+            ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine']);
           if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gilt bis ' + L.de(p.planBis)]);
           z.push(['Notiz für IT und Team', v.d.notiz || '']);
         } else {
@@ -461,25 +466,25 @@
     var lager = d.geraete.filter(function (g) { return !g.pid && g.status === 'Frei'; });
     var vorg = d.vorgaenge.filter(function (v) { return v.pid === p.id; });
     var wechsel = vorg.filter(function (v) { return v.art === 'Wechsel' && L.stand(d, v).offen > 0 && !v.d.angewendet; })[0];
-    var probeEnde = p.probezeit ? L.plusMonate(p.eintritt, p.probezeit) : '';
+    var probeEnde = p.probezeit ? L.probezeitEnde(p.eintritt, p.probezeit) : '';
     var gruppen = L.zugehoerigkeit(p), liz = L.lizenzen(p.typ);
     var knoepfe = '';
     if (st.k === 'aktiv') knoepfe = '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a><a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     else if (st.k === 'wechselt') knoepfe = '<a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     return '<a class="zurueck" href="#/personen">' + icon('zurueck') + 'Alle Personen</a>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(name) + '</h1>' + pille(st.t, st.k) + '</div>' +
-        '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + esc(L.anmeldename(p.vorname, p.nachname)) + '</p></div></div>' +
+        '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + esc(L.adresse(p)) + '</p></div></div>' +
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
       (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel eingetragen hat. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
       '<div class="raster blatt">' +
-        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.anmeldename(p.vorname, p.nachname)], ['Mitarbeitertyp', p.typ], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
+        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.adresse(p)], ['Mitarbeitertyp', p.typ], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
         '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', p.austritt ? L.de(p.austritt) : ''],
           ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', p.stunden + ' Std.'],
           ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gilt bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard']]) + '</section>' +
         '<section class="karte polster kenjo"><h2>' + icon('schloss') + 'Bleibt in Kenjo</h2><p class="unter">Diese Daten speichert Kontor nicht. Sie bleiben dort, wo sie heute schon liegen.</p><ul class="kenjo-liste">' + LISTEN.kenjo.map(function (k) { return '<li>' + icon('schloss') + esc(k) + '</li>'; }).join('') + '</ul>' +
           '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button></section>' +
         '<section class="karte polster"><h2>Zuordnung</h2>' + dl([['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position || 'nicht angegeben'], ['Vorgesetzte Person', p.chef ? '<a href="#/person/' + p.chef + '">' + esc(L.name(d, p.chef)) + '</a>' : 'keine', !!p.chef], ['Land', landT(p.land)], ['Arbeitsmodell', p.modell], ['Büro', p.buero || 'kein Büro (Homeoffice)']]) +
-          '<p class="hinweis">Etwas ändert sich? Dann oben „Wechsel melden“. Alles Weitere passt sich von selbst an.</p></section>' +
+          '<p class="hinweis">Etwas ändert sich? Dann oben „Wechsel melden“. Gruppen und Kanäle ziehen dann mit um.</p></section>' +
         '<section class="karte polster"><h2>Gehört automatisch zu</h2><p class="unter">Das ergibt sich aus der Zuordnung. Du musst nichts auswählen.</p><h3>Gruppen und Teams-Kanäle</h3>' + gruppenMarken(gruppen) +
           '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + lizenzMarken(liz) + '</section>' +
         '<section class="karte polster"><h2>Ausstattung</h2>' +
@@ -493,27 +498,105 @@
       '</div>';
   }
 
+  /* ---------- Gemeinsames für die Formulare: Prüfregeln und Hinweise ---------- */
+  var FIRMA = /@solutions2share\.(net|com)$/i;
+  var MOBIL_FEHLER = {
+    zeichen: 'In der Mobilnummer sind nur Ziffern, Leerzeichen und ein Plus am Anfang möglich. Bitte nimm die anderen Zeichen heraus.',
+    vorwahl: 'Bitte beginne mit 0 oder mit der Ländervorwahl, zum Beispiel 0151 2345678 oder +49 151 2345678.',
+    laenge: 'Die Nummer ist zu kurz oder zu lang. Bitte prüfe sie noch einmal.'
+  };
+  function uebernehmen(pfad, wert, text) { return ' <button type="button" class="link-knopf" data-akt="setze" data-pfad="' + pfad + '" data-wert="' + esc(wert) + '">' + esc(text) + '</button>'; }
+  function gleicherName(a, b) { return L.sauber(a).toLocaleLowerCase('de') === L.sauber(b).toLocaleLowerCase('de'); }
+  function nameFehler(wert, was) {
+    if (!L.sauber(wert)) return 'Bitte trage den ' + was + ' ein.';
+    if (!L.nameOk(wert)) return 'Im ' + was + ' sind nur Buchstaben, Bindestrich, Apostroph und Leerzeichen möglich. Bitte nimm Ziffern und andere Zeichen heraus.';
+    if (L.sauber(wert).length > 50) return 'Der ' + was + ' ist sehr lang. Bitte kürze ihn auf höchstens 50 Zeichen.';
+    return '';
+  }
+  function nameHinweis(pfad, wert) { var v = L.nameVorschlag(wert); return v ? 'Meinst du „' + esc(v) + '“ mit großem Anfangsbuchstaben?' + uebernehmen(pfad, v, 'Übernehmen') : ''; }
+  function zuLang(wert, n, was) { return String(wert || '').length > n ? was + ' ist zu lang. Bitte kürze auf höchstens ' + n + ' Zeichen.' : ''; }
+  /* Fällt ein Datum auf ein Wochenende oder einen gesetzlichen Feiertag? Das Bundesland ergibt sich aus dem Büro. */
+  function freiText(datum, p) {
+    var reg = L.region(p), ft = L.feiertag(datum, reg), we = L.wochenende(datum);
+    if (ft) return 'Das ist ein gesetzlicher Feiertag in ' + LISTEN.regionText[reg] + ' (' + ft + ').';
+    return we ? 'Das ist ein ' + we + '.' : '';
+  }
+  function datumHinweis(datum, p, zusatz) {
+    if (!L.gueltig(datum)) return { hinweis: '' };
+    var f = freiText(datum, p);
+    return f ? { hinweis: f + ' Wenn das so stimmt, kannst du es stehen lassen.', achtung: true } : { hinweis: L.lang(datum) + ', ' + L.relativ(datum) + '.' + (zusatz || '') };
+  }
+  function zuWeit(datum) { return L.gueltig(datum) && datum > L.plusMonate(HEUTE, 24); }
+  var DATUM_GRENZEN = ' max="' + L.plusMonate(HEUTE, 24) + '"';
+  /* Vorgesetzte, Patinnen und Vertretungen müssen da sein und dürfen nicht gerade gehen. */
+  function werFehler(id, selbst) {
+    if (!id) return '';
+    var c = L.person(d, id);
+    if (!c) return 'Diese Person gibt es hier nicht mehr. Bitte wähle neu.';
+    if (c.id === selbst) return 'Das ist die Person selbst. Bitte wähle jemand anderen.';
+    var k = L.status(d, c).k;
+    if (k === 'geht' || k === 'weg') return c.vorname + ' ' + c.nachname + ' verlässt uns am ' + L.de(c.austritt) + '. Bitte wähle jemand anderen.';
+    if (k === 'kommt') return c.vorname + ' ' + c.nachname + ' fängt erst am ' + L.de(c.eintritt) + ' an. Bitte wähle jemanden, der schon da ist.';
+    return '';
+  }
+  function teamHinweis(id, team) { var c = L.person(d, id); return c && team && c.team !== team ? esc(c.vorname) + ' ist im Team ' + esc(c.team) + ', nicht im Team ' + esc(team) + '. Wenn das so stimmt, kannst du es stehen lassen.' : ''; }
+  function modellFehler(land, modell) {
+    if (!modell) return 'Bitte wähle das Arbeitsmodell.';
+    if (modell !== 'Homeoffice' && !L.buerosFuer(land).length) return 'In ' + landT(land) + ' haben wir kein Büro. Bitte wähle Homeoffice.';
+    return '';
+  }
+  function bueroFehler(land, modell, buero) {
+    if (!modell || modell === 'Homeoffice' || !L.buerosFuer(land).length) return '';
+    if (!buero) return 'Bitte wähle das Büro. Bei Hybrid und Office brauchen wir eins.';
+    if (!L.bueroPasst(land, buero)) return 'Das Büro ' + buero + ' liegt nicht in ' + landT(land) + '. Bitte wähle ein Büro aus der Liste.';
+    return '';
+  }
+  function fehlerBox(an) { return an ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Hier stimmt noch etwas nicht. Die Felder sind rot markiert, und darunter steht, was zu tun ist.</span></div>' : ''; }
+  function zeigeFehler(alle, felder, versuch) {
+    var F = {};
+    Object.keys(alle).forEach(function (k) { var stufe = Object.keys(felder).filter(function (n) { return felder[n].indexOf(k) >= 0; })[0]; F[k] = versuch[stufe] ? alle[k] : ''; });
+    return F;
+  }
+
   /* ---------- Seite: Neuer Eintritt ---------- */
   var E_NAMEN = ['Person', 'Vertrag', 'Zuordnung', 'Ausstattung', 'Erster Tag', 'Prüfen'];
-  var E_FELDER = { 1: ['vorname', 'nachname', 'privatMail'], 2: ['typ', 'eintritt', 'befristetBis', 'stunden'], 3: ['unternehmen', 'team', 'land', 'modell', 'buero'], 4: [], 5: [], 6: [] };
-  function eFehler() {
+  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil'], 2: ['typ', 'eintritt', 'stunden', 'befristetBis'], 3: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero'], 4: ['software'], 5: ['buddy', 'notiz'], 6: [] };
+  function eDoppelt() {
     var e = ui.e;
+    if (!L.sauber(e.vorname) || !L.sauber(e.nachname)) return null;
+    return d.personen.filter(function (p) { return gleicherName(p.vorname, e.vorname) && gleicherName(p.nachname, e.nachname); })[0] || null;
+  }
+  function eFehler() {
+    var e = ui.e, mob = L.mobil(e.mobil, e.land), mail = L.sauber(e.privatMail), probeEnde = L.gueltig(e.eintritt) ? L.probezeitEnde(e.eintritt, e.probezeit) : '';
     return {
-      vorname: !e.vorname.trim() ? 'Bitte trage den Vornamen ein.' : '',
-      nachname: !e.nachname.trim() ? 'Bitte trage den Nachnamen ein.' : '',
-      privatMail: !e.privatMail.trim() ? 'Bitte trage die private E-Mail ein. Dorthin geht die Willkommensmail.' : (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.privatMail.trim()) ? 'Die Adresse ist unvollständig. Beispiel: name@beispiel.de' : ''),
+      vorname: nameFehler(e.vorname, 'Vornamen'),
+      nachname: nameFehler(e.nachname, 'Nachnamen'),
+      doppelt: eDoppelt() && !e.doppeltOk ? 'Bitte bestätige, dass es eine andere Person ist.' : '',
+      privatMail: !mail ? 'Bitte trage die private E-Mail-Adresse ein. Dorthin geht die Willkommensmail.' : (!L.mailOk(mail) ? 'Die Adresse ist noch nicht vollständig. Sie braucht ein @ und eine Endung, zum Beispiel nora@beispiel.de.' : (FIRMA.test(mail) ? 'Das ist eine Firmenadresse. Bitte trage die private Adresse ein, denn das Firmenkonto gibt es am Anfang noch nicht.' : '')),
+      mobil: mob.ok ? '' : MOBIL_FEHLER[mob.grund],
       typ: !e.typ ? 'Bitte wähle den Mitarbeitertyp.' : '',
-      eintritt: !L.gueltig(e.eintritt) ? 'Bitte trage den ersten Arbeitstag ein.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähle ein Datum ab heute.' : ''),
-      befristetBis: e.befristet && !L.gueltig(e.befristetBis) ? 'Bitte trage ein, wann die Befristung endet.' : (e.befristet && L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Das Ende muss nach dem ersten Tag liegen.' : ''),
-      stunden: !(e.stunden > 0) ? 'Bitte trage die Wochenstunden ein.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche sind nicht möglich.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten dürfen höchstens 20 Std. pro Woche arbeiten.' : '')),
+      eintritt: !L.gueltig(e.eintritt) ? 'Bitte wähle den ersten Arbeitstag.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähle ein Datum ab heute.' : (zuWeit(e.eintritt) ? 'Der erste Tag liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : '')),
+      stunden: !(e.stunden >= 1) ? 'Bitte trage die Wochenstunden ein, mindestens 1.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche sind nicht möglich. Bitte trage höchstens 48 ein.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten arbeiten höchstens 20 Std. pro Woche. Bitte trage 20 oder weniger ein.' : (e.stunden * 2 !== Math.round(e.stunden * 2) ? 'Bitte trage volle oder halbe Stunden ein, zum Beispiel 38,5.' : ''))),
+      befristetBis: !e.befristet ? '' : (!L.gueltig(e.befristetBis) ? 'Bitte wähle, wann die Befristung endet.' : (L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Die Befristung muss nach dem ersten Tag enden. Bitte wähle ein späteres Datum.' : (probeEnde && e.befristetBis < probeEnde ? 'Die Befristung endet vor der Probezeit (' + L.de(probeEnde) + '). Bitte verlängere die Befristung oder verkürze die Probezeit.' : (e.befristetBis > L.plusMonate(HEUTE, 120) ? 'Das Ende liegt sehr weit in der Zukunft. Bitte prüfe das Jahr.' : '')))),
       unternehmen: !e.unternehmen ? 'Bitte wähle das Unternehmen.' : '',
       team: !e.team ? 'Bitte wähle das Team.' : '',
+      position: zuLang(e.position, 80, 'Die Position'),
+      chef: werFehler(e.chef),
       land: !e.land ? 'Bitte wähle das Land.' : '',
-      modell: !e.modell ? 'Bitte wähle das Arbeitsmodell.' : '',
-      buero: e.modell && e.modell !== 'Homeoffice' && !e.buero ? 'Bei Hybrid und Office brauchen wir ein Büro.' : ''
+      modell: modellFehler(e.land, e.modell),
+      buero: bueroFehler(e.land, e.modell, e.buero),
+      software: zuLang(e.software, 300, 'Der Text'),
+      buddy: werFehler(e.buddy),
+      notiz: zuLang(e.notiz, 300, 'Die Notiz')
     };
   }
   function eStufeOk(n) { var f = eFehler(); return E_FELDER[n].every(function (k) { return !f[k]; }); }
+  /* Räumt Eingaben auf: Leerzeichen am Rand weg, Mobilnummer mit Ländervorwahl. */
+  function eSauber() {
+    var e = ui.e, mob = L.mobil(e.mobil, e.land);
+    e.vorname = L.sauber(e.vorname); e.nachname = L.sauber(e.nachname); e.privatMail = L.sauber(e.privatMail); e.position = L.sauber(e.position);
+    if (mob.ok) e.mobil = mob.wert;
+  }
   function ePerson() { var e = ui.e; return { id: -1, vorname: e.vorname, nachname: e.nachname, typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position, chef: e.chef, land: e.land, modell: e.modell, buero: e.buero, eintritt: e.eintritt, probezeit: e.probezeit, stunden: e.stunden }; }
   function ePlan() {
     var e = ui.e;
@@ -522,89 +605,114 @@
   }
   function planHinweis(plan) {
     var vorbei = plan.filter(function (t) { return t.faellig < HEUTE; }).length;
-    return vorbei ? '<div class="meldung info">' + icon('info') + '<span>' + (vorbei === 1 ? '1 Schritt wäre' : vorbei + ' Schritte wären') + ' eigentlich schon fällig, weil der Termin so nah ist. Nach dem Anlegen ' + (vorbei === 1 ? 'steht er' : 'stehen sie') + ' als überfällig ganz oben auf der Übersicht.</span></div>' : '';
+    return vorbei ? '<div class="meldung info">' + icon('info') + '<span>' + (vorbei === 1 ? '1 Schritt wäre' : vorbei + ' Schritte wären') + ' schon fällig, weil der Termin so nah ist. Nach dem Anlegen ' + (vorbei === 1 ? 'steht er' : 'stehen sie') + ' als überfällig ganz oben auf der Übersicht.</span></div>' : '';
   }
-  function formFuss(step, von, akt, fertigText, neuAkt, dirty) {
+  function formFuss(step, von, akt, fertigText, dirty) {
     return '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="' + akt + 'Zurueck">' + (step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button>' +
-      '<span class="form-stand">Schritt ' + step + ' von ' + von + (dirty ? ' · Entwurf gespeichert' : '') + '</span>' +
+      '<span class="form-stand">Schritt ' + step + ' von ' + von + (dirty ? ' · Entwurf gesichert' : '') + '</span>' +
       '<button type="submit" class="btn primaer">' + (step === von ? icon('haken') + fertigText : 'Weiter' + icon('pfeil')) + '</button></div>';
   }
   function sEintritt() {
-    var e = ui.e, alleF = eFehler(), F = {};
-    Object.keys(alleF).forEach(function (k) { var stufe = Object.keys(E_FELDER).filter(function (n) { return E_FELDER[n].indexOf(k) >= 0; })[0]; F[k] = ui.eVersuch[stufe] ? alleF[k] : ''; });
-    var intern = personOptionen(istIntern), plan = ePlan(), ep = ePerson();
-    var probeEnde = L.gueltig(e.eintritt) && e.probezeit ? L.de(L.plusMonate(e.eintritt, e.probezeit)) : '';
-    var we = L.gueltig(e.eintritt) ? L.wochenende(e.eintritt) : '';
-    var inhalt = '';
+    var e = ui.e, F = zeigeFehler(eFehler(), E_FELDER, ui.eVersuch);
+    var intern = personOptionen(istIntern), plan = ePlan(), ep = ePerson(), doppelt = eDoppelt(), fa = L.freieAdresse(d, e.vorname, e.nachname);
+    var probeEnde = L.gueltig(e.eintritt) && e.probezeit ? L.de(L.probezeitEnde(e.eintritt, e.probezeit)) : '';
+    var mob = L.mobil(e.mobil, e.land), bueros = L.buerosFuer(e.land), inhalt = '';
     if (e.step === 1) {
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer kommt?</h2><p class="unter">Nur das Nötigste. Geburtsdatum, Adresse und Bankdaten bleiben in Kenjo.</p><div class="felder">' +
-        feld({ label: 'Vorname', pfad: 'e.vorname', wert: e.vorname, pflicht: true, fehler: F.vorname, mehr: ' autocomplete="off"' }) +
-        feld({ label: 'Nachname', pfad: 'e.nachname', wert: e.nachname, pflicht: true, fehler: F.nachname, mehr: ' autocomplete="off"' }) +
-        feld({ label: 'Private E-Mail', pfad: 'e.privatMail', wert: e.privatMail, typ: 'email', pflicht: true, fehler: F.privatMail, platz: 'name@beispiel.de', hinweis: 'Dorthin geht die Willkommensmail mit den ersten Zugangsdaten.', mehr: ' autocomplete="off"' }) +
-        feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', platz: '+49 …', hinweis: 'Hilft bei der sicheren Anmeldung am ersten Tag.', mehr: ' autocomplete="off"' }) + '</div>';
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer kommt?</h2><p class="unter">Nur das Nötigste. Geburtsdatum, Anschrift und Bankdaten bleiben in Kenjo.</p><div class="felder">' +
+        feld({ label: 'Vorname', pfad: 'e.vorname', wert: e.vorname, pflicht: true, fehler: F.vorname, platz: 'z. B. Nora', hinweis: F.vorname ? '' : nameHinweis('e.vorname', e.vorname), mehr: ' autocomplete="off" maxlength="60"' }) +
+        feld({ label: 'Nachname', pfad: 'e.nachname', wert: e.nachname, pflicht: true, fehler: F.nachname, platz: 'z. B. Lindqvist', hinweis: F.nachname ? '' : nameHinweis('e.nachname', e.nachname), mehr: ' autocomplete="off" maxlength="60"' }) +
+        (doppelt ? '<div class="feld breit doppelt' + (F.doppelt ? ' hat-fehler' : '') + '"><div class="meldung warn">' + icon('warn') + '<span><strong>' + esc(doppelt.vorname + ' ' + doppelt.nachname) + ' gibt es schon.</strong> ' + esc(doppelt.position + ', Team ' + doppelt.team) + ', ' + esc(L.status(d, doppelt).t.toLowerCase()) + '. <a href="#/person/' + doppelt.id + '">Stammdatenblatt ansehen</a></span></div>' +
+          '<div class="wahl"><button type="button" class="wahl-knopf' + (e.doppeltOk ? ' an' : '') + '" aria-pressed="' + !!e.doppeltOk + '" data-akt="umschalten" data-pfad="e.doppeltOk"><span class="wahl-titel">' + icon(e.doppeltOk ? 'haken' : 'plus') + 'Das ist eine andere Person mit demselben Namen</span></button></div>' +
+          (F.doppelt ? '<p class="fehler">' + icon('warn') + esc(F.doppelt) + '</p>' : '') + '</div>' : '') +
+        feld({ label: 'Private E-Mail-Adresse', pfad: 'e.privatMail', wert: e.privatMail, typ: 'email', pflicht: true, fehler: F.privatMail, platz: 'z. B. nora@beispiel.de', wofuer: 'Das Firmenkonto gibt es erst kurz vor dem Start. Bis dahin erreichen wir die Person nur privat. Dorthin geht auch die Willkommensmail.', mehr: ' autocomplete="off" maxlength="254" inputmode="email"' }) +
+        feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', fehler: F.mobil, platz: 'z. B. 0151 2345678', hinweis: !F.mobil && mob.ok && mob.wert && mob.wert !== L.sauber(e.mobil) ? 'Wir speichern sie mit Ländervorwahl: ' + esc(mob.wert) : '', wofuer: 'Für die sichere Anmeldung am ersten Tag. Die Bestätigung dafür kommt aufs Handy.', mehr: ' autocomplete="off" maxlength="24" inputmode="tel"' }) + '</div>';
     } else if (e.step === 2) {
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Vertrag</h2><p class="unter">Daraus berechnet Kontor alle Termine im Zeitplan.</p><div class="felder">' +
+      var dh = F.eintritt ? { hinweis: '' } : datumHinweis(e.eintritt, ep);
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Vertrag</h2><p class="unter">Aus diesen Angaben rechnet Kontor alle Termine im Zeitplan aus.</p><div class="felder">' +
         wahl({ label: 'Mitarbeitertyp', pfad: 'e.typ', wert: e.typ, pflicht: true, karten: true, fehler: F.typ, optionen: LISTEN.typen.map(function (t) { return { w: t, t: t === 'Werkstudent' ? 'Werkstudent/in' : (t === 'Mitarbeiter' ? 'Mitarbeiter/in' : (t === 'Freelancer' ? 'Freelancer/in' : t)), text: LISTEN.typText[t] }; }) }) +
-        feld({ label: 'Erster Arbeitstag', pfad: 'e.eintritt', wert: e.eintritt, typ: 'date', pflicht: true, fehler: F.eintritt, mehr: ' min="' + HEUTE + '"', achtung: !!we, hinweis: !F.eintritt && L.gueltig(e.eintritt) ? (we ? 'Das ist ein ' + we + '. Passt das so?' : L.lang(e.eintritt) + ', ' + L.relativ(e.eintritt) + '.') : '' }) +
-        feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden, typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" inputmode="numeric"', hinweis: e.typ === 'Werkstudent' ? 'Bei Werkstudenten höchstens 20 Std. pro Woche.' : '' }) +
+        feld({ label: 'Erster Arbeitstag', pfad: 'e.eintritt', wert: e.eintritt, typ: 'date', pflicht: true, fehler: F.eintritt, mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN, achtung: dh.achtung, hinweis: dh.hinweis }) +
+        feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, platz: e.typ === 'Werkstudent' ? 'z. B. 16' : 'z. B. 40', mehr: ' min="1" max="' + (e.typ === 'Werkstudent' ? 20 : 48) + '" step="0.5" inputmode="decimal"', hinweis: F.stunden ? '' : (e.typ === 'Werkstudent' ? 'Höchstens 20 Std. pro Woche. In den Semesterferien sind vorübergehend mehr möglich, das trägst du dann im Arbeitsplan ein.' : 'Zwischen 1 und 48 Std. pro Woche.') }) +
         wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] }) +
-        (e.befristet ? feld({ label: 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true }) : '') +
-        wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, optionen: [{ w: 0, t: 'Keine' }, { w: 3, t: '3 Monate' }, { w: 6, t: '6 Monate' }], hinweis: probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. 14 Tage vorher erinnert dich Kontor an die Rückmeldung.' : '' }) +
-        '</div>' + (e.typ === 'Werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.plusMonate(e.eintritt, 3)) : 'drei Monate ab dem Start') + '. Kontor erinnert dich rechtzeitig an den nächsten.</span></div>' : '');
+        (e.befristet ? feld({ label: 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
+        (e.typ === 'Freelancer' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, optionen: [{ w: 0, t: 'Keine' }, { w: 3, t: '3 Monate' }, { w: 6, t: '6 Monate' }], hinweis: probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. 14 Tage vorher steht die Rückmeldung in deinen Aufgaben.' : 'Länger als 6 Monate ist nicht möglich.' })) +
+        '</div>' + (e.typ === 'Werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten.</span></div>' : '');
     } else if (e.step === 3) {
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">Wohin gehört die Person? Daraus ergibt sich von selbst, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.</p><div class="felder">' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">Wohin gehört die Person? Daraus ergibt sich, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.</p><div class="felder">' +
         feld({ label: 'Unternehmen', pfad: 'e.unternehmen', wert: e.unternehmen, optionen: LISTEN.unternehmen, pflicht: true, fehler: F.unternehmen }) +
         feld({ label: 'Team', pfad: 'e.team', wert: e.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
-        feld({ label: 'Position', pfad: 'e.position', wert: e.position, platz: 'z. B. Account Executive' }) +
-        feld({ label: 'Vorgesetzte Person', pfad: 'e.chef', wert: e.chef, zahl: true, optionen: intern, leer: 'Noch offen' }) +
-        feld({ label: 'Land', pfad: 'e.land', wert: e.land, optionen: LISTEN.laender.map(function (l) { return { w: l, t: landT(l) }; }), pflicht: true, fehler: F.land, leer: false }) +
-        wahl({ label: 'Arbeitsmodell', pfad: 'e.modell', wert: e.modell, pflicht: true, karten: true, fehler: F.modell, optionen: LISTEN.modelle.map(function (m) { return { w: m, t: m, text: LISTEN.modellText[m] }; }) }) +
-        (e.modell === 'Hybrid' || e.modell === 'Office' ? feld({ label: 'Büro', pfad: 'e.buero', wert: e.buero, optionen: LISTEN.bueros, pflicht: true, fehler: F.buero, breit: true }) : '') +
-        '</div>' + (e.modell === 'Homeoffice' ? '<div class="meldung info">' + icon('info') + '<span>Bei Homeoffice gibt es kein Büro. Das Gerät wird nach Hause geschickt.</span></div>' : '');
+        feld({ label: 'Position', pfad: 'e.position', wert: e.position, fehler: F.position, platz: 'z. B. Account Executive', mehr: ' maxlength="80"' }) +
+        feld({ label: 'Vorgesetzte Person', pfad: 'e.chef', wert: e.chef, zahl: true, optionen: intern, leer: 'Noch offen', fehler: F.chef, hinweis: F.chef ? '' : teamHinweis(e.chef, e.team), achtung: true, wofuer: 'Sie begrüßt die Person am ersten Tag und steht so im Zeitplan.' }) +
+        feld({ label: 'Land', pfad: 'e.land', wert: e.land, optionen: LISTEN.laender.map(function (l) { return { w: l, t: landT(l) }; }), pflicht: true, fehler: F.land, leer: false, hinweis: 'Das Land, in dem die Person arbeitet.' }) +
+        wahl({ label: 'Arbeitsmodell', pfad: 'e.modell', wert: e.modell, pflicht: true, karten: true, fehler: F.modell, optionen: LISTEN.modelle.map(function (m) { return { w: m, t: m, text: LISTEN.modellText[m] }; }), hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(e.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
+        ((e.modell === 'Hybrid' || e.modell === 'Office') && bueros.length ? feld({ label: 'Büro', pfad: 'e.buero', wert: e.buero, optionen: bueros, pflicht: true, fehler: F.buero, breit: true, hinweis: 'Zur Auswahl stehen die Büros in ' + esc(landT(e.land)) + '.' }) : '') +
+        '</div>' + (e.modell === 'Homeoffice' ? '<div class="meldung info">' + icon('info') + '<span>Bei Homeoffice gibt es kein Büro. Das Gerät schicken wir nach Hause.</span></div>' : '');
     } else if (e.step === 4) {
-      var lieferung = e.geraet === 'Kein Gerät' ? 'Kein Gerät nötig. Die Schritte für die Hardware fallen im Zeitplan weg.' : (e.modell === 'Homeoffice' ? 'Das Gerät wird rechtzeitig nach Hause geschickt. Die Adresse kommt aus Kenjo.' : 'Das Gerät liegt am ersten Tag im Büro' + (e.buero ? ' ' + e.buero : '') + ' bereit.');
+      var lieferung = e.geraet === 'Kein Gerät' ? 'Kein Gerät nötig. Die Schritte für die Hardware fallen im Zeitplan weg.' : (e.modell === 'Homeoffice' ? 'Das Gerät geht rechtzeitig nach Hause. Die Anschrift kommt aus Kenjo.' : 'Das Gerät liegt am ersten Tag im Büro' + (e.buero ? ' ' + e.buero : '') + ' bereit.');
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Ausstattung</h2><p class="unter">Was soll am ersten Tag bereitstehen? Das Übliche ist schon ausgewählt.</p><div class="felder">' +
         wahl({ label: 'Gerät', pfad: 'e.geraet', wert: e.geraet, optionen: LISTEN.geraeteWahl }) +
         '<div class="feld breit"><span class="feld-label" id="w-zub">Zubehör <span class="freiwillig">antippen zum An- und Abwählen</span></span><div class="wahl" role="group" aria-labelledby="w-zub">' + LISTEN.zubehoer.map(function (z) { var an = !!e.zubehoer[z]; return '<button type="button" class="wahl-knopf' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="e.zubehoer.' + z + '"><span class="wahl-titel">' + icon(an ? 'haken' : 'plus') + z + '</span></button>'; }).join('') + '</div></div>' +
-        feld({ label: 'Besondere Programme oder Zugänge', pfad: 'e.software', wert: e.software, mehrzeilig: true, breit: true, platz: 'z. B. Figma, Zugang zum CRM', hinweis: 'Outlook, Teams, Word und Excel sind immer dabei. Hier nur eintragen, was darüber hinausgeht.' }) +
+        feld({ label: 'Besondere Programme oder Zugänge', pfad: 'e.software', wert: e.software, mehrzeilig: true, breit: true, fehler: F.software, platz: 'z. B. Figma, Zugang zum CRM', hinweis: 'Outlook, Teams, Word und Excel sind immer dabei. Trage hier nur ein, was darüber hinausgeht.', mehr: ' maxlength="300"' }) +
         '</div><div class="meldung info">' + icon('geraet') + '<span>' + lieferung + '</span></div>';
     } else if (e.step === 5) {
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Erster Tag</h2><p class="unter">Damit der Start gut klappt.</p><div class="felder">' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Erster Tag</h2><p class="unter">Damit die Person gut ankommt.</p><div class="felder">' +
         wahl({ label: 'Beginn', pfad: 'e.startZeit', wert: e.startZeit, optionen: LISTEN.startZeiten.map(function (z) { return { w: z, t: z + ' Uhr' }; }) }) +
-        feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: intern, leer: 'Noch offen', breit: true, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen.' }) +
-        feld({ label: 'Notiz für IT und Team', pfad: 'e.notiz', wert: e.notiz, mehrzeilig: true, breit: true, platz: 'z. B. kommt erst um 10 Uhr, braucht einen höhenverstellbaren Tisch' }) + '</div>';
+        feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: intern, leer: 'Noch offen', breit: true, fehler: F.buddy, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen.' }) +
+        feld({ label: 'Notiz für IT und Team', pfad: 'e.notiz', wert: e.notiz, mehrzeilig: true, breit: true, fehler: F.notiz, platz: 'z. B. kommt erst um 10 Uhr, braucht einen höhenverstellbaren Tisch', mehr: ' maxlength="300"' }) + '</div>';
     } else {
+      var frei = L.gueltig(e.eintritt) ? freiText(e.eintritt, ep) : '';
       var bloecke = [
-        ['Person', 1, [['Name', (e.vorname + ' ' + e.nachname).trim()], ['Private E-Mail', e.privatMail], ['Mobilnummer', e.mobil || 'keine']]],
-        ['Vertrag', 2, [['Mitarbeitertyp', e.typ], ['Erster Tag', L.de(e.eintritt)], ['Befristung', e.befristet ? 'bis ' + L.de(e.befristetBis) : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate, bis ' + probeEnde : 'keine'], ['Wochenstunden', e.stunden + ' Std.']]],
+        ['Person', 1, [['Name', (e.vorname + ' ' + e.nachname).trim()], ['Private E-Mail-Adresse', e.privatMail], ['Mobilnummer', e.mobil || 'keine']]],
+        ['Vertrag', 2, [['Mitarbeitertyp', e.typ], ['Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''], ['Befristung', e.befristet ? 'bis ' + L.de(e.befristetBis) : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate, bis ' + probeEnde : 'keine'], ['Wochenstunden', String(e.stunden).replace('.', ',') + ' Std.']]],
         ['Zuordnung', 3, [['Unternehmen', e.unternehmen], ['Team', e.team], ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], ['Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : '')]]],
         ['Ausstattung', 4, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
         ['Erster Tag', 5, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
       ];
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Alles richtig?</h2><p class="unter">Mit „Ändern“ springst du zurück in den Schritt. Angelegt wird erst, wenn du unten bestätigst.</p><div class="pruefen">' + bloecke.map(function (b) {
-        return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3><button type="button" class="btn still klein" data-akt="eStufe" data-nr="' + b[1] + '" aria-label="' + b[0] + ' ändern">' + icon('stift') + 'Ändern</button></div>' + dl(b[2]) + '</div>';
-      }).join('') + '</div><h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + miniPlan(plan);
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Mit „Ändern“ springst du zurück in den Schritt. Angelegt wird erst, wenn du unten bestätigst.</p>' +
+        (frei ? '<div class="meldung warn">' + icon('warn') + '<span>Der erste Tag ist der ' + L.de(e.eintritt) + '. ' + frei + ' Wenn das ein Versehen ist, ändere das Datum unter „Vertrag“.</span></div>' : '') +
+        '<div class="pruefen">' + bloecke.map(function (b) {
+          return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3><button type="button" class="btn still klein" data-akt="eStufe" data-nr="' + b[1] + '" aria-label="' + b[0] + ' ändern">' + icon('stift') + 'Ändern</button></div>' + dl(b[2]) + '</div>';
+        }).join('') + '</div><h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + miniPlan(plan);
     }
-    var fehlerBox = ui.eVersuch[e.step] && !eStufeOk(e.step) ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Es fehlt noch etwas. Bitte ergänze die rot markierten Felder.</span></div>' : '';
     var gruppen = L.zugehoerigkeit(ep), liz = L.lizenzen(e.typ);
-    return kopf('Neuer Eintritt', 'Einmal ausfüllen. Den Rest planen wir für dich: Konto, Programme, Gerät und alle Termine.') +
+    return kopf('Neuer Eintritt', 'Du füllst einmal aus. Daraus entsteht der Zeitplan für Konto, Programme, Gerät und alle Termine.') +
       schritteLeiste(E_NAMEN, e.step, 'eStufe') +
-      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="e">' + fehlerBox + '<div class="einblenden" data-key="e' + e.step + '">' + inhalt + '</div>' +
-        formFuss(e.step, 6, 'e', 'Eintritt anlegen', '', angefangen(e, leerE)) + '</form>' +
+      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="e">' + fehlerBox(ui.eVersuch[e.step] && !eStufeOk(e.step)) + '<div class="einblenden" data-key="e' + e.step + '">' + inhalt + '</div>' +
+        formFuss(e.step, 6, 'e', 'Eintritt anlegen', angefangen(e, leerE)) + '</form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Das richtet die IT daraus ein</h2></div>' +
-        '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono">' + esc(L.anmeldename(e.vorname, e.nachname)) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
+        '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + esc(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
+        (fa.vergeben ? '<p class="hinweis achtung">' + esc(fa.basis) + ' ist schon vergeben. Deshalb schlagen wir diese Adresse vor.</p>' : '') +
         '<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du in Schritt 3 Unternehmen und Team gewählt hast.</p>') +
         '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du in Schritt 2 den Mitarbeitertyp gewählt hast.</p>') +
-        '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Geburtsdatum, Adresse, Steuer- und Bankdaten bleiben in Kenjo.</span></div></aside></div>';
+        '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Geburtsdatum, Anschrift, Steuer- und Bankdaten bleiben in Kenjo.</span></div></aside></div>';
   }
 
   /* ---------- Seite: Austritt ---------- */
   var A_NAMEN = ['Person', 'Übergabe', 'Geräte', 'Prüfen'];
-  var A_FELDER = { 1: ['pid', 'datum', 'austrittArt'], 2: ['zugriff'], 3: [], 4: [] };
+  var A_FELDER = { 1: ['pid', 'datum', 'austrittArt'], 2: ['zugriff', 'dateien'], 3: [], 4: [] };
+  /* Darf für diese Person ein Austritt oder Wechsel gemeldet werden? Gibt Text und Link zurück, wenn nicht. */
+  function sperre(p, art) {
+    if (!p) return null;
+    var k = L.status(d, p).k, name = p.vorname + ' ' + p.nachname, v;
+    if (k === 'geht' || k === 'weg') {
+      v = d.vorgaenge.filter(function (q) { return q.pid === p.id && q.art === 'Austritt'; })[0];
+      return { text: art === 'Austritt' ? 'Für ' + name + ' ist schon ein Austritt zum ' + L.de(p.austritt) + ' gemeldet. Einen zweiten brauchst du nicht.' : name + ' verlässt uns am ' + L.de(p.austritt) + '. Ein Wechsel ist deshalb nicht mehr möglich.', link: v ? '<a href="#/vorgang/' + v.id + '">Zum Austritt von ' + esc(p.vorname) + '</a>' : '' };
+    }
+    if (k === 'kommt') return { text: name + ' fängt erst am ' + L.de(p.eintritt) + ' an. Das geht erst ab dem ersten Tag.', link: '<a href="#/person/' + p.id + '">Zum Stammdatenblatt</a>' };
+    if (art === 'Wechsel' && k === 'wechselt') {
+      v = L.offener(d, p.id, 'Wechsel');
+      return { text: 'Für ' + name + ' läuft schon ein Wechsel zum ' + L.de(v.datum) + '. Schließe ihn erst ab, dann kannst du den nächsten melden.', link: '<a href="#/vorgang/' + v.id + '">Zum Wechsel von ' + esc(p.vorname) + '</a>' };
+    }
+    return null;
+  }
   function aFehler() {
-    var a = ui.a;
-    return { pid: !a.pid ? 'Bitte wähle die Person.' : '', datum: !L.gueltig(a.datum) ? 'Bitte trage den letzten Arbeitstag ein.' : '', austrittArt: !a.austrittArt ? 'Bitte wähle die Art des Austritts.' : '',
-      zugriff: a.postfach === 'shared' && !a.zugriff ? 'Bitte wähle, wer die Mails weiter lesen darf.' : '' };
+    var a = ui.a, p = L.person(d, a.pid), sp = sperre(p, 'Austritt');
+    return {
+      pid: !p ? 'Bitte wähle die Person.' : (sp ? sp.text : ''),
+      datum: !L.gueltig(a.datum) ? 'Bitte wähle den letzten Arbeitstag.' : (p && a.datum < p.eintritt ? 'Der letzte Tag liegt vor dem Eintritt von ' + p.vorname + ' (' + L.de(p.eintritt) + '). Bitte wähle ein späteres Datum.' : (zuWeit(a.datum) ? 'Der letzte Tag liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : '')),
+      austrittArt: !a.austrittArt ? 'Bitte wähle die Art des Austritts.' : '',
+      zugriff: a.postfach !== 'shared' ? '' : (!a.zugriff ? 'Bitte wähle, wer die Mails weiter lesen darf.' : werFehler(a.zugriff, a.pid)),
+      dateien: werFehler(a.dateien, a.pid)
+    };
   }
   function aStufeOk(n) { var f = aFehler(); return A_FELDER[n].every(function (k) { return !f[k]; }); }
   function aPlan() {
@@ -614,52 +722,53 @@
     return L.aufgaben(d, { id: -2, art: 'Austritt', pid: p.id, datum: a.datum, d: { postfach: a.postfach, zugriff: a.zugriff, dateien: a.dateien, notiz: a.notiz, geraete: hat }, done: {} });
   }
   function sAustritt() {
-    var a = ui.a, p = L.person(d, a.pid), alleF = aFehler(), F = {};
-    Object.keys(alleF).forEach(function (k) { var stufe = Object.keys(A_FELDER).filter(function (n) { return A_FELDER[n].indexOf(k) >= 0; })[0]; F[k] = ui.aVersuch[stufe] ? alleF[k] : ''; });
+    var a = ui.a, p = L.person(d, a.pid), F = zeigeFehler(aFehler(), A_FELDER, ui.aVersuch), sp = sperre(p, 'Austritt');
     var vor = p ? p.vorname : 'die Person';
     var andere = personOptionen(function (x) { return istIntern(x) && x.id !== a.pid; });
     var geraete = p ? d.geraete.filter(function (g) { return g.pid === p.id; }) : [];
     var plan = aPlan(), inhalt = '';
     if (a.step === 1) {
+      var dh = F.datum || !L.gueltig(a.datum) ? { hinweis: '' } : (L.tage(a.datum) < 0 ? { hinweis: 'Das war ' + L.relativ(a.datum) + '. Alle Schritte sind dann sofort fällig.', achtung: true } : datumHinweis(a.datum, p, ' Am Werktag danach sperrt die IT das Konto.'));
+      var wx = p && !sp ? L.offener(d, p.id, 'Wechsel') : null;
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer geht?</h2><p class="unter">Daraus planen wir Übergabe, Kontosperre, Postfach und die Rückgabe der Geräte.</p><div class="felder">' +
-        feld({ label: 'Person', pfad: 'a.pid', wert: a.pid, zahl: true, optionen: personOptionen(istIntern), pflicht: true, fehler: F.pid, breit: true, hinweis: p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen + ' · dabei seit ' + L.de(p.eintritt)) : 'Hier stehen alle, die gerade bei uns arbeiten.' }) +
-        feld({ label: 'Letzter Arbeitstag', pfad: 'a.datum', wert: a.datum, typ: 'date', pflicht: true, fehler: F.datum, achtung: L.gueltig(a.datum) && L.tage(a.datum) < 0, hinweis: L.gueltig(a.datum) ? (L.tage(a.datum) < 0 ? 'Das war ' + L.relativ(a.datum) + '. Alle Schritte sind dann sofort fällig.' : L.lang(a.datum) + ', ' + L.relativ(a.datum) + '. Am Tag danach wird das Konto gesperrt.') : '' }) +
+        feld({ label: 'Person', pfad: 'a.pid', wert: a.pid, zahl: true, optionen: personOptionen(function (q) { return istIntern(q) || q.id === a.pid; }), pflicht: true, fehler: sp ? sp.text : F.pid, breit: true, hinweis: sp ? sp.link : (p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen + ' · dabei seit ' + L.de(p.eintritt)) + (wx ? '<br>Für ' + esc(p.vorname) + ' läuft noch ein Wechsel zum ' + L.de(wx.datum) + '. <a href="#/vorgang/' + wx.id + '">Ansehen</a>' : '') : 'In der Liste stehen alle, die gerade bei uns arbeiten.') }) +
+        feld({ label: 'Letzter Arbeitstag', pfad: 'a.datum', wert: a.datum, typ: 'date', pflicht: true, fehler: F.datum, achtung: dh.achtung, hinweis: dh.hinweis, mehr: (p ? ' min="' + p.eintritt + '"' : '') + DATUM_GRENZEN }) +
         wahl({ label: 'Art des Austritts', pfad: 'a.austrittArt', wert: a.austrittArt, pflicht: true, fehler: F.austrittArt, optionen: LISTEN.austrittArten }) + '</div>';
     } else if (a.step === 2) {
       var notizText = 'Vielen Dank für Ihre Nachricht. Ich bin nicht mehr im Unternehmen tätig. Bitte wenden Sie sich an ' + (a.zugriff ? L.name(d, a.zugriff) : 'meine Kolleginnen und Kollegen') + '.';
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Übergabe</h2><p class="unter">Was passiert mit den Mails und Dateien von ' + esc(vor) + '?</p><div class="felder">' +
         wahl({ label: 'Mails von ' + vor, pfad: 'a.postfach', wert: a.postfach, karten: true, optionen: [
-          { w: 'shared', t: 'Aufheben und fürs Team lesbar machen (empfohlen)', text: 'Die Mails bleiben erhalten, und es fallen keine Kosten mehr an. Die IT nennt das „freigegebenes Postfach“.' },
+          { w: 'shared', t: 'Aufheben und fürs Team lesbar machen (empfohlen)', text: 'Die Mails bleiben erhalten, und wir zahlen nichts mehr für das Konto. Die IT nennt das „freigegebenes Postfach“.' },
           { w: 'loeschen', t: 'Nach 30 Tagen löschen', text: 'Nur wenn sicher nichts Wichtiges darin liegt.' }] }) +
-        (a.postfach === 'shared' ? feld({ label: 'Wer darf die Mails weiter lesen?', pfad: 'a.zugriff', wert: a.zugriff, zahl: true, optionen: andere, pflicht: true, fehler: F.zugriff }) : '') +
-        feld({ label: 'Wer bekommt die Dateien (OneDrive)?', pfad: 'a.dateien', wert: a.dateien, zahl: true, optionen: andere, leer: 'Niemand' }) +
+        (a.postfach === 'shared' ? feld({ label: 'Wer darf die Mails weiter lesen?', pfad: 'a.zugriff', wert: a.zugriff, zahl: true, optionen: andere, pflicht: true, fehler: F.zugriff, hinweis: 'Meist die vorgesetzte Person.' }) : '') +
+        feld({ label: 'Wer bekommt die Dateien (OneDrive)?', pfad: 'a.dateien', wert: a.dateien, zahl: true, optionen: andere, leer: 'Niemand', fehler: F.dateien }) +
         wahl({ label: 'Automatische Antwort auf neue Mails einrichten?', pfad: 'a.notiz', wert: a.notiz, optionen: [{ w: true, t: 'Ja' }, { w: false, t: 'Nein' }] }) +
         (a.notiz ? '<div class="feld breit"><span class="feld-label">So sieht die Abwesenheitsnotiz aus</span><div class="mailvorschau">' + icon('mail') + '<p>' + esc(notizText) + '</p></div></div>' : '') + '</div>';
     } else if (a.step === 3) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Geräte zurück</h2><p class="unter">' + (geraete.length ? 'Diese Geräte hat ' + esc(vor) + '. Ein Haken heißt: kommt zurück.' : '') + '</p>' +
         (geraete.length ? '<ul class="auswahl-liste">' + geraete.map(function (g) { var an = !!a.geraete[g.id]; return '<li><button type="button" class="auswahl-zeile' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="a.geraete.' + g.id + '"><span class="haken klein' + (an ? ' an' : '') + '">' + icon('haken') + '</span><span class="z-haupt"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span class="mono">' + esc(g.sn) + '</span></span><span class="z-klein">' + (an ? 'kommt zurück' : 'bleibt bei ' + esc(vor)) + '</span></button></li>'; }).join('') + '</ul><div class="felder">' +
-          wahl({ label: 'Wie kommen die Geräte zurück?', pfad: 'a.rueckgabe', wert: a.rueckgabe, optionen: [{ w: 'Büro', t: 'Abgabe im Büro' }, { w: 'Versand', t: 'Versandkarton nach Hause' }] }) + '</div><div class="meldung info">' + icon('info') + '<span>Sobald ein Gerät da ist, bestätigst du die Rückgabe unter „Geräte“. Der Schritt im Zeitplan wird dann von selbst grün.</span></div>'
-          : leer('geraet', esc(vor) + ' hat keine Geräte von uns. Hier gibt es nichts zu tun, klick einfach auf „Weiter“.'));
+          wahl({ label: 'Wie kommen die Geräte zurück?', pfad: 'a.rueckgabe', wert: a.rueckgabe, optionen: [{ w: 'Büro', t: 'Abgabe im Büro' }, { w: 'Versand', t: 'Versandkarton nach Hause' }] }) + '</div><div class="meldung info">' + icon('info') + '<span>Sobald ein Gerät da ist, bestätigst du die Rückgabe unter „Geräte“. Der Schritt im Zeitplan wird dann grün.</span></div>'
+          : leer('geraet', esc(vor) + ' hat keine Geräte von uns. Hier gibt es nichts zu tun. Mit „Weiter“ geht es zur Zusammenfassung.'));
     } else {
       var zurueck = geraete.filter(function (g) { return a.geraete[g.id]; });
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Alles richtig?</h2><p class="unter">Gemeldet wird erst, wenn du unten bestätigst.</p>' + dl([['Person', p ? p.vorname + ' ' + p.nachname : ''], ['Letzter Arbeitstag', L.de(a.datum)], ['Art', a.austrittArt],
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Gemeldet wird erst, wenn du unten bestätigst.</p>' + dl([['Person', p ? p.vorname + ' ' + p.nachname : ''], ['Letzter Arbeitstag', L.gueltig(a.datum) ? L.lang(a.datum) : ''], ['Art', a.austrittArt],
         ['Mails', a.postfach === 'shared' ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : 'werden nach 30 Tagen gelöscht'], ['Dateien gehen an', a.dateien ? L.name(d, a.dateien) : 'niemanden'], ['Abwesenheitsnotiz', a.notiz ? 'ja' : 'nein'],
         ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Rückgabe', zurueck.length ? (a.rueckgabe === 'Büro' ? 'Abgabe im Büro' : 'per Versandkarton') : '']]) +
         '<h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + miniPlan(plan);
     }
-    var fehlerBox = ui.aVersuch[a.step] && !aStufeOk(a.step) ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Es fehlt noch etwas. Bitte ergänze die rot markierten Felder.</span></div>' : '';
     return kopf('Austritt melden', 'Vier kurze Schritte. Danach weiß jede Stelle, was wann zu tun ist.') + schritteLeiste(A_NAMEN, a.step, 'aStufe') +
-      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="a">' + fehlerBox + '<div class="einblenden" data-key="a' + a.step + '">' + inhalt + '</div>' +
-      formFuss(a.step, 4, 'a', 'Austritt melden', '', angefangen(a, leerA)) + '</form>' +
+      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="a">' + fehlerBox(ui.aVersuch[a.step] && !aStufeOk(a.step)) + '<div class="einblenden" data-key="a' + a.step + '">' + inhalt + '</div>' +
+      formFuss(a.step, 4, 'a', 'Austritt melden', angefangen(a, leerA)) + '</form>' +
       '<aside class="karte polster vorschau"><div class="vorschau-kopf"><span class="etikett">Gut zu wissen</span><h2>Das passiert danach</h2></div><ul class="ablauf">' +
         '<li>' + icon('personen') + '<span><strong>Vorher:</strong> Übergabe im Team, Zeugnis und der Termin für die Geräte.</span></li>' +
-        '<li>' + icon('schloss') + '<span><strong>Am Tag danach:</strong> Die IT sperrt das Konto und entzieht alle Zugänge.</span></li>' +
+        '<li>' + icon('schloss') + '<span><strong>Am Werktag danach:</strong> Die IT sperrt das Konto und entzieht alle Zugänge.</span></li>' +
         '<li>' + icon('mail') + '<span><strong>Erst die Mails sichern, dann die Lizenz freigeben:</strong> So geht nichts verloren, und wir zahlen nicht für Konten, die niemand mehr nutzt.</span></li>' +
         '<li>' + icon('geraet') + '<span><strong>Zum Schluss:</strong> Geräte prüfen, Daten löschen und zurück ins Lager.</span></li></ul></aside></div>';
   }
 
   /* ---------- Seite: Wechsel ---------- */
   var X_FELDER = [['unternehmen', 'Unternehmen'], ['team', 'Team'], ['position', 'Position'], ['chef', 'Vorgesetzte Person'], ['modell', 'Arbeitsmodell'], ['buero', 'Büro']];
+  var X_REIHE = ['pid', 'datum', 'position', 'chef', 'modell', 'buero', 'nichts'];
   function xAenderungen() {
     var x = ui.x, p = L.person(d, x.pid);
     if (!p) return [];
@@ -667,57 +776,80 @@
     return X_FELDER.filter(function (f) { return String(p[f[0]] || '') !== String(x.neu[f[0]] || ''); }).map(function (f) { return { k: f[0], feld: f[1], alt: zeige(f[0], p[f[0]]), neu: zeige(f[0], x.neu[f[0]]) }; });
   }
   function xFehler() {
-    var x = ui.x, p = L.person(d, x.pid);
-    return { pid: !p ? 'Bitte wähle die Person.' : '', datum: !L.gueltig(x.datum) ? 'Bitte trage ein, ab wann der Wechsel gilt.' : '',
-      buero: p && x.neu.modell !== 'Homeoffice' && !x.neu.buero ? 'Bei Hybrid und Office brauchen wir ein Büro.' : '',
-      nichts: p && xAenderungen().length === 0 ? 'Du hast noch nichts geändert. Wähle unter „Neue Werte“ mindestens einen neuen Wert.' : '' };
+    var x = ui.x, p = L.person(d, x.pid), sp = sperre(p, 'Wechsel');
+    return {
+      pid: !p ? 'Bitte wähle die Person.' : (sp ? sp.text : ''),
+      datum: !L.gueltig(x.datum) ? 'Bitte wähle, ab wann der Wechsel gilt.' : (p && x.datum < p.eintritt ? 'Der Wechsel liegt vor dem Eintritt von ' + p.vorname + ' (' + L.de(p.eintritt) + '). Bitte wähle ein späteres Datum.' : (p && p.austritt && x.datum > p.austritt ? 'Der Wechsel liegt nach dem letzten Tag von ' + p.vorname + ' (' + L.de(p.austritt) + '). Bitte wähle ein früheres Datum.' : (zuWeit(x.datum) ? 'Das Datum liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : ''))),
+      position: zuLang(x.neu.position, 80, 'Die Position'),
+      chef: p && !sp ? werFehler(Number(x.neu.chef), p.id) : '',
+      modell: p && !sp ? modellFehler(p.land, x.neu.modell) : '',
+      buero: p && !sp ? bueroFehler(p.land, x.neu.modell, x.neu.buero) : '',
+      nichts: p && !sp && xAenderungen().length === 0 ? 'Du hast noch nichts geändert. Wähle unter „Neue Werte“ mindestens einen neuen Wert.' : ''
+    };
   }
   function sWechsel() {
-    var x = ui.x, p = L.person(d, x.pid), aend = xAenderungen(), alleF = xFehler(), F = {};
+    var x = ui.x, p = L.person(d, x.pid), sp = sperre(p, 'Wechsel'), aend = sp ? [] : xAenderungen(), alleF = xFehler(), F = {};
     Object.keys(alleF).forEach(function (k) { F[k] = ui.xVersuch ? alleF[k] : ''; });
-    var fehlt = ui.xVersuch && Object.keys(alleF).some(function (k) { return alleF[k]; });
+    var erster = X_REIHE.filter(function (k) { return alleF[k]; })[0];
     var gAlt = p ? L.zugehoerigkeit(p).map(function (g) { return g.name; }) : [];
     var gNeu = p ? L.zugehoerigkeit(Object.assign({}, p, x.neu, { chef: Number(x.neu.chef) })).map(function (g) { return g.name; }) : [];
     var marken = function (liste, andere, klasse) { return '<ul class="marken schlicht">' + liste.map(function (g) { return '<li class="' + (andere.indexOf(g) < 0 ? klasse : '') + '" data-key="' + esc(g) + '"><span>' + esc(g) + '</span></li>'; }).join('') + '</ul>'; };
     var teamNeu = p && x.neu.team !== p.team, chefGleich = p && Number(x.neu.chef) === Number(p.chef || 0);
-    var chefHinweis = teamNeu && chefGleich ? (p.chef ? 'Neues Team: Bleibt ' + esc(L.name(d, p.chef)) + ' die vorgesetzte Person? Sonst hier ändern.' : 'Neues Team: Gibt es jetzt eine vorgesetzte Person?') : '';
+    var chefHinweis = F.chef ? '' : (teamNeu && chefGleich ? (p.chef ? 'Neues Team: Bleibt ' + esc(L.name(d, p.chef)) + ' die vorgesetzte Person? Sonst ändere es hier.' : 'Neues Team: Gibt es jetzt eine vorgesetzte Person?') : (p ? teamHinweis(Number(x.neu.chef), x.neu.team) : ''));
+    var dh = F.datum || !L.gueltig(x.datum) ? { hinweis: '' } : (L.tage(x.datum) < 0 ? { hinweis: 'Das war ' + L.relativ(x.datum) + '. Alle Schritte sind dann sofort fällig.', achtung: true } : datumHinweis(x.datum, p ? Object.assign({}, p, x.neu) : null));
+    var bueros = p ? L.buerosFuer(p.land) : [];
     return kopf('Wechsel melden', 'Neues Team, neue Position oder anderes Büro. Ändere nur, was sich ändert.') +
       '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="x">' +
-        (fehlt ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>' + esc(alleF.pid || alleF.datum || alleF.buero || alleF.nichts) + '</span></div>' : '') +
+        (ui.xVersuch && erster ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>' + esc(erster === 'nichts' ? alleF.nichts : 'Hier stimmt noch etwas nicht. Die Felder sind rot markiert, und darunter steht, was zu tun ist.') + '</span></div>' : '') +
         '<h2>Wer wechselt, und ab wann?</h2><div class="felder">' +
-        feld({ label: 'Person', pfad: 'x.pid', wert: x.pid, zahl: true, optionen: personOptionen(function (q) { return L.status(d, q).k === 'aktiv'; }), pflicht: true, fehler: F.pid, hinweis: p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) : 'Wer schon einen Wechsel oder Austritt laufen hat, steht nicht in der Liste.' }) +
-        feld({ label: 'Gilt ab', pfad: 'x.datum', wert: x.datum, typ: 'date', pflicht: true, fehler: F.datum, hinweis: L.gueltig(x.datum) ? L.lang(x.datum) + ', ' + L.relativ(x.datum) + '.' : '' }) + '</div>' +
-        (p ? '<h2 class="abstand">Neue Werte</h2><p class="unter">Hier steht der heutige Stand. Ändere nur, was neu ist. Rechts siehst du sofort den Unterschied.</p><div class="felder">' +
+        feld({ label: 'Person', pfad: 'x.pid', wert: x.pid, zahl: true, optionen: personOptionen(function (q) { return L.status(d, q).k === 'aktiv' || q.id === x.pid; }), pflicht: true, fehler: sp ? sp.text : F.pid, hinweis: sp ? sp.link : (p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) : 'Wer schon einen Wechsel oder Austritt laufen hat, steht nicht in der Liste.') }) +
+        feld({ label: 'Gilt ab', pfad: 'x.datum', wert: x.datum, typ: 'date', pflicht: true, fehler: F.datum, hinweis: dh.hinweis, achtung: dh.achtung, mehr: (p ? ' min="' + p.eintritt + '"' : '') + DATUM_GRENZEN }) + '</div>' +
+        (p && !sp ? '<h2 class="abstand">Neue Werte</h2><p class="unter">Hier steht der heutige Stand. Ändere nur, was neu ist. Rechts siehst du sofort den Unterschied.</p><div class="felder">' +
           feld({ label: 'Unternehmen', pfad: 'x.neu.unternehmen', wert: x.neu.unternehmen, optionen: LISTEN.unternehmen, leer: false, pflicht: true }) +
           feld({ label: 'Team', pfad: 'x.neu.team', wert: x.neu.team, optionen: LISTEN.teams, leer: false, pflicht: true }) +
-          feld({ label: 'Position', pfad: 'x.neu.position', wert: x.neu.position }) +
-          feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: personOptionen(function (q) { return istIntern(q) && q.id !== p.id; }), leer: 'Keine', hinweis: chefHinweis, achtung: !!chefHinweis }) +
-          feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true }) +
-          (x.neu.modell !== 'Homeoffice' ? feld({ label: 'Büro', pfad: 'x.neu.buero', wert: x.neu.buero, optionen: LISTEN.bueros, pflicht: true, fehler: F.buero }) : '') + '</div>'
-          : '<div class="leer klein">' + icon('wechsel') + '<p>Wähle zuerst oben die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.</p></div>') +
+          feld({ label: 'Position', pfad: 'x.neu.position', wert: x.neu.position, fehler: F.position, platz: 'z. B. Junior Consultant', mehr: ' maxlength="80"' }) +
+          feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: personOptionen(function (q) { return (istIntern(q) && q.id !== p.id) || q.id === Number(x.neu.chef); }), leer: 'Keine', fehler: F.chef, hinweis: chefHinweis, achtung: !!chefHinweis }) +
+          feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true, fehler: F.modell, hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(p.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
+          (x.neu.modell !== 'Homeoffice' && bueros.length ? feld({ label: 'Büro', pfad: 'x.neu.buero', wert: x.neu.buero, optionen: bueros.indexOf(x.neu.buero) < 0 && x.neu.buero ? bueros.concat([x.neu.buero]) : bueros, pflicht: true, fehler: F.buero, hinweis: 'Zur Auswahl stehen die Büros in ' + esc(landT(p.land)) + '.' }) : '') + '</div>'
+          : '<div class="leer klein">' + icon('wechsel') + '<p>' + (sp ? 'Für diese Person kannst du gerade keinen Wechsel melden. Wähle oben jemand anderen.' : 'Wähle zuerst oben die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.') + '</p></div>') +
         '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="xZurueck">Abbrechen</button><span class="form-stand">' + (p && aend.length ? (aend.length === 1 ? '1 Änderung' : aend.length + ' Änderungen') : '') + '</span><button type="submit" class="btn primaer">' + icon('haken') + 'Wechsel melden</button></div></form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Was sich ändert</h2></div>' +
-        (aend.length ? aenderungsListe(aend) : '<p class="hinweis">' + (p ? 'Noch nichts geändert. Sobald du links einen Wert änderst, siehst du hier alt und neu.' : 'Hier siehst du alt und neu nebeneinander, sobald du eine Person gewählt hast.') + '</p>') +
-        (p ? '<h3>Gehört heute zu</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gehört danach zu</h3>' + marken(gNeu, gAlt, 'rein') +
+        (aend.length ? aenderungsListe(aend) : '<p class="hinweis">' + (p && !sp ? 'Noch nichts geändert. Sobald du links einen Wert änderst, siehst du hier alt und neu.' : 'Hier siehst du alt und neu nebeneinander, sobald du eine Person gewählt hast.') + '</p>') +
+        (p && !sp ? '<h3>Gehört heute zu</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gehört danach zu</h3>' + marken(gNeu, gAlt, 'rein') +
           '<div class="vorschau-fuss">' + icon('info') + '<span>Teams-Kanäle und Verteiler stellen sich um, sobald die IT den Wechsel eingetragen hat. Du musst nichts einzeln bestellen.</span></div>' : '') + '</aside></div>';
   }
 
   /* ---------- Seite: Geräte ---------- */
   var G_WEITER = { 'Zu bestellen': ['Bestellt', 'Ist bestellt'], Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
+  var SN_REGEL = 'In der Seriennummer sind nur Großbuchstaben, Ziffern und Bindestriche möglich, zum Beispiel BSP-T14-0300.';
+  function snFehler(sn, ausserId, darfLeer) {
+    if (!sn) return darfLeer ? '' : 'Bitte trage die Seriennummer ein.';
+    if (!L.snOk(sn)) return sn.length < 3 ? 'Die Seriennummer ist zu kurz. Bitte trage mindestens 3 Zeichen ein.' : SN_REGEL;
+    if (d.geraete.some(function (g) { return g.id !== ausserId && g.sn === sn; })) return 'Diese Seriennummer gibt es schon. Bitte prüfe die Eingabe.';
+    return '';
+  }
+  function darfBekommen(pid) { var p = L.person(d, pid); if (!p) return 'Diese Person gibt es hier nicht mehr. Bitte wähle neu.'; return L.status(d, p).k === 'weg' ? p.vorname + ' ' + p.nachname + ' ist am ' + L.de(p.austritt) + ' ausgetreten. Bitte wähle jemand anderen.' : ''; }
+  function gFehler(n) {
+    var alt = n.id ? findeG(n.id) : null;
+    return {
+      modell: !L.sauber(n.modell) ? 'Bitte trage das Modell ein.' : zuLang(L.sauber(n.modell), 60, 'Das Modell'),
+      sn: snFehler(L.snForm(n.sn), n.id, !!(alt && alt.sn === 'wird vergeben')),
+      pid: n.pid && darfBekommen(n.pid) ? darfBekommen(n.pid) : (alt && alt.status === 'Rückgabe offen' && n.pid !== alt.pid ? 'Dieses Gerät ist noch nicht zurück. Bestätige erst die Rückgabe, dann kannst du es neu ausgeben.' : '')
+    };
+  }
   function sGeraete() {
     var q = ui.gSuche.trim().toLowerCase(), n = ui.gNeu;
     var filter = ['Alle'].concat(LISTEN.geraeteStatus).map(function (s) { return { w: s, t: G_TEXT[s] || s, n: d.geraete.filter(function (g) { return s === 'Alle' || g.status === s; }).length }; });
     var zeilen = d.geraete.filter(function (g) { return (ui.gFilter === 'Alle' || g.status === ui.gFilter) && (!q || (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? L.name(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) >= 0); });
     var form = '';
     if (n) {
-      var fm = n.versuch && !n.modell.trim() ? 'Bitte trage das Modell ein.' : '';
-      var fs = n.versuch ? (!n.sn.trim() ? 'Bitte trage die Seriennummer ein.' : (d.geraete.some(function (g) { return g.id !== n.id && g.sn.toLowerCase() === n.sn.trim().toLowerCase(); }) ? 'Diese Seriennummer gibt es schon. Bitte prüfe die Eingabe.' : '')) : '';
+      var gf = n.versuch ? gFehler(n) : {}, altG = n.id ? findeG(n.id) : null, ohne = altG && altG.sn === 'wird vergeben';
       form = '<form class="karte polster formular einblenden" novalidate data-form="g"><h2>' + (n.id ? 'Gerät bearbeiten' : 'Gerät eintragen') + '</h2><p class="unter">Die Seriennummer steht meist auf der Unterseite des Geräts oder auf dem Karton, oft hinter „S/N“.</p>' +
-        (fm || fs ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Es fehlt noch etwas. Bitte ergänze die rot markierten Felder.</span></div>' : '') + '<div class="felder vier">' +
+        fehlerBox(gf.modell || gf.sn || gf.pid) + '<div class="felder vier">' +
         feld({ label: 'Was ist es?', pfad: 'gNeu.art', wert: n.art, optionen: LISTEN.geraeteArten, leer: false, pflicht: true }) +
-        feld({ label: 'Modell', pfad: 'gNeu.modell', wert: n.modell, pflicht: true, fehler: fm, platz: 'z. B. ThinkPad T14' }) +
-        feld({ label: 'Seriennummer', pfad: 'gNeu.sn', wert: n.sn, pflicht: true, fehler: fs, platz: 'z. B. BSP-T14-0300' }) +
-        feld({ label: 'Für wen?', pfad: 'gNeu.pid', wert: n.pid, zahl: true, optionen: personOptionen(function (p) { return L.status(d, p).k !== 'weg'; }), leer: 'Für niemanden, kommt ins Lager' }) +
+        feld({ label: 'Modell', pfad: 'gNeu.modell', wert: n.modell, pflicht: true, fehler: gf.modell, platz: 'z. B. ThinkPad T14', mehr: ' maxlength="60" autocomplete="off"' }) +
+        feld({ label: 'Seriennummer', pfad: 'gNeu.sn', wert: n.sn, pflicht: !ohne, fehler: gf.sn, platz: 'z. B. BSP-T14-0300', hinweis: gf.sn ? '' : (ohne ? 'Noch nicht bekannt? Dann lass das Feld leer.' : 'Großbuchstaben, Ziffern und Bindestriche.'), mehr: ' maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"' }) +
+        feld({ label: 'Für wen?', pfad: 'gNeu.pid', wert: n.pid, zahl: true, optionen: personOptionen(function (p) { return L.status(d, p).k !== 'weg' || p.id === n.pid; }), leer: 'Für niemanden, kommt ins Lager', fehler: gf.pid }) +
         '</div><div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="gNeuZu">Abbrechen</button><span class="form-stand"></span><button type="submit" class="btn primaer">' + icon('haken') + (n.id ? 'Änderungen speichern' : 'Gerät eintragen') + '</button></div></form>';
     }
     var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gSuche" data-wert="">Suche leeren</button>' : (ui.gFilter !== 'Alle' ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gFilter" data-wert="Alle">Alle Geräte zeigen</button>' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>');
@@ -725,6 +857,7 @@
       '<div class="werkzeug">' + chips(filter, ui.gFilter, 'gFilter', 'Geräte nach Status filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="gSuche">Geräte durchsuchen</label><input id="gSuche" type="search" data-feld="gSuche" value="' + esc(ui.gSuche) + '" placeholder="Modell, Nummer oder Person"></div></div>' +
       '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Zu bestellen', 'Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (s, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + s + '</span>'; }).join('') + '</p>' +
+      '<p class="liste-zahl" id="g-zahl">' + (zeilen.length === 1 ? '1 Gerät' : zeilen.length + ' Geräte') + (zeilen.length !== d.geraete.length ? ' von ' + d.geraete.length : '') + '</p>' +
       (zeilen.length ? '<ul class="liste">' + zeilen.map(function (g) {
         var w = G_WEITER[g.status], ohneSn = g.sn === 'wird vergeben';
         var akt = g.status === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
@@ -758,6 +891,40 @@
       }).join('') + '</ul></section>';
   }
 
+  /* Welche laufenden Vorgänge trifft eine Änderung an der Checkliste? */
+  function clBetroffen(art, key) {
+    return d.vorgaenge.filter(function (v) { return v.art === art && !v.done[key] && L.stand(d, v).offen > 0; }).map(function (v) { return L.name(d, v.pid); });
+  }
+
+  /* ---------- Ungespeicherte Eingaben ---------- */
+  function formJson(s) {
+    s = s || route.seite;
+    if (s === 'eintritt') return JSON.stringify(Object.assign({}, ui.e, { step: 0 }));
+    if (s === 'austritt') return JSON.stringify(Object.assign({}, ui.a, { step: 0 }));
+    if (s === 'wechsel') return JSON.stringify(ui.x);
+    if (s === 'geraete') return ui.gNeu ? JSON.stringify(Object.assign({}, ui.gNeu, { versuch: false })) : '';
+    return '';
+  }
+  function ungespeichert() {
+    if (route.seite === 'geraete') return !!ui.gNeu && formJson() !== ui.gEingang;
+    return !!FORMULARE[route.seite] && formJson() !== ui.eingang;
+  }
+  function zielSeite(h) { var t = decodeURI(h).replace(/^#\/?/, '').split('?')[0].split('/')[0]; return SEITEN[t] ? t : 'uebersicht'; }
+  /* Fragt nach, bevor angefangene Eingaben liegen bleiben. */
+  function fragVerlassen(ziel) {
+    var st = route.seite, weg = function () { ui.darfWeg = true; geheZu(ziel); };
+    if (st === 'geraete') {
+      frage({ titel: 'Gerät nicht speichern?', text: 'Du hast ein Gerät angefangen und noch nicht gespeichert. Wenn du die Seite verlässt, gehen diese Eingaben verloren.', okLabel: 'Verwerfen und gehen', neinLabel: 'Hier bleiben', gefahr: true, ok: function () { ui.gNeu = null; weg(); } });
+      return;
+    }
+    var was = { eintritt: 'Eintritt', austritt: 'Austritt', wechsel: 'Wechsel' }[st];
+    frage({ titel: was + ' noch nicht fertig', text: 'Du hast den ' + was + ' angefangen, aber noch nicht ' + (st === 'eintritt' ? 'angelegt' : 'gemeldet') + '. Als Entwurf bleibt er in diesem Browser liegen, und du machst später unter „' + TITEL[st] + '“ weiter.', okLabel: 'Als Entwurf behalten', neinLabel: 'Hier bleiben', ok: weg,
+      dritt: { label: 'Eingaben verwerfen', fn: function () {
+        if (st === 'eintritt') { ui.e = leerE(); ui.eVersuch = {}; } else if (st === 'austritt') { ui.a = leerA(); ui.aVersuch = {}; } else { ui.x = leerX(); ui.xVersuch = false; }
+        speichereEntwurf(); weg();
+      } } });
+  }
+
   /* ---------- Zeichnen ---------- */
   var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, checklisten: sChecklisten };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
@@ -775,7 +942,7 @@
     if (!m) { ort.innerHTML = ''; document.body.classList.remove('modal-offen'); return; }
     ort.innerHTML = '<div class="modal-hintergrund" data-akt="modalZu"></div><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titel" aria-describedby="modal-text">' +
       '<h2 id="modal-titel">' + esc(m.titel) + '</h2><p id="modal-text">' + esc(m.text) + '</p>' + (m.inhalt || '') +
-      '<div class="modal-fuss"><button type="button" class="btn sekundaer" data-akt="modalZu">' + (m.neinLabel || 'Abbrechen') + '</button><button type="button" class="btn ' + (m.gefahr ? 'gefahr' : 'primaer') + '" data-akt="modalOk" id="modal-ok">' + esc(m.okLabel) + '</button></div></div>';
+      '<div class="modal-fuss' + (m.dritt ? ' drei' : '') + '">' + (m.dritt ? '<button type="button" class="btn still gefahr-text" data-akt="modalDritt">' + esc(m.dritt.label) + '</button>' : '') + '<button type="button" class="btn sekundaer" data-akt="modalZu">' + (m.neinLabel || 'Abbrechen') + '</button><button type="button" class="btn ' + (m.gefahr ? 'gefahr' : 'primaer') + '" data-akt="modalOk" id="modal-ok">' + esc(m.okLabel) + '</button></div></div>';
     document.body.classList.add('modal-offen');
     (ort.querySelector('select, input') || $('modal-ok')).focus();
   }
@@ -825,7 +992,16 @@
   function nachSetzen(pfad, wert) {
     var e = ui.e, a = ui.a, x = ui.x, p;
     if (pfad === 'e.typ') { e.stunden = wert === 'Werkstudent' ? 16 : 40; e.probezeit = wert === 'Freelancer' ? 0 : (wert === 'Werkstudent' ? 3 : 6); }
+    if (pfad === 'e.typ' && wert === 'Werkstudent' && e.stunden > 20) e.stunden = 16;
+    if (pfad === 'e.vorname' || pfad === 'e.nachname') e.doppeltOk = false;
     if (pfad === 'e.modell' && wert === 'Homeoffice') e.buero = '';
+    /* Land und Büro gehören zusammen: Passt das Büro nicht mehr, wird es geleert. Gibt es nur eins, ist es gleich gewählt. */
+    if (pfad === 'e.land' || pfad === 'e.modell') {
+      var eb = L.buerosFuer(e.land);
+      if (!L.bueroPasst(e.land, e.buero)) e.buero = '';
+      if (!eb.length && e.modell && e.modell !== 'Homeoffice') e.modell = 'Homeoffice';
+      if (eb.length === 1 && e.modell && e.modell !== 'Homeoffice') e.buero = eb[0];
+    }
     if (pfad === 'a.pid') {
       p = L.person(d, wert);
       a.zugriff = p && p.chef ? p.chef : 0; a.dateien = a.zugriff; a.geraete = {};
@@ -833,6 +1009,7 @@
     }
     if (pfad === 'x.pid') { p = L.person(d, wert); x.neu = p ? { unternehmen: p.unternehmen, team: p.team, position: p.position, chef: p.chef || 0, modell: p.modell, buero: p.buero } : leerX().neu; }
     if (pfad === 'x.neu.modell' && wert === 'Homeoffice') x.neu.buero = '';
+    if (pfad === 'x.neu.modell' && wert !== 'Homeoffice' && !x.neu.buero) { var xp = L.person(d, x.pid), xb = xp ? L.buerosFuer(xp.land) : []; if (xb.length === 1) x.neu.buero = xb[0]; }
     if (pfad === 'vTab' || pfad === 'clTab') ui.vWer = 'Alle';
   }
 
@@ -861,7 +1038,7 @@
     speichern(); zeichne();
     var fertig = jetzt && L.stand(d, v).offen === 0;
     if (fertig && route.seite === 'vorgang') feier();
-    toast(jetzt ? (fertig ? 'Geschafft! Der ' + v.art + ' von ' + L.name(d, v.pid) + ' ist abgeschlossen.' : 'Erledigt: ' + t.text) : 'Wieder geöffnet: ' + t.text, jetzt ? 'ok' : 'info', zurueckAuf(vorher));
+    toast(jetzt ? (fertig ? 'Geschafft. Der ' + v.art + ' von ' + L.name(d, v.pid) + ' ist abgeschlossen.' : 'Erledigt: ' + t.text) : 'Wieder geöffnet: ' + t.text, jetzt ? 'ok' : 'info', zurueckAuf(vorher));
   }
   /* Hakt einen Schritt von der Geräteliste aus ab. Gibt den Text zurück, wenn sich etwas geändert hat. */
   function setzeSchritt(v, key, an) {
@@ -883,6 +1060,7 @@
     setze: function (el) {
       var w = el.dataset.wert; if (el.dataset.typ === 'zahl') w = Number(w); if (el.dataset.typ === 'bool') w = w === 'true';
       setze(ui, el.dataset.pfad, w); nachSetzen(el.dataset.pfad, w); zeichne();
+      var f = $('ansicht').querySelector('input[data-feld="' + el.dataset.pfad + '"]'); if (f && f.value !== String(w)) f.value = w;
     },
     umschalten: function (el) { setze(ui, el.dataset.pfad, !lese(ui, el.dataset.pfad)); zeichne(); },
     hFilter: function (el) { ui.hFilter = ui.hFilter === el.dataset.wert ? 'alle' : el.dataset.wert; zeichne(); AKT.rolleZu({ dataset: { ziel: 'aufgaben' } }); },
@@ -890,13 +1068,14 @@
     planVerlaengern: function (el) {
       var p = L.person(d, el.dataset.pid); if (!p) return;
       var vorher = merke();
-      p.planBis = L.plusMonate(p.planBis, 3); speichern(); zeichne();
+      p.planBis = L.planVerlaengert(p.planBis); speichern(); zeichne();
       toast('Der Arbeitsplan von ' + p.vorname + ' gilt jetzt bis ' + L.de(p.planBis) + '.', 'ok', zurueckAuf(vorher));
     },
     kenjo: function () { toast('Hier öffnet sich später das Profil in Kenjo. Die vertraulichen Daten bleiben dort.', 'info'); },
     zuweisen: function (el) {
       var g = findeG(ui.zuw), p = L.person(d, el.dataset.pid);
       if (!g || !p) { toast('Wähle zuerst ein Gerät aus der Liste.', 'info'); var s = $('f-zuw'); if (s) s.focus(); return; }
+      if (darfBekommen(p.id)) { toast(darfBekommen(p.id), 'info'); return; }
       var vorher = merke();
       g.pid = p.id; g.status = 'Ausgegeben'; ui.zuw = ''; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist jetzt bei ' + p.vorname + '.', 'ok', zurueckAuf(vorher));
     },
@@ -904,88 +1083,111 @@
     eStufe: function (el) { ui.e.step = Number(el.dataset.nr); neueStufe(); },
     eZurueck: function () {
       if (ui.e.step > 1) { ui.e.step--; neueStufe(); return; }
-      var raus = function () { ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); geheZu('#/uebersicht'); };
+      var raus = function () { ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
       if (!angefangen(ui.e, leerE)) { raus(); return; }
-      frage({ titel: 'Eintritt nicht anlegen?', text: 'Deine Eingaben für diesen Eintritt werden gelöscht.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
+      frage({ titel: 'Eintritt nicht anlegen?', text: 'Wenn du abbrichst, löschen wir deine Eingaben für diesen Eintritt. Angelegt wurde noch nichts.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
     },
     eWeiter: function () {
       var e = ui.e;
+      eSauber();
       if (!eStufeOk(e.step)) { ui.eVersuch[e.step] = true; zeichne(); zumFehler(); return; }
       if (e.step < 6) { e.step++; neueStufe(); return; }
-      var name = (e.vorname.trim() + ' ' + e.nachname.trim()), plan = ePlan();
-      frage({ titel: 'Eintritt anlegen?', text: name + ' startet am ' + L.de(e.eintritt) + '. Die IT wird informiert, und der Zeitplan mit ' + plan.length + ' Schritten beginnt.', okLabel: 'Eintritt anlegen', ok: function () {
-        var vorher = merke(), pid = d.naechste.p++, vid = d.naechste.v++;
-        var p = { id: pid, vorname: e.vorname.trim(), nachname: e.nachname.trim(), typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position.trim() || e.typ, chef: e.chef, land: e.land, modell: e.modell, buero: e.buero, eintritt: e.eintritt, probezeit: e.probezeit, stunden: e.stunden, mobil: e.mobil.trim(), privatMail: e.privatMail.trim() };
-        if (e.typ === 'Werkstudent') p.planBis = L.plusMonate(e.eintritt, 3);
-        if (e.befristet) p.befristetBis = e.befristetBis;
-        d.personen.push(p);
-        d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim() }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
-        if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Zu bestellen' });
-        ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; geheZu('#/vorgang/' + vid);
-        toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
-      } });
+      var kaputt = [1, 2, 3, 4, 5].filter(function (n) { return !eStufeOk(n); })[0];
+      if (kaputt) { ui.eVersuch[kaputt] = true; e.step = kaputt; neueStufe(); zumFehler(); toast('In Schritt ' + kaputt + ' (' + E_NAMEN[kaputt - 1] + ') stimmt noch etwas nicht. Du bist jetzt dort.', 'info'); return; }
+      var name = e.vorname + ' ' + e.nachname, plan = ePlan(), fa = L.freieAdresse(d, e.vorname, e.nachname), mob = L.mobil(e.mobil, e.land);
+      frage({ titel: 'Eintritt anlegen?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Eintritt anlegen',
+        inhalt: dl([['Person', name + ', ' + e.team], ['Erster Tag', L.lang(e.eintritt)], ['E-Mail-Adresse', fa.adresse], ['Gerät', e.geraet === 'Kein Gerät' ? 'keins' : e.geraet + ', wird bestellt'], ['Zeitplan', plan.length + ' Schritte, der erste am ' + L.de(plan[0].faellig)]]) +
+          '<p class="modal-danach">IT, Hardware und Team sehen danach ihre Schritte. Deine eigenen stehen auf der Übersicht.</p>',
+        ok: function () {
+          var vorher = merke(), pid = d.naechste.p++, vid = d.naechste.v++;
+          var p = { id: pid, vorname: e.vorname, nachname: e.nachname, typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position || e.typ, chef: e.chef, land: e.land, modell: e.modell, buero: e.modell === 'Homeoffice' ? '' : e.buero, eintritt: e.eintritt, probezeit: e.typ === 'Freelancer' ? 0 : e.probezeit, stunden: e.stunden, mobil: mob.wert, privatMail: e.privatMail };
+          if (fa.vergeben) p.mail = fa.adresse;
+          if (e.typ === 'Werkstudent') p.planBis = L.planEnde(e.eintritt);
+          if (e.befristet) p.befristetBis = e.befristetBis;
+          d.personen.push(p);
+          d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim() }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
+          if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Zu bestellen' });
+          ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
+          toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
+        } });
     },
     /* Austritt */
     aStufe: function (el) { ui.a.step = Number(el.dataset.nr); neueStufe(); },
     aZurueck: function () {
       if (ui.a.step > 1) { ui.a.step--; neueStufe(); return; }
-      var raus = function () { ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); geheZu('#/uebersicht'); };
+      var raus = function () { ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
       if (!angefangen(ui.a, leerA)) { raus(); return; }
-      frage({ titel: 'Austritt nicht melden?', text: 'Deine Eingaben für diesen Austritt werden gelöscht.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
+      frage({ titel: 'Austritt nicht melden?', text: 'Wenn du abbrichst, löschen wir deine Eingaben für diesen Austritt. Gemeldet wurde noch nichts.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
     },
     aWeiter: function () {
       var a = ui.a;
       if (!aStufeOk(a.step)) { ui.aVersuch[a.step] = true; zeichne(); zumFehler(); return; }
       if (a.step < 4) { a.step++; neueStufe(); return; }
-      var p = L.person(d, a.pid);
-      frage({ titel: 'Austritt melden?', text: p.vorname + ' ' + p.nachname + ' geht am ' + L.de(a.datum) + '. Am Tag danach sperrt die IT das Konto' + (a.postfach === 'shared' ? ' und sichert die Mails, bevor die Lizenz freigegeben wird.' : '.'), okLabel: 'Austritt melden', ok: function () {
-        var vorher = merke(), vid = d.naechste.v++, zurueck = d.geraete.filter(function (g) { return g.pid === p.id && a.geraete[g.id]; });
-        d.vorgaenge.push({ id: vid, art: 'Austritt', pid: p.id, datum: a.datum, d: { postfach: a.postfach, zugriff: a.postfach === 'shared' ? a.zugriff : 0, dateien: a.dateien, notiz: a.notiz, austrittArt: a.austrittArt, geraete: zurueck.length > 0, rueckgabe: a.rueckgabe }, done: {}, verlauf: [[HEUTE, 'Austritt gemeldet und an die IT übergeben', 'Personal']] });
-        p.austritt = a.datum; zurueck.forEach(function (g) { g.status = 'Rückgabe offen'; });
-        ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; geheZu('#/vorgang/' + vid);
-        toast('Der Austritt von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
-      } });
+      var kaputt = [1, 2, 3].filter(function (n) { return !aStufeOk(n); })[0];
+      if (kaputt) { ui.aVersuch[kaputt] = true; a.step = kaputt; neueStufe(); zumFehler(); toast('In Schritt ' + kaputt + ' (' + A_NAMEN[kaputt - 1] + ') stimmt noch etwas nicht. Du bist jetzt dort.', 'info'); return; }
+      var p = L.person(d, a.pid), plan = aPlan(), sperrTag = plan.filter(function (t) { return t.key === 'sperren'; })[0];
+      var zurueck = d.geraete.filter(function (g) { return g.pid === p.id && a.geraete[g.id]; });
+      frage({ titel: 'Austritt melden?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Austritt melden',
+        inhalt: dl([['Person', p.vorname + ' ' + p.nachname + ', ' + p.team], ['Letzter Arbeitstag', L.lang(a.datum)], ['Konto', sperrTag ? 'wird am ' + L.de(sperrTag.faellig) + ' gesperrt' : ''], ['Mails', a.postfach === 'shared' ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : 'werden nach 30 Tagen gelöscht'], ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Zeitplan', plan.length + ' Schritte']]) +
+          '<p class="modal-danach">' + esc(p.vorname) + ' steht danach als „Geht am ' + L.de(a.datum) + '“ in der Liste. IT, Hardware und Team sehen ihre Schritte.</p>',
+        ok: function () {
+          var vorher = merke(), vid = d.naechste.v++;
+          d.vorgaenge.push({ id: vid, art: 'Austritt', pid: p.id, datum: a.datum, d: { postfach: a.postfach, zugriff: a.postfach === 'shared' ? a.zugriff : 0, dateien: a.dateien, notiz: a.notiz, austrittArt: a.austrittArt, geraete: zurueck.length > 0, rueckgabe: a.rueckgabe }, done: {}, verlauf: [[HEUTE, 'Austritt gemeldet und an die IT übergeben', 'Personal']] });
+          p.austritt = a.datum; zurueck.forEach(function (g) { g.status = 'Rückgabe offen'; });
+          ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
+          toast('Der Austritt von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
+        } });
     },
     /* Wechsel */
     xZurueck: function () {
-      var raus = function () { ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); geheZu('#/uebersicht'); };
+      var raus = function () { ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
       if (!ui.x.pid && !ui.x.datum) { raus(); return; }
-      frage({ titel: 'Wechsel nicht melden?', text: 'Deine Eingaben für diesen Wechsel werden gelöscht.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
+      frage({ titel: 'Wechsel nicht melden?', text: 'Wenn du abbrichst, löschen wir deine Eingaben für diesen Wechsel. Gemeldet wurde noch nichts.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
     },
     xMelden: function () {
       var x = ui.x, f = xFehler();
+      x.neu.position = L.sauber(x.neu.position);
       if (Object.keys(f).some(function (k) { return f[k]; })) { ui.xVersuch = true; zeichne(); zumFehler(); return; }
       var p = L.person(d, x.pid), aend = xAenderungen();
-      frage({ titel: 'Wechsel melden?', text: p.vorname + ' ' + p.nachname + ' wechselt zum ' + L.de(x.datum) + ': ' + aend.map(function (a) { return a.feld + ' ' + a.neu; }).join(', ') + '. Teams-Kanäle und Verteiler stellen sich danach von selbst um.', okLabel: 'Wechsel melden', ok: function () {
-        var vorher = merke(), vid = d.naechste.v++, alt = {}, neu = {};
-        aend.forEach(function (a) { alt[a.k] = p[a.k] || (a.k === 'chef' ? 0 : ''); neu[a.k] = a.k === 'chef' ? Number(x.neu.chef) : x.neu[a.k]; });
-        d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet: ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', '), 'Personal']] });
-        ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; geheZu('#/vorgang/' + vid);
-        toast('Der Wechsel von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
-      } });
+      frage({ titel: 'Wechsel melden?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Wechsel melden',
+        inhalt: dl([['Person', p.vorname + ' ' + p.nachname], ['Gilt ab', L.lang(x.datum)]].concat(aend.map(function (a) { return [a.feld, a.alt + ' → ' + a.neu]; }))) +
+          '<p class="modal-danach">Das Stammdatenblatt ändert sich erst, wenn die IT den Wechsel eingetragen hat. Teams-Kanäle und Verteiler stellen sich dann mit um.</p>',
+        ok: function () {
+          var vorher = merke(), vid = d.naechste.v++, alt = {}, neu = {};
+          aend.forEach(function (a) { alt[a.k] = p[a.k] || (a.k === 'chef' ? 0 : ''); neu[a.k] = a.k === 'chef' ? Number(x.neu.chef) : x.neu[a.k]; });
+          d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet: ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', '), 'Personal']] });
+          ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
+          toast('Der Wechsel von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
+        } });
     },
     /* Geräte */
-    gNeuAuf: function () { ui.gNeu = leerG(); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); },
-    gNeuZu: function () { ui.gNeu = null; zeichne(); },
+    gNeuAuf: function () { ui.gNeu = leerG(); ui.gEingang = formJson('geraete'); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); },
+    gNeuZu: function () {
+      var zu = function () { ui.gNeu = null; zeichne(); };
+      if (!ungespeichert()) { zu(); return; }
+      frage({ titel: 'Eingaben verwerfen?', text: 'Du hast das Gerät noch nicht gespeichert. Wenn du abbrichst, gehen diese Eingaben verloren.', okLabel: 'Verwerfen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: zu });
+    },
     gNeuSpeichern: function () {
-      var n = ui.gNeu, sn = n.sn.trim();
-      if (!n.modell.trim() || !sn || d.geraete.some(function (g) { return g.id !== n.id && g.sn.toLowerCase() === sn.toLowerCase(); })) { n.versuch = true; zeichne(); zumFehler(); return; }
+      var n = ui.gNeu, f = gFehler(n), sn = L.snForm(n.sn);
+      if (f.modell || f.sn || f.pid) { n.versuch = true; zeichne(); zumFehler(); return; }
       var vorher = merke();
       if (n.id) {
         var alt = findeG(n.id);
         if (!alt) { ui.gNeu = null; zeichne(); return; }
         if (alt.pid !== n.pid) { if (!n.pid) alt.status = 'Frei'; else if (alt.status === 'Frei') alt.status = 'Ausgegeben'; }
-        alt.art = n.art; alt.modell = n.modell.trim(); alt.sn = sn.toLowerCase() === 'wird vergeben' ? 'wird vergeben' : sn.toUpperCase(); alt.pid = n.pid;
+        alt.art = n.art; alt.modell = L.sauber(n.modell); alt.sn = sn || 'wird vergeben'; alt.pid = n.pid;
         ui.gNeu = null; ui.neuG = alt.id; speichern(); zeichne();
         toast('Die Änderungen an ' + alt.art + ' ' + alt.modell + ' sind gespeichert.', 'ok', zurueckAuf(vorher)); return;
       }
-      var g = { id: 'g' + (d.naechste.g++), art: n.art, modell: n.modell.trim(), sn: sn.toUpperCase(), pid: n.pid, status: n.pid ? 'Ausgegeben' : 'Frei' };
+      var g = { id: 'g' + (d.naechste.g++), art: n.art, modell: L.sauber(n.modell), sn: sn, pid: n.pid, status: n.pid ? 'Ausgegeben' : 'Frei' };
       d.geraete.unshift(g); ui.gNeu = null; ui.gFilter = 'Alle'; ui.gSuche = ''; ui.neuG = g.id; speichern(); zeichne();
-      toast(g.art + ' ' + g.modell + ' ist eingetragen' + (g.pid ? ' und bei ' + L.name(d, g.pid) + '.' : ' und liegt im Lager.'), 'ok', zurueckAuf(vorher));
+      toast(g.art + ' ' + g.modell + ' ist eingetragen' + (g.pid ? ' und bei ' + L.name(d, g.pid) + '.' : ' und liegt im Lager. Du kannst es jetzt ausgeben.'), 'ok', zurueckAuf(vorher));
     },
     gWeiter: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
       var w = G_WEITER[g.status]; if (!w) return;
+      if (w[0] === 'Ausgegeben' && !g.pid) { AKT.gAusgeben(el); return; }
+      if (w[0] === 'Ausgegeben' && darfBekommen(g.pid)) { toast(darfBekommen(g.pid).replace('Bitte wähle jemand anderen.', 'Über den Stift kannst du das Gerät jemand anderem zuordnen.'), 'info'); return; }
       var vorher = merke(), pid = g.pid, wer = pid ? L.name(d, pid) : '', dazu = '';
       g.status = w[0];
       /* Bestellt oder eingerichtet: Der passende Schritt im Eintritt wird gleich mit erledigt. */
@@ -1001,56 +1203,83 @@
         if (av && !d.geraete.some(function (q) { return q.pid === pid && q.status === 'Rückgabe offen'; })) { av.done.rueckgabe = HEUTE; av.verlauf.push([HEUTE, 'Erledigt: Geräte zurück', 'Personal']); dazu = ' Im Austritt von ' + wer + ' ist „Geräte zurück“ damit erledigt.'; }
       }
       speichern(); zeichne();
-      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert.' : w[0] === 'Bestellt' ? 'ist bestellt.' + dazu : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' + dazu : 'an ' + wer + ' übergeben.'), 'ok', zurueckAuf(vorher));
+      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert. Sobald das Gerät da ist, klickst du auf „Ist zurück“.' : w[0] === 'Bestellt' ? 'ist bestellt.' + dazu : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' + dazu : 'an ' + wer + ' übergeben.'), 'ok', zurueckAuf(vorher));
     },
     gAusgeben: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
+      if (g.status === 'Rückgabe offen') { toast('Dieses Gerät ist noch nicht zurück. Bestätige erst die Rückgabe.', 'info'); return; }
       var opt = personOptionen(function (p) { return L.status(d, p).k !== 'weg'; });
       frage({ titel: 'Gerät ausgeben', text: g.art + ' ' + g.modell + ' (' + g.sn + ') geht an:', okLabel: 'Ausgeben',
-        inhalt: '<div class="feld"><label for="modal-person">Person</label><select id="modal-person"><option value="0">Bitte wählen</option>' + opt.map(function (o) { return '<option value="' + o.w + '">' + esc(o.t) + '</option>'; }).join('') + '</select><p class="fehler" id="modal-fehler" hidden>' + icon('warn') + 'Bitte wähle eine Person.</p></div>',
+        inhalt: '<div class="feld"><label for="modal-person">Person</label><select id="modal-person"><option value="0">Bitte wählen</option>' + opt.map(function (o) { return '<option value="' + o.w + '">' + esc(o.t) + '</option>'; }).join('') + '</select><p class="fehler" id="modal-fehler" hidden></p><p class="hinweis">Wer ausgetreten ist, steht nicht in der Liste.</p></div>',
         ok: function () {
-          var pid = Number($('modal-person').value);
-          if (!pid) { $('modal-fehler').hidden = false; $('modal-person').setAttribute('aria-invalid', 'true'); $('modal-person').focus(); return false; }
+          var pid = Number($('modal-person').value), f = !pid ? 'Bitte wähle eine Person.' : darfBekommen(pid);
+          if (f) { $('modal-fehler').innerHTML = icon('warn') + esc(f); $('modal-fehler').hidden = false; $('modal-person').setAttribute('aria-invalid', 'true'); $('modal-person').focus(); return false; }
           var vorher = merke();
           g.pid = pid; g.status = 'Ausgegeben'; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist jetzt bei ' + L.name(d, pid) + '.', 'ok', zurueckAuf(vorher));
         } });
     },
     gBearbeiten: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
-      ui.gNeu = { id: g.id, art: g.art, modell: g.modell, sn: g.sn, pid: g.pid || 0, versuch: false };
-      zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true });
+      var auf = function () { ui.gNeu = { id: g.id, art: g.art, modell: g.modell, sn: g.sn === 'wird vergeben' ? '' : g.sn, pid: g.pid || 0, versuch: false }; ui.gEingang = formJson('geraete'); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); };
+      if (!ungespeichert()) { auf(); return; }
+      frage({ titel: 'Eingaben verwerfen?', text: 'Du hast oben ein Gerät angefangen und noch nicht gespeichert. Wenn du jetzt ein anderes bearbeitest, gehen diese Eingaben verloren.', okLabel: 'Verwerfen', neinLabel: 'Zurück zu meinen Eingaben', gefahr: true, ok: auf });
     },
     gLoeschen: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
-      frage({ titel: 'Gerät löschen?', text: g.art + ' ' + g.modell + ' (' + g.sn + ') wird aus der Liste entfernt.' + (g.pid ? ' Es ist gerade bei ' + L.name(d, g.pid) + ' eingetragen.' : ''), okLabel: 'Gerät löschen', gefahr: true, ok: function () {
-        var vorher = merke();
-        d.geraete = d.geraete.filter(function (q) { return q.id !== g.id; });
-        if (ui.gNeu && ui.gNeu.id === g.id) ui.gNeu = null;
-        speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist gelöscht.', 'ok', zurueckAuf(vorher));
-      } });
+      var offen = g.status === 'Rückgabe offen';
+      frage({ titel: 'Gerät löschen?', text: 'Das Gerät verschwindet aus der Liste:', okLabel: 'Gerät löschen', gefahr: true,
+        inhalt: dl([['Gerät', g.art + ' ' + g.modell], ['Seriennummer', g.sn], ['Eingetragen bei', g.pid ? L.name(d, g.pid) : 'Lager'], ['Status', g.status]]) +
+          '<p class="modal-danach">' + (offen ? 'Die Rückgabe ist noch offen. Den Schritt „Geräte zurück“ im Austritt hakst du danach selbst ab. ' : '') + 'Direkt danach kannst du das Löschen noch zurücknehmen.</p>',
+        ok: function () {
+          var vorher = merke();
+          d.geraete = d.geraete.filter(function (q) { return q.id !== g.id; });
+          if (ui.gNeu && ui.gNeu.id === g.id) ui.gNeu = null;
+          speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist gelöscht.', 'ok', zurueckAuf(vorher));
+        } });
     },
     gSn: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
       frage({ titel: 'Seriennummer eintragen', text: g.art + ' ' + g.modell + (g.pid ? ' für ' + L.name(d, g.pid) : '') + '. Die Nummer steht meist auf der Unterseite oder auf dem Karton.', okLabel: 'Speichern',
-        inhalt: '<div class="feld"><label for="modal-sn">Seriennummer</label><input id="modal-sn" type="text" autocomplete="off" placeholder="z. B. BSP-T14-0300"><p class="fehler" id="modal-fehler" hidden></p></div>',
+        inhalt: '<div class="feld"><label for="modal-sn">Seriennummer</label><input id="modal-sn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="z. B. BSP-T14-0300"><p class="fehler" id="modal-fehler" hidden></p><p class="hinweis">Großbuchstaben, Ziffern und Bindestriche.</p></div>',
         ok: function () {
-          var sn = $('modal-sn').value.trim(), f = !sn ? 'Bitte trage die Seriennummer ein.' : (d.geraete.some(function (q) { return q.id !== g.id && q.sn.toLowerCase() === sn.toLowerCase(); }) ? 'Diese Seriennummer gibt es schon.' : '');
-          if (f) { $('modal-fehler').innerHTML = icon('warn') + f; $('modal-fehler').hidden = false; $('modal-sn').setAttribute('aria-invalid', 'true'); $('modal-sn').focus(); return false; }
+          var sn = L.snForm($('modal-sn').value), f = snFehler(sn, g.id, false);
+          if (f) { $('modal-fehler').innerHTML = icon('warn') + esc(f); $('modal-fehler').hidden = false; $('modal-sn').setAttribute('aria-invalid', 'true'); $('modal-sn').focus(); return false; }
           var vorher = merke();
-          g.sn = sn.toUpperCase(); speichern(); zeichne(); toast('Seriennummer ' + g.sn + ' gespeichert.', 'ok', zurueckAuf(vorher));
+          g.sn = sn; speichern(); zeichne(); toast('Seriennummer ' + g.sn + ' gespeichert.', 'ok', zurueckAuf(vorher));
         } });
     },
     /* Checklisten */
     clSchalter: function (el) {
-      var vorher = merke(), t = d.vorlagen[ui.clTab][Number(el.dataset.nr)]; t.aktiv = !t.aktiv; speichern(); zeichne();
-      toast('„' + t.text + '“ ' + (t.aktiv ? 'gehört wieder zu allen Zeitplänen.' : 'ist aus allen Zeitplänen herausgenommen.'), t.aktiv ? 'ok' : 'info', zurueckAuf(vorher));
+      var art = ui.clTab, t = d.vorlagen[art][Number(el.dataset.nr)], wen = clBetroffen(art, t.key);
+      var tun = function () {
+        var vorher = merke(); t.aktiv = !t.aktiv; speichern(); zeichne();
+        toast('„' + t.text + '“ ' + (t.aktiv ? 'gehört wieder zu allen Zeitplänen.' : 'ist aus allen Zeitplänen herausgenommen.'), t.aktiv ? 'ok' : 'info', zurueckAuf(vorher));
+      };
+      if (!wen.length) { tun(); return; }
+      frage({ titel: t.aktiv ? 'Schritt herausnehmen?' : 'Schritt wieder aufnehmen?', text: t.aktiv ? 'Der Schritt verschwindet auch aus Zeitplänen, die schon laufen:' : 'Der Schritt kommt auch in Zeitpläne, die schon laufen:', okLabel: t.aktiv ? 'Herausnehmen' : 'Aufnehmen',
+        inhalt: dl([['Schritt', t.text], ['Zuständig', t.wer], ['Betrifft', wen.join(', ')]]) + '<p class="modal-danach">Künftige Vorgänge bekommen die Änderung ebenfalls. Mit dem Schalter machst du sie jederzeit rückgängig.</p>', ok: tun });
     },
     clTage: function (el) {
-      var t = d.vorlagen[ui.clTab][Number(el.dataset.nr)]; if (t.tage === 'probezeit') return;
-      t.tage += Number(el.dataset.um); speichern(); zeichne();
+      var art = ui.clTab, t = d.vorlagen[art][Number(el.dataset.nr)], um = Number(el.dataset.um); if (t.tage === 'probezeit') return;
+      if (Math.abs(t.tage + um) > 90) { toast('Mehr als 90 Tage Abstand sind nicht möglich.', 'info'); return; }
+      var wen = clBetroffen(art, t.key);
+      var tun = function () {
+        var vorher = merke(); t.tage += um; ui.clOk[art] = true; speichern(); zeichne();
+        var k = $('ansicht').querySelector('[data-akt="clTage"][data-nr="' + el.dataset.nr + '"][data-um="' + um + '"]'); if (k) k.focus();
+        toast('„' + t.text + '“ ist jetzt ' + L.wannText(t.tage) + ' fällig.', 'ok', zurueckAuf(vorher));
+      };
+      if (!wen.length || ui.clOk[art]) { tun(); return; }
+      frage({ titel: 'Fälligkeit verschieben?', text: 'Das Datum ändert sich auch in Zeitplänen, die schon laufen:', okLabel: 'Verschieben',
+        inhalt: dl([['Schritt', t.text], ['Bisher', L.wannText(t.tage)], ['Neu', L.wannText(t.tage + um)], ['Betrifft', wen.join(', ')]]) + '<p class="modal-danach">Für weitere Änderungen an dieser Checkliste fragen wir heute nicht noch einmal.</p>', ok: tun });
     },
     clStandard: function () {
-      frage({ titel: 'Standard wiederherstellen?', text: 'Alle drei Checklisten gehen zurück auf den Anfang. Deine Vorgänge und abgehakten Schritte bleiben erhalten.', okLabel: 'Wiederherstellen', ok: function () { var vorher = merke(); d.vorlagen = KP.vorlagenStandard(); speichern(); zeichne(); toast('Die Checklisten sind wieder auf dem Standard.', 'ok', zurueckAuf(vorher)); } });
+      var std = KP.vorlagenStandard(), anders = 0;
+      Object.keys(std).forEach(function (a) { std[a].forEach(function (s, i) { var t = d.vorlagen[a][i]; if (!t || t.aktiv !== s.aktiv || t.tage !== s.tage) anders++; }); });
+      if (!anders) { toast('Die Checklisten stehen schon auf dem Standard.', 'info'); return; }
+      var laufend = d.vorgaenge.filter(function (v) { return L.stand(d, v).offen > 0; }).length;
+      frage({ titel: 'Standard wiederherstellen?', text: 'Alle drei Checklisten gehen zurück auf den Anfang:', okLabel: 'Wiederherstellen',
+        inhalt: dl([['Geänderte Schritte', String(anders)], ['Laufende Vorgänge', laufend + ', ihre Termine rechnen sich neu'], ['Bleibt erhalten', 'alle Vorgänge und abgehakten Schritte']]),
+        ok: function () { var vorher = merke(); d.vorlagen = KP.vorlagenStandard(); speichern(); zeichne(); toast('Die Checklisten sind wieder auf dem Standard.', 'ok', zurueckAuf(vorher)); } });
     },
     /* Rahmen */
     thema: function () {
@@ -1062,11 +1291,15 @@
     menue: function () { menue(!document.body.classList.contains('menue-offen')); },
     menueZu: function () { menue(false); },
     zuruecksetzen: function () {
-      frage({ titel: 'Beispieldaten zurücksetzen?', text: 'Alles, was du hier angeklickt und angelegt hast, wird gelöscht. Danach ist wieder der Anfangsstand da, und die kurze Tour startet noch einmal.', okLabel: 'Zurücksetzen', gefahr: true, ok: function () {
-        d = KP.beispieldaten(); ui = neuUi(); speichern(); lege(ENTWURF, null); lege(TOUR, null); menue(false); ui.tourNachWechsel = true; geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
+      var anf = KP.beispieldaten(), mehr = function (jetzt, start, eins, viele) { var n = jetzt.length - start.length; return n > 0 ? (n === 1 ? eins : n + ' ' + viele) : ''; };
+      var weg = [mehr(d.personen, anf.personen, '1 Person', 'Personen'), mehr(d.vorgaenge, anf.vorgaenge, '1 Vorgang', 'Vorgänge'), mehr(d.geraete, anf.geraete, '1 Gerät', 'Geräte')].filter(Boolean);
+      frage({ titel: 'Beispieldaten zurücksetzen?', text: 'Danach ist alles wieder wie beim ersten Öffnen:', okLabel: 'Zurücksetzen', gefahr: true,
+        inhalt: dl([['Von dir angelegt', weg.length ? weg.join(', ') + ' werden gelöscht' : 'nichts'], ['Abgehakte Schritte', 'gehen zurück auf den Anfang'], ['Checklisten', 'gehen zurück auf den Standard'], ['Entwürfe', 'werden gelöscht']]) + '<p class="modal-danach">Das lässt sich nicht zurücknehmen. Danach startet die kurze Tour noch einmal.</p>', ok: function () {
+        d = KP.beispieldaten(); ui = neuUi(); speichern(); lege(ENTWURF, null); lege(TOUR, null); menue(false); ui.tourNachWechsel = true; ui.darfWeg = true; geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
       } });
     },
     modalZu: function () { modalZu(); },
+    modalDritt: function () { var m = ui.modal; if (!m || !m.dritt) return; ui.modal = null; zeichneModal(); m.dritt.fn(); },
     modalOk: function () { var m = ui.modal; if (!m) return; if (m.ok() === false) return; ui.modal = null; zeichneModal(); },
     toastZu: function () { clearTimeout(toastUhr); toastWeg(); },
     toastUndo: function () { var f = toastZurueck; toastZurueck = null; clearTimeout(toastUhr); if (f) f(); },
@@ -1083,13 +1316,13 @@
 
   /* ---------- Kurze Tour beim ersten Öffnen ---------- */
   var TOUR_SCHRITTE = [
-    { titel: 'Willkommen bei Kontor Personal', text: 'Hier planst du Eintritte, Austritte und Wechsel und siehst jederzeit, was schon erledigt ist. Die Tour dauert eine halbe Minute. Alle Namen sind erfunden, du kannst also alles ausprobieren.' },
-    { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben siehst du auf einen Blick, was heute fällig ist und was schon überfällig ist. Ein Klick auf eine Zahl zeigt dir genau diese Aufgaben.' },
+    { titel: 'Willkommen bei Kontor Personal', text: 'Hier planst du Eintritte, Austritte und Wechsel und siehst jederzeit, was schon erledigt ist. Die Tour dauert eine halbe Minute. Alle Namen sind erfunden, du kannst also nichts kaputt machen.' },
+    { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben steht, was heute fällig ist und was schon überfällig ist. Ein Klick auf eine Zahl zeigt dir genau diese Aufgaben.' },
     { ziel: ['#heute .haken', '#aufgaben .haken'], titel: 'Abhaken mit einem Klick', text: 'Erledigt? Dann klick auf das Kästchen. Falsch geklickt? Unten erscheint für ein paar Sekunden „Rückgängig“.' },
-    { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT oder beim Hardware-Team liegt. Du siehst, wenn es erledigt ist, und kannst mit einem Klick erinnern.' },
-    { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus, den Zeitplan für alle Beteiligten erstellen wir daraus.' },
+    { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT oder beim Hardware-Team liegt. Du siehst, wann es erledigt ist. Dauert es zu lange, erinnerst du mit einem Klick.' },
+    { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus. Daraus entsteht der Zeitplan für alle Beteiligten.' },
     { ziel: ['.suche'], titel: 'Schnell finden', text: 'Tippe einen Namen, ein Team oder eine Seriennummer ein, um direkt zur Person oder zum Gerät zu springen.' },
-    { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Über das Fragezeichen kannst du dir die Tour jederzeit noch einmal ansehen. Viel Freude beim Ausprobieren!' }
+    { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Über das Fragezeichen siehst du dir die Tour jederzeit noch einmal an. Mit „Beispieldaten zurücksetzen“ unten links fängst du wieder von vorn an.' }
   ];
   function tourZiel(liste) {
     for (var i = 0; i < (liste || []).length; i++) {
@@ -1111,7 +1344,7 @@
       '<div class="tour-punkte" aria-hidden="true">' + TOUR_SCHRITTE.map(function (x, i) { return '<span class="' + (i === nr ? 'an' : '') + '"></span>'; }).join('') + '</div>' +
       '<div class="tour-fuss">' + (nr < TOUR_SCHRITTE.length - 1 ? '<button type="button" class="btn still klein" data-akt="tourEnde">Überspringen</button>' : '<span></span>') + '<span class="tour-rechts">' +
       (nr > 0 ? '<button type="button" class="btn sekundaer klein" data-akt="tourZurueck">Zurück</button>' : '') +
-      '<button type="button" class="btn primaer klein" id="tour-weiter" data-akt="tourWeiter">' + (nr === 0 ? 'Tour starten' : (nr === TOUR_SCHRITTE.length - 1 ? 'Los geht’s' : 'Weiter')) + '</button></span></div></div>';
+      '<button type="button" class="btn primaer klein" id="tour-weiter" data-akt="tourWeiter">' + (nr === 0 ? 'Tour starten' : (nr === TOUR_SCHRITTE.length - 1 ? 'Fertig' : 'Weiter')) + '</button></span></div></div>';
     document.body.classList.add('tour-offen');
     tourLage();
     $('tour-weiter').focus({ preventScroll: true });
@@ -1143,11 +1376,19 @@
     if (el && AKT[el.dataset.akt]) { AKT[el.dataset.akt](el, ev); return; }
     if (!ev.target.closest('.suche')) $('suchtreffer').hidden = true;
   });
+  /* Seriennummern schreiben wir beim Tippen groß, die Schreibmarke bleibt an ihrer Stelle. */
+  function grossTippen(el) {
+    var w = el.value.toUpperCase().replace(/\s+/g, '');
+    if (w !== el.value) { var pos = Math.min(el.selectionStart || w.length, w.length); el.value = w; try { el.setSelectionRange(pos, pos); } catch (err) { /* manche Felder kennen das nicht */ } }
+    return w;
+  }
   document.addEventListener('input', function (ev) {
     var el = ev.target;
     if (el.id === 'suchfeld') { zeichneSuche(); return; }
+    if (el.id === 'modal-sn') { grossTippen(el); return; }
     var pfad = el.dataset && el.dataset.feld; if (!pfad) return;
     var w = el.dataset.typ === 'zahl' ? Number(el.value) : el.value;
+    if (pfad === 'gNeu.sn') w = grossTippen(el);
     setze(ui, pfad, w); nachSetzen(pfad, w); zeichne();
   });
   document.addEventListener('submit', function (ev) {
@@ -1223,14 +1464,28 @@
     document.title = (route.seite === 'vorgang' ? vorgangName() + ' · ' : route.seite === 'person' ? (L.name(d, route.id) || 'Person') + ' · ' : '') + (TITEL[route.seite] || 'Übersicht') + ' · Kontor Personal';
     document.body.classList.toggle('mit-formfuss', !!FORMULARE[route.seite]);
     sucheZu(); menue(false);
+    ui.eingang = formJson();
     zeichne(true);
     window.scrollTo(0, 0);
     if (ui.tourNachWechsel) { ui.tourNachWechsel = false; tourZeige(0); }
   }
-  window.addEventListener('hashchange', function () { if (ui.tour !== null && !ui.tourNachWechsel) tourEnde(); seitenwechsel(); if (ui.tour === null) $('ansicht').focus({ preventScroll: true }); });
+  var aktHash = location.hash || '#/uebersicht';
+  window.addEventListener('hashchange', function () {
+    if (ui.hashStumm) { ui.hashStumm = false; return; }
+    var ziel = location.hash;
+    if (!ui.darfWeg && ungespeichert() && zielSeite(ziel) !== route.seite) {
+      try { history.replaceState(null, '', aktHash); } catch (err) { ui.hashStumm = true; location.hash = aktHash; }
+      fragVerlassen(ziel); return;
+    }
+    ui.darfWeg = false; aktHash = ziel || '#/uebersicht';
+    if (ui.tour !== null && !ui.tourNachWechsel) tourEnde(); seitenwechsel(); if (ui.tour === null) $('ansicht').focus({ preventScroll: true });
+  });
+  /* Ein Gerät, das noch nicht gespeichert ist, geht beim Schließen des Fensters verloren. Davor warnt der Browser. */
+  window.addEventListener('beforeunload', function (ev) { if (route.seite === 'geraete' && ungespeichert()) { ev.preventDefault(); ev.returnValue = ''; } });
 
   zeichneThema();
   seitenwechsel();
+  aktHash = location.hash || '#/uebersicht';
   /* Beim allerersten Öffnen der Übersicht startet die Tour von selbst. */
   if (route.seite === 'uebersicht' && hole(TOUR) !== 'gesehen') setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
 })();

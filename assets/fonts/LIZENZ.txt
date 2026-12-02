@@ -1,0 +1,3 @@
+Inter, Copyright (c) The Inter Project Authors (https://github.com/rsms/inter).
+Lizenz: SIL Open Font License 1.1, https://openfontlicense.org
+Die Dateien inter-400/500/600/700.woff2 enthalten den lateinischen Zeichensatz.

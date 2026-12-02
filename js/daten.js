@@ -7,12 +7,19 @@ KP.HEUTE = '2026-12-02';
 
 /* Feste Auswahlwerte, wie sie Kontor kennt. Daraus ergibt sich die Zugehörigkeit. */
 KP.LISTEN = {
-  unternehmen: ['Solutions2Share', 'Solutions2Share Georgia', 'Digital Touch', 'KM LTD', 'Summit 365', 'AI365', 'UC365', 'CloudPandas', 'DatenPioniere'],
+  unternehmen: ['Solutions2Share', 'Solutions2Share Georgia', 'Digital Touch', 'CG LTD', 'Summit 365', 'AI365', 'UC365', 'CloudPandas', 'DatenPioniere'],
   teams: ['Development', 'Development-Free', 'Sales', 'Verwaltung', 'Marketing', 'Testing', 'Support', 'Consulting', 'UX / UI', 'Billing / Backoffice', 'Controlling', 'Finance', 'Technical Documentation / Information Management', 'Backoffice Georgien', 'Controlling Georgien', 'Marketing Georgien', 'Sales Georgien', 'Support Georgien', 'Testing Georgien', 'UX/UI Georgien', 'HR', 'Legal', 'CEO', 'Geschäftsführung', 'Assistenz', 'Technical Services', 'Documentation Georgien'],
   laender: ['Germany', 'Cyprus', 'Georgia nonEU', 'India nonEU', 'Italy', 'Frankreich', 'Spanien', 'Finnland', 'Schweiz'],
   /* So heißen die Kontor-Werte in der Oberfläche. Gespeichert wird weiter der Kontor-Wert. */
   landText: { 'Germany': 'Deutschland', 'Cyprus': 'Zypern', 'Georgia nonEU': 'Georgien (nicht EU)', 'India nonEU': 'Indien (nicht EU)', 'Italy': 'Italien' },
   bueros: ['Fürth', 'Wismar', 'Tbilisi', 'Paphos', 'Dortmund', 'Cham'],
+  /* In welchem Land liegt welches Büro? Danach richtet sich die Auswahl im Formular. */
+  bueroLand: { 'Fürth': ['Germany'], 'Wismar': ['Germany'], 'Dortmund': ['Germany'], 'Cham': ['Germany', 'Schweiz'], 'Tbilisi': ['Georgia nonEU'], 'Paphos': ['Cyprus'] },
+  /* Bundesland je Büro, für die gesetzlichen Feiertage. */
+  bueroRegion: { 'Fürth': 'BY', 'Cham': 'BY', 'Wismar': 'MV', 'Dortmund': 'NW' },
+  regionText: { BY: 'Bayern', MV: 'Mecklenburg-Vorpommern', NW: 'Nordrhein-Westfalen' },
+  /* Ländervorwahl für Mobilnummern. */
+  vorwahl: { 'Germany': '49', 'Cyprus': '357', 'Georgia nonEU': '995', 'India nonEU': '91', 'Italy': '39', 'Frankreich': '33', 'Spanien': '34', 'Finnland': '358', 'Schweiz': '41' },
   typen: ['Mitarbeiter', 'Freelancer', 'Werkstudent', 'EOR'],
   typText: {
     Mitarbeiter: 'Fest angestellt',
@@ -39,7 +46,7 @@ KP.LISTEN = {
     student: 'nur Werkstudenten',
     probezeit: 'nur mit Probezeit',
     notiz: 'nur mit Abwesenheitsnotiz',
-    shared: 'nur bei freigegebenem Postfach'
+    shared: 'nur wenn die Mails aufgehoben werden'
   }
 };
 
@@ -53,11 +60,11 @@ KP.vorlagenStandard = function () {
     Eintritt: [
       T('vertrag', 'Vertrag erstellen und zur Unterschrift senden', 'Personal', -28, 'Kenjo'),
       T('signatur', 'Unterschriebenen Vertrag ablegen', 'Personal', -21, 'Kenjo'),
-      T('bestellen', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Damit es rechtzeitig vor dem ersten Tag da ist. Wird von selbst grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
+      T('bestellen', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Früh genug, damit es vor dem ersten Tag da ist. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
       T('konto', 'Konto anlegen', 'IT', -7, 'Kontor', '', 'E-Mail-Adresse und Anmeldung für alle Programme.'),
       T('lizenzen', 'Lizenzen zuweisen', 'IT', -7, 'Kontor', '', 'Schaltet Outlook, Teams, Word und Excel frei.'),
       T('teams', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor', '', 'Die Person sieht ab dem ersten Tag die richtigen Teams-Kanäle.'),
-      T('einrichten', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme installieren und das Gerät startklar machen. Wird von selbst grün, sobald das Gerät unter „Geräte“ als eingerichtet markiert ist.'),
+      T('einrichten', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme aufspielen und alles startklar machen. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als eingerichtet markiert ist.'),
       T('versand', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Die Adresse kommt aus Kenjo.'),
       T('plan', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student'),
       T('willkommen', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook'),
@@ -73,11 +80,11 @@ KP.vorlagenStandard = function () {
       T('zeugnis', 'Zeugnis schreiben', 'Personal', -7, 'Kenjo'),
       T('rueckgabeTermin', 'Termin für die Geräterückgabe vereinbaren', 'Personal', -7, 'Outlook', 'geraet'),
       T('abwesenheit', 'Abwesenheitsnotiz einrichten', 'IT', 0, 'Kontor', 'notiz', 'Wer danach schreibt, bekommt automatisch eine Antwort.'),
-      T('rueckgabe', 'Geräte zurück', 'Hardware', 0, 'Geräte', 'geraet', 'Wird von selbst grün, sobald du die Rückgabe unter „Geräte“ bestätigst.'),
-      T('sperren', 'Konto sperren', 'IT', 1, 'Kontor', '', 'Ab dann ist keine Anmeldung mehr möglich.'),
-      T('postfach', 'Postfach in ein freigegebenes Postfach umwandeln', 'IT', 1, 'Kontor', 'shared', 'Die Mails bleiben für das Team lesbar. Das muss vor den Lizenzen passieren.'),
-      T('zugaenge', 'Zugänge einsammeln', 'IT', 1, 'Kontor', '', 'Passwörter und Sonderrechte für Programme werden entzogen.'),
-      T('lizenzen', 'Lizenzen zurückgeben', 'IT', 2, 'Kontor', '', 'Danach kostet das Konto nichts mehr.'),
+      T('rueckgabe', 'Geräte zurück', 'Hardware', 0, 'Geräte', 'geraet', 'Der Schritt wird grün, sobald du die Rückgabe unter „Geräte“ bestätigst.'),
+      T('sperren', 'Konto sperren', 'IT', 1, 'Kontor', '', 'Ab dann kann sich die Person nicht mehr anmelden.'),
+      T('postfach', 'Mails für das Team aufheben', 'IT', 1, 'Kontor', 'shared', 'Die IT macht daraus ein „freigegebenes Postfach“. Das passiert vor der Rückgabe der Lizenzen, sonst wären die Mails weg.'),
+      T('zugaenge', 'Zugänge einsammeln', 'IT', 1, 'Kontor', '', 'Die IT entzieht Passwörter und Sonderrechte für Programme.'),
+      T('lizenzen', 'Lizenzen zurückgeben', 'IT', 2, 'Kontor', '', 'Ab dann zahlen wir für dieses Konto nichts mehr.'),
       T('dateien', 'Dateien übergeben', 'IT', 2, 'Kontor', '', 'Die Dateien aus OneDrive gehen an die gewählte Person.'),
       T('reset', 'Gerät prüfen und zurücksetzen', 'Hardware', 7, 'Geräte', 'geraet', 'Daten löschen. Danach liegt das Gerät wieder im Lager.'),
       T('papiere', 'Arbeitspapiere versenden', 'Personal', 14, 'Kenjo')
@@ -85,7 +92,7 @@ KP.vorlagenStandard = function () {
     Wechsel: [
       T('vertrag', 'Vertrag anpassen', 'Personal', -14, 'Kenjo'),
       T('info', 'Person und beide Teams informieren', 'Personal', -7, 'Outlook'),
-      T('attribute', 'Angaben in Kontor ändern', 'IT', 0, 'Kontor', '', 'Team, Position und Büro werden umgestellt. Erst dann ändert sich das Stammdatenblatt.'),
+      T('attribute', 'Angaben in Kontor ändern', 'IT', 0, 'Kontor', '', 'Die IT stellt Team, Position und Büro um. Erst dann ändert sich das Stammdatenblatt.'),
       T('gruppen', 'Gruppen und Kanäle anpassen', 'IT', 0, 'Kontor', '', 'Die Person kommt in die neuen Teams-Kanäle und Verteiler und verlässt die alten.'),
       T('ausstattung', 'Ausstattung prüfen', 'Hardware', 0, 'Geräte', '', 'Braucht die Person im neuen Team ein anderes Gerät oder Zubehör?'),
       T('lizenzen', 'Lizenzen prüfen', 'IT', 1, 'Kontor', '', 'Braucht die Person im neuen Team andere Programme?')
@@ -96,13 +103,13 @@ KP.vorlagenStandard = function () {
 /* Der Anfangsstand. „Beispieldaten zurücksetzen“ stellt genau das wieder her. */
 KP.beispieldaten = function () {
   return {
-    version: 3,
+    version: 4,
     naechste: { p: 40, v: 20, g: 20 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
     personen: [
       { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example' },
-      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: 'Solutions2Share', team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', probezeit: 3, stunden: 16, planBis: '2027-03-28', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
+      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: 'Solutions2Share', team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', probezeit: 3, stunden: 16, planBis: '2027-03-27', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
       { id: 3, vorname: 'Sara', nachname: 'Yilmaz', typ: 'Mitarbeiter', unternehmen: 'Digital Touch', team: 'Marketing', position: 'Marketing Managerin', chef: 6, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2023-04-01', probezeit: 0, stunden: 40, austritt: '2026-12-31', mobil: '+49 151 555 0103' },
       { id: 4, vorname: 'Jonas', nachname: 'Weber', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2024-09-01', probezeit: 0, stunden: 40, mobil: '+49 151 555 0104' },
       { id: 5, vorname: 'Paul', nachname: 'Neumann', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Consulting', position: 'Teamleitung Consulting', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2021-02-01', probezeit: 0, stunden: 40 },

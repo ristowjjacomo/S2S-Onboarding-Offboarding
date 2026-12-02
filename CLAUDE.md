@@ -13,18 +13,20 @@ Den ganzen fachlichen Hintergrund findest du in `BRIEFING.md`, die Originale (Tr
 2. **Sprache:** Deutsch, in der Oberfläche, im Bericht und in den Commit-Nachrichten. Die Oberfläche spricht die Nutzer mit „du“ an, in einfachen Worten und ohne IT-Fachbegriffe.
 3. **Nur erfundene Daten.** Keine echten Namen, Mailadressen, Seriennummern oder Personaldaten von Solutions2Share. Die Seite ist öffentlich erreichbar.
 4. **Öffentlich vs. privat:** `BRIEFING.md` und die Ordner `referenz/` und `quellen/` stehen in `.gitignore` und werden nie committet, weil dort echte Namen vorkommen.
-5. **Kein Build-Schritt.** Reines HTML, CSS und JavaScript, keine Abhängigkeiten außer höchstens einer Google-Schrift. `index.html` muss per Doppelklick und auf GitHub Pages laufen.
+5. **Kein Build-Schritt.** Reines HTML, CSS und JavaScript, keine Abhängigkeiten. Die Schrift liegt lokal in `assets/fonts/`, die Seite macht keine einzige externe Anfrage. `index.html` muss per Doppelklick und auf GitHub Pages laufen.
 6. **Nach jeder Änderung** `git add`, `commit` und `push` auf `main`. GitHub Pages aktualisiert sich dann von selbst.
 
 ## Technik
 - Struktur:
   - `index.html`
-  - `assets/` (Logo, Favicon)
+  - `assets/` (Logo, Favicon, `fonts/` mit Inter als woff2)
   - `docs/screenshots/` (Bilder der wichtigsten Seiten, hell und dunkel)
   - `css/style.css`
   - `js/daten.js` (Beispieldaten, Listen, Checklisten-Vorlagen)
-  - `js/logik.js` (Datum, Fälligkeiten, Zugehörigkeit)
+  - `js/logik.js` (Datum, Feiertage, Fälligkeiten, Prüfregeln, Zugehörigkeit; nur reine Funktionen)
+  - `js/thema.js` (setzt das gemerkte Farbschema, bevor die Seite gezeichnet wird)
   - `js/app.js` (Oberfläche, Routing per `#hash`, damit sich jede Seite direkt verlinken lässt)
+  - `tests/logik.test.html` (Tests für `logik.js`, läuft im Browser ohne Abhängigkeiten und muss grün sein)
 - Stand der Klicks im `localStorage` speichern, mit try/catch. Ein Knopf „Beispieldaten zurücksetzen“ stellt den Anfang wieder her.
 - Das „Heute“ des Prototyps ist fest der 02.12.2026, damit die Beispiele stimmig bleiben. Es lässt sich in `daten.js` ändern.
 - Responsiv: Desktop zuerst, am Handy bedienbar, ohne seitliches Scrollen.
