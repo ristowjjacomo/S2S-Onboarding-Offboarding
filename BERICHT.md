@@ -1,9 +1,29 @@
-# Lauf-Bericht: Großer Lauf „Fertiges Produkt“
+# Lauf-Bericht: Großer Lauf „Von vorne bis hinten, produktreif, bereit für Kontor“
 
-**02.12.2026, 21:10 Uhr**
+**02.12.2026, 21:35 Uhr (Start des Laufs, der Bericht wächst mit jeder Etappe)**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
-**Galerie mit allen Seiten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/docs/screenshots/
+
+## Entscheidungen aus dem letzten Bericht
+
+1 = 2 (Tests nach `tests/ablauf/`), 2 = 1, 3 = 2 (IT, Hardware und Lohn sehen nur Vorgänge mit eigenem Schritt), 4 = 1, 5 = 2 (Outlook-Entwurf), 6 = 3 (Feiertag am Standort der Person), 7 = Richtung behalten, moderner und klarer im S2S-Look, 8 = dieser Lauf, danach Abnahme.
+
+## Etappenplan
+
+- [ ] **Etappe 1 Sichtbare Mängel:** alles auf einer Höhe, Inter überall, freie Reihenfolge in allen Formularen
+- [ ] **Etappe 2 Beschäftigungsarten und Arbeitszeit:** Arten, Stunden, Verteilung, Urlaub, Azubis, Jugendarbeitsschutz, Wechsel der Art
+- [ ] **Etappe 3 Stammdaten:** Fragebogen aus Sicht der neuen Person, Prüfziffern, Datenstufen, maskierte Anzeige
+- [ ] **Etappe 4 Entwürfe:** mehrere Entwürfe, „Gespeichert um“, Seite „Entwürfe“, weitermachen
+- [ ] **Etappe 5 Marktrecherche:** `docs/MARKT.md`
+- [ ] **Etappe 6 Gestaltung im S2S-Look:** Farben aus dem Logo, Knopfsystem, Masken
+- [ ] **Etappe 7 Rechte und Kontor:** `docs/RECHTE.md`, `docs/KONTOR-EINBAU.md`, `js/speicher.js`
+- [ ] **Etappe 8 Durchgang mit Testpersonen:** `docs/DURCHGANG.md`
+- [ ] **Etappe 9 Fehlerfreiheit:** Tests ins Repo, alle Browser, Chaos-Durchgang
+- [ ] **Etappe 10 Bericht**
+
+---
+
+Stand des vorigen Laufs (wird in Etappe 10 ersetzt):
 
 ## Kurz gesagt
 
