@@ -1,13 +1,13 @@
 /* Beispieldaten, Listen und Checklisten-Vorlagen.
-   Alles hier ist erfunden. Es gibt keine echten Personen, Mailadressen oder Seriennummern. */
+   Alles hier ist erfunden. Es gibt keine echten Personen, Firmen, Mailadressen oder Seriennummern. */
 window.KP = window.KP || {};
 
 /* Das „Heute“ des Prototyps. Hier ändern, wenn die Beispiele an einem anderen Tag spielen sollen. */
 KP.HEUTE = '2026-12-02';
 
-/* Feste Auswahlwerte, wie sie Kontor kennt. Daraus ergibt sich die Zugehörigkeit. */
+/* Feste Auswahlwerte. Der Aufbau entspricht dem in Kontor, die Unternehmensnamen sind erfunden. Daraus ergibt sich die Zugehörigkeit. */
 KP.LISTEN = {
-  unternehmen: ['Solutions2Share', 'Solutions2Share Georgia', 'Digital Touch', 'CG LTD', 'Summit 365', 'AI365', 'UC365', 'CloudPandas', 'DatenPioniere'],
+  unternehmen: ['Nordlicht Software', 'Nordlicht Software Georgia', 'Pixelwerk', 'KM LTD', 'Gipfel 365', 'KI365', 'Talk365', 'WolkenBären', 'DatenLotsen'],
   teams: ['Development', 'Development-Free', 'Sales', 'Verwaltung', 'Marketing', 'Testing', 'Support', 'Consulting', 'UX / UI', 'Billing / Backoffice', 'Controlling', 'Finance', 'Technical Documentation / Information Management', 'Backoffice Georgien', 'Controlling Georgien', 'Marketing Georgien', 'Sales Georgien', 'Support Georgien', 'Testing Georgien', 'UX/UI Georgien', 'HR', 'Legal', 'CEO', 'Geschäftsführung', 'Assistenz', 'Technical Services', 'Documentation Georgien'],
   laender: ['Germany', 'Cyprus', 'Georgia nonEU', 'India nonEU', 'Italy', 'Frankreich', 'Spanien', 'Finnland', 'Schweiz'],
   /* So heißen die Kontor-Werte in der Oberfläche. Gespeichert wird weiter der Kontor-Wert. */
@@ -46,82 +46,194 @@ KP.LISTEN = {
     student: 'nur Werkstudenten',
     probezeit: 'nur mit Probezeit',
     notiz: 'nur mit Abwesenheitsnotiz',
-    shared: 'nur wenn die Mails aufgehoben werden'
+    shared: 'nur wenn die Mails aufgehoben werden',
+    angestellt: 'nur Angestellte mit Lohn bei uns',
+    intern: 'nicht für Freelancer',
+    freelancer: 'nur Freelancer',
+    eor: 'nur über Dienstleister im Ausland',
+    befristet: 'nur bei Befristung',
+    zuhause: 'nur Homeoffice und Hybrid',
+    schrift: 'nur Kündigung und Aufhebungsvertrag',
+    agentur: 'nicht bei Ruhestand'
   }
 };
 
-/* Checklisten-Vorlagen. „tage“ ist die Fälligkeit relativ zum Stichtag (minus = vorher). */
+/* Was das Gesetz vorgibt, in einfachen Worten. Ausführlich mit allen Quellen: docs/RECHERCHE.md.
+   Keine Rechtsberatung. Die Personalabteilung prüft, was im Einzelfall gilt. */
+KP.PFLICHTEN = {
+  nachweis: { titel: 'Vertragsbedingungen aushändigen',
+    grund: 'Die Person muss die wichtigsten Punkte ihres Vertrags in der Hand haben: Gehalt und Arbeitszeit am ersten Arbeitstag, das meiste andere nach sieben Tagen, den Rest nach einem Monat. Steht alles im Vertrag, ist das mit dem Vertrag erledigt. Seit 2025 reicht dafür eine Datei per Mail, wenn die Person sie speichern und drucken kann und den Empfang bestätigt.',
+    frist: 'erster Arbeitstag, 7 Tage, 1 Monat (gestaffelt)', quelle: 'Nachweisgesetz § 2', url: 'https://www.gesetze-im-internet.de/nachwg/__2.html' },
+  befristung: { titel: 'Befristung braucht Papier und Unterschrift',
+    grund: 'Eine Befristung gilt nur, wenn sie schriftlich vereinbart ist, also auf Papier mit beiden Unterschriften. Nach der Rechtsprechung muss das vor dem ersten Arbeitstag passiert sein. Sonst gilt der Vertrag als unbefristet. Eine Mail oder ein Scan reicht hier nicht.',
+    frist: 'vor dem ersten Arbeitstag', quelle: 'Teilzeit- und Befristungsgesetz § 14 Abs. 4 und § 16', url: 'https://www.gesetze-im-internet.de/tzbfg/__14.html' },
+  dsInfo: { titel: 'Über den Umgang mit den Daten informieren',
+    grund: 'Wer persönliche Daten abfragt, muss im selben Moment sagen, wofür er sie braucht, wie lange er sie aufbewahrt und welche Rechte die Person hat. Am einfachsten geht das Infoblatt zusammen mit dem Personalfragebogen raus.',
+    frist: 'wenn die Daten abgefragt werden', quelle: 'Datenschutz-Grundverordnung Art. 13', url: 'https://eur-lex.europa.eu/eli/reg/2016/679/oj' },
+  aufenthalt: { titel: 'Arbeitserlaubnis prüfen',
+    grund: 'Wer keinen Pass aus der EU hat, braucht in Deutschland einen Aufenthaltstitel, der das Arbeiten erlaubt. Der Arbeitgeber muss das prüfen und eine Kopie aufbewahren, solange die Person bei ihm arbeitet.',
+    frist: 'vor dem ersten Arbeitstag', quelle: 'Aufenthaltsgesetz § 4a Abs. 5', url: 'https://www.gesetze-im-internet.de/aufenthg_2004/__4a.html' },
+  imma: { titel: 'Immatrikulationsbescheinigung zu jedem Semester',
+    grund: 'Werkstudenten zahlen weniger Sozialabgaben, aber nur, solange sie eingeschrieben sind. Die Krankenkassen verlangen deshalb für jedes Semester eine neue Bescheinigung bei den Lohnunterlagen. Fehlt sie bei einer Prüfung, können Beiträge nachgefordert werden.',
+    frist: 'zu jedem Semester neu', quelle: 'Techniker Krankenkasse, Nachweise für beschäftigte Studenten (nach dem Rundschreiben der Spitzenverbände vom 23.11.2016)', url: 'https://www.tk.de/firmenkunden/versicherung/versicherung-richtig-einstufen/haeufige-fragen-zu-studenten-und-praktikanten/welche-nachweise-fuer-beschaeftigte-studenten-aufbewahren-2036722' },
+  datenschutz: { titel: 'Auf Vertraulichkeit verpflichten',
+    grund: 'Wer mit persönlichen Daten arbeitet, darf das nur nach Anweisung tun. Der Arbeitgeber muss dafür sorgen. Wie, schreibt das Gesetz nicht vor. Die Datenschutzbehörden empfehlen eine unterschriebene Erklärung mit kurzer Belehrung, am besten am ersten Arbeitstag.',
+    frist: 'bei Aufnahme der Tätigkeit', quelle: 'Datenschutzkonferenz, Kurzpapier Nr. 19 (zu Art. 29 und 32 Abs. 4 DSGVO)', url: 'https://www.datenschutzkonferenz-online.de/media/kp/dsk_kpnr_19.pdf' },
+  arbeitsschutz: { titel: 'In den Arbeitsschutz einweisen',
+    grund: 'Bevor jemand anfängt zu arbeiten, muss er wissen, worauf er achten soll: Bildschirmplatz richtig einstellen, Fluchtwege, Erste Hilfe, Brandschutz. Das gilt auch bei neuen Aufgaben und für den Arbeitsplatz zuhause. Die Einweisung wird einmal im Jahr wiederholt und notiert.',
+    frist: 'vor Aufnahme der Tätigkeit, danach jährlich', quelle: 'Arbeitsschutzgesetz § 12', url: 'https://www.gesetze-im-internet.de/arbschg/__12.html' },
+  vorsorge: { titel: 'Augenuntersuchung anbieten',
+    grund: 'Wer am Bildschirm arbeitet, bekommt vom Arbeitgeber eine Untersuchung der Augen angeboten, vor dem Start und danach regelmäßig. Die Person muss nicht hingehen, das Angebot ist aber Pflicht.',
+    frist: 'vor Aufnahme der Tätigkeit', quelle: 'Verordnung zur arbeitsmedizinischen Vorsorge § 5', url: 'https://www.gesetze-im-internet.de/arbmedvv/__5.html' },
+  lohnsteuer: { titel: 'Für die Lohnsteuer anmelden',
+    grund: 'Zu Beginn ruft die Lohnbuchhaltung die Steuermerkmale der Person elektronisch beim Finanzamt ab. Dafür braucht sie Steuer-ID und Geburtsdatum. Fehlt die Steuer-ID, wird mit der teuersten Steuerklasse abgerechnet.',
+    frist: 'bei Beginn, praktisch vor der ersten Abrechnung', quelle: 'Einkommensteuergesetz § 39e Abs. 4', url: 'https://www.gesetze-im-internet.de/estg/__39e.html' },
+  svAnmeldung: { titel: 'Bei der Krankenkasse anmelden',
+    grund: 'Jede neue Beschäftigung wird der Krankenkasse gemeldet. Darüber laufen Kranken-, Pflege-, Renten- und Arbeitslosenversicherung. Die Meldung geht mit der ersten Abrechnung raus, spätestens sechs Wochen nach dem ersten Tag.',
+    frist: 'spätestens 6 Wochen nach Beginn', quelle: 'Datenerfassungs- und -übermittlungsverordnung § 6', url: 'https://www.gesetze-im-internet.de/de_v/__6.html' },
+  schriftform: { titel: 'Kündigung nur auf Papier',
+    grund: 'Eine Kündigung oder ein Aufhebungsvertrag gilt nur auf Papier mit Unterschrift im Original. Mail, PDF oder Scan sind unwirksam. Deshalb zuerst prüfen, ob das Papier da ist.',
+    frist: 'sofort prüfen', quelle: 'Bürgerliches Gesetzbuch § 623', url: 'https://www.gesetze-im-internet.de/bgb/__623.html' },
+  arbeitsuchend: { titel: 'Auf die Agentur für Arbeit hinweisen',
+    grund: 'Wer seine Stelle verliert, muss sich drei Monate vor dem Ende arbeitsuchend melden. Ist weniger Zeit, dann innerhalb von drei Tagen. Sonst droht eine Sperre beim Arbeitslosengeld. Der Arbeitgeber soll darauf früh hinweisen und für die Stellensuche freigeben. Das Gesetz sagt „soll“, eine feste Form gibt es nicht.',
+    frist: 'früh, am besten gleich schriftlich', quelle: 'Sozialgesetzbuch III § 2 Abs. 2 und § 38', url: 'https://www.gesetze-im-internet.de/sgb_3/__2.html' },
+  urlaub: { titel: 'Resturlaub klären',
+    grund: 'Urlaub soll bis zum letzten Tag genommen werden. Was nicht mehr geht, muss ausgezahlt werden. Wer das früh klärt, kann die Übergabe darum herum planen.',
+    frist: 'bis zum letzten Arbeitstag', quelle: 'Bundesurlaubsgesetz § 7 Abs. 4', url: 'https://www.gesetze-im-internet.de/burlg/__7.html' },
+  zeugnis: { titel: 'Zeugnis ausstellen',
+    grund: 'Zum Ende gibt es ein Zeugnis. Auf Wunsch mit Bewertung von Leistung und Verhalten. Es kommt auf Papier mit Unterschrift, elektronisch nur, wenn die Person zustimmt. Eine feste Frist gibt es nicht, üblich ist bis zum letzten Tag.',
+    frist: 'zum Ende, zeitnah', quelle: 'Gewerbeordnung § 109', url: 'https://www.gesetze-im-internet.de/gewo/__109.html' },
+  svAbmeldung: { titel: 'Bei Krankenkasse und Finanzamt abmelden',
+    grund: 'Das Ende der Beschäftigung wird der Krankenkasse mit der nächsten Abrechnung gemeldet, spätestens sechs Wochen nach dem letzten Tag. Beim Finanzamt wird die Person sofort abgemeldet.',
+    frist: 'spätestens 6 Wochen nach dem letzten Tag', quelle: 'Datenerfassungs- und -übermittlungsverordnung § 8', url: 'https://www.gesetze-im-internet.de/de_v/__8.html' },
+  papiere: { titel: 'Arbeitspapiere mitgeben',
+    grund: 'Am Ende bekommt die Person eine Bescheinigung über den Urlaub im laufenden Jahr und einen Ausdruck ihrer Lohnsteuerbescheinigung. Das Zeugnis geht meist im selben Umschlag mit.',
+    frist: 'mit der letzten Abrechnung', quelle: 'Bundesurlaubsgesetz § 6 Abs. 2, Einkommensteuergesetz § 41b', url: 'https://www.gesetze-im-internet.de/burlg/__6.html' },
+  arbeitsbescheinigung: { titel: 'Arbeitsbescheinigung für die Agentur für Arbeit',
+    grund: 'Verlangt die Person oder die Agentur für Arbeit eine Bescheinigung über die Beschäftigung, muss der Arbeitgeber sie liefern. Das geht seit 2023 nur noch elektronisch. Ohne Anfrage ist nichts zu tun.',
+    frist: 'nur auf Verlangen, dann zügig', quelle: 'Sozialgesetzbuch III § 312', url: 'https://www.gesetze-im-internet.de/sgb_3/__312.html' },
+  loeschen: { titel: 'Aufbewahren und löschen',
+    grund: 'Nach dem Austritt dürfen persönliche Daten nur so lange bleiben, wie es einen Grund gibt. Lohnunterlagen müssen sechs Jahre bleiben. Für den Rest der Personalakte gibt es keine feste Frist, üblich sind drei Jahre. Danach wird gelöscht. Wer die Termine jetzt vormerkt, vergisst sie nicht.',
+    frist: 'Lohnunterlagen 6 Jahre, übrige Akte üblich 3 Jahre', quelle: 'Einkommensteuergesetz § 41 Abs. 1, Datenschutz-Grundverordnung Art. 17', url: 'https://www.gesetze-im-internet.de/estg/__41.html' },
+  aenderung: { titel: 'Änderung schriftlich mitteilen',
+    grund: 'Ändert sich etwas Wesentliches am Vertrag, zum Beispiel Tätigkeit, Arbeitsort, Arbeitszeit oder Gehalt, muss die Person das spätestens an dem Tag schwarz auf weiß haben, an dem es gilt. Ein unterschriebener Zusatz zum Vertrag erfüllt das.',
+    frist: 'spätestens am Tag des Wechsels', quelle: 'Nachweisgesetz § 3', url: 'https://www.gesetze-im-internet.de/nachwg/__3.html' }
+};
+
+/* Checklisten-Vorlagen.
+   „phase“ ordnet den Schritt ein. „tage“ ist die Fälligkeit relativ zum Stichtag (minus = vorher).
+   Mit ab = 'meldung' zählen die Tage ab dem Tag der Meldung, mit ab = 'probezeit' ab dem Ende der Probezeit.
+   „hilfe“ ist der Satz „Warum?“. „pflicht“ verweist auf KP.PFLICHTEN, „frist“ auf eine Frist, die logik.js ausrechnet. */
 KP.vorlagenStandard = function () {
-  /* „hilfe“ erklärt einen Schritt in einfachen Worten, vor allem die Schritte der IT. */
-  var T = function (key, text, wer, tage, wo, bed, hilfe) {
-    return { key: key, text: text, wer: wer, tage: tage, wo: wo, bed: bed || '', hilfe: hilfe || '', aktiv: true };
+  var T = function (key, phase, text, wer, tage, wo, bed, hilfe, mehr) {
+    var t = { key: key, phase: phase, text: text, wer: wer, tage: tage, ab: '', wo: wo, bed: bed || '', hilfe: hilfe || '', pflicht: '', frist: '', aktiv: true };
+    Object.keys(mehr || {}).forEach(function (k) { t[k] = mehr[k]; });
+    return t;
   };
   return {
     Eintritt: [
-      T('vertrag', 'Vertrag erstellen und zur Unterschrift senden', 'Personal', -28, 'Kenjo'),
-      T('signatur', 'Unterschriebenen Vertrag ablegen', 'Personal', -21, 'Kenjo'),
-      T('bestellen', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Früh genug, damit es vor dem ersten Tag da ist. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
-      T('konto', 'Konto anlegen', 'IT', -7, 'Kontor', '', 'E-Mail-Adresse und Anmeldung für alle Programme.'),
-      T('lizenzen', 'Lizenzen zuweisen', 'IT', -7, 'Kontor', '', 'Schaltet Outlook, Teams, Word und Excel frei.'),
-      T('teams', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor', '', 'Die Person sieht ab dem ersten Tag die richtigen Teams-Kanäle.'),
-      T('einrichten', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme aufspielen und alles startklar machen. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als eingerichtet markiert ist.'),
-      T('versand', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Die Adresse kommt aus Kenjo.'),
-      T('plan', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student'),
-      T('willkommen', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook'),
-      T('ersterTag', 'Begrüßung am ersten Tag', 'Team', 0, 'Im Team'),
-      T('mfa', 'Sichere Anmeldung einrichten', 'IT', 0, 'Kontor', '', 'Anmelden mit Passwort und einer Bestätigung am Handy.'),
-      T('feedback7', 'Feedback nach der ersten Woche', 'Personal', 7, 'Gespräch'),
-      T('feedback30', 'Gespräch nach 30 Tagen', 'Personal', 30, 'Gespräch'),
-      T('probezeit', 'Rückmeldung zur Probezeit einholen', 'Personal', 'probezeit', 'Kenjo', 'probezeit')
+      T('vertrag', 'pre', 'Vertrag erstellen und zur Unterschrift senden', 'Personal', -28, 'Kenjo', '', 'Im Vertrag stehen alle Punkte, die das Gesetz verlangt. Dann ist der Nachweis damit erledigt.', { pflicht: 'nachweis', frist: 'nachweis' }),
+      T('signatur', 'pre', 'Unterschriebenen Vertrag ablegen', 'Personal', -21, 'Kenjo', '', 'Erst mit beiden Unterschriften steht der Start fest. Vorher lohnt keine Bestellung.'),
+      T('unterlagen', 'pre', 'Angaben für die Lohnabrechnung anfordern', 'Personal', -21, 'Kenjo', 'angestellt', 'Steuer-ID, Krankenkasse, Sozialversicherungsnummer und Bankverbindung. Das Infoblatt zum Datenschutz geht gleich mit.', { pflicht: 'dsInfo' }),
+      T('status', 'pre', 'Prüfen, ob die Person wirklich selbstständig arbeitet', 'Personal', -21, 'Gespräch', 'freelancer', 'Feste Arbeitszeiten, Anweisungen und ein fester Platz im Team sprechen dagegen. Im Zweifel klärt das die Rentenversicherung, sonst drohen Nachzahlungen.'),
+      T('eor', 'pre', 'Vertrag und Start mit dem Dienstleister abstimmen', 'Personal', -21, 'Outlook', 'eor', 'Arbeitgeber ist der Dienstleister im Ausland. Er macht Vertrag, Lohn und Anmeldung dort. Wir kümmern uns um Zugänge, Gerät und Einarbeitung.'),
+      T('bestellen', 'pre', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Früh genug, damit es vor dem ersten Tag da ist. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
+      T('aufenthalt', 'pre', 'Ohne EU-Pass: Arbeitserlaubnis prüfen und Kopie ablegen', 'Personal', -14, 'Kenjo', 'angestellt', 'Betrifft nur Personen ohne Pass aus der EU. Bei allen anderen hakst du den Schritt einfach ab.', { pflicht: 'aufenthalt' }),
+      T('imma', 'pre', 'Immatrikulationsbescheinigung anfordern', 'Personal', -14, 'Kenjo', 'student', 'Ohne Bescheinigung gilt die günstige Regel für Werkstudenten nicht. Sie gehört zu den Lohnunterlagen.', { pflicht: 'imma' }),
+      T('befristet', 'pre', 'Prüfen: Befristung auf Papier unterschrieben', 'Personal', -7, 'Kenjo', 'befristet', 'Fehlt die Unterschrift auf Papier am ersten Tag, gilt der Vertrag als unbefristet.', { pflicht: 'befristung', frist: 'befristung' }),
+      T('konto', 'pre', 'Konto anlegen', 'IT', -7, 'Kontor', '', 'E-Mail-Adresse und Anmeldung für alle Programme.'),
+      T('lizenzen', 'pre', 'Lizenzen zuweisen', 'IT', -7, 'Kontor', '', 'Schaltet Outlook, Teams, Word und Excel frei.'),
+      T('einarbeitung', 'pre', 'Einarbeitungsplan schreiben und Patin oder Paten einweihen', 'Team', -7, 'Im Team', '', 'Wer in der ersten Woche weiß, was ansteht und wen er fragen kann, kommt schneller an.'),
+      T('teams', 'pre', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor', '', 'Die Person sieht ab dem ersten Tag die richtigen Teams-Kanäle.'),
+      T('einrichten', 'pre', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme aufspielen und alles startklar machen. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als eingerichtet markiert ist.'),
+      T('versand', 'pre', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Im Homeoffice muss das Gerät vor dem ersten Tag ankommen. Die Adresse steht in Kenjo.'),
+      T('plan', 'pre', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student', 'Der Plan zeigt, dass die 20 Stunden pro Woche eingehalten werden. Er gilt drei Monate.'),
+      T('willkommen', 'pre', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook', '', 'Wann, wo, bei wem: Das nimmt die Aufregung vor dem ersten Tag.'),
+      T('ersterTag', 'tag1', 'Begrüßung am ersten Tag', 'Team', 0, 'Im Team', '', 'Arbeitsplatz zeigen, Team vorstellen, Gerät übergeben.'),
+      T('mfa', 'tag1', 'Sichere Anmeldung einrichten', 'IT', 0, 'Kontor', '', 'Anmelden mit Passwort und einer Bestätigung am Handy.'),
+      T('unterweisung', 'tag1', 'In den Arbeitsschutz einweisen', 'Team', 0, 'Im Team', 'intern', 'Bildschirmplatz, Fluchtwege, Erste Hilfe. Kurz notieren, dass es stattgefunden hat.', { pflicht: 'arbeitsschutz' }),
+      T('datenschutz', 'tag1', 'Auf Datenschutz und Vertraulichkeit verpflichten', 'Personal', 0, 'Kenjo', '', 'Kurz erklären, unterschreiben lassen, ablegen. Gilt auch für Freelancer.', { pflicht: 'datenschutz' }),
+      T('vorsorge', 'tag1', 'Augenuntersuchung anbieten', 'Personal', 0, 'Outlook', 'angestellt', 'Ein Angebot reicht. Ob die Person hingeht, entscheidet sie selbst.', { pflicht: 'vorsorge' }),
+      T('zeit', 'woche1', 'Zeiterfassung erklären', 'Team', 1, 'Time Tracking', 'intern', 'Beginn, Ende und Pausen werden erfasst. Am besten gleich am zweiten Tag zeigen.'),
+      T('zuhause', 'woche1', 'Arbeitsplatz zuhause besprechen', 'Team', 3, 'Gespräch', 'zuhause', 'Tisch, Stuhl, Bildschirm, Licht: Die Einweisung gilt auch für zuhause.', { pflicht: 'arbeitsschutz' }),
+      T('elstam', 'woche1', 'Für die Lohnsteuer anmelden', 'Lohn', 5, 'Kenjo', 'angestellt', 'Damit die erste Abrechnung mit der richtigen Steuerklasse läuft.', { pflicht: 'lohnsteuer' }),
+      T('svAn', 'woche1', 'Bei der Krankenkasse anmelden', 'Lohn', 7, 'Kenjo', 'angestellt', 'Die Meldung geht mit der ersten Abrechnung raus.', { pflicht: 'svAnmeldung', frist: 'svAnmeldung' }),
+      T('feedback7', 'woche1', 'Feedback nach der ersten Woche', 'Personal', 7, 'Gespräch', '', 'Was fehlt noch, was lief gut? Kleine Dinge lassen sich jetzt leicht beheben.'),
+      T('feedback30', 'orient', 'Gespräch nach sechs Wochen', 'Personal', 42, 'Gespräch', '', 'Ein ausführliches Gespräch: Wie läuft die Einarbeitung, und wie war der Start?'),
+      T('feedback90', 'orient', 'Gespräch nach zwölf Wochen', 'Personal', 84, 'Gespräch', '', 'Zwischenstand zu den Zielen aus dem Einarbeitungsplan.'),
+      T('probezeit', 'integ', 'Einschätzung zur Probezeit vom Team einholen', 'Personal', -42, 'Gespräch', 'probezeit', 'Sechs Wochen vor dem Ende ist noch Zeit, über offene Punkte zu sprechen.', { ab: 'probezeit' }),
+      T('probeEnt', 'integ', 'Entscheidung zur Probezeit treffen und mitteilen', 'Personal', -21, 'Kenjo', 'probezeit', 'In der Probezeit gilt eine Kündigungsfrist von zwei Wochen. Wer früh entscheidet, lässt beiden Seiten Zeit.', { ab: 'probezeit' })
     ],
     Austritt: [
-      T('kenjo', 'Austritt in Kenjo erfassen', 'Personal', -30, 'Kenjo'),
-      T('uebergabe', 'Übergabe der Aufgaben im Team klären', 'Team', -14, 'Im Team'),
-      T('zeugnis', 'Zeugnis schreiben', 'Personal', -7, 'Kenjo'),
-      T('rueckgabeTermin', 'Termin für die Geräterückgabe vereinbaren', 'Personal', -7, 'Outlook', 'geraet'),
-      T('abwesenheit', 'Abwesenheitsnotiz einrichten', 'IT', 0, 'Kontor', 'notiz', 'Wer danach schreibt, bekommt automatisch eine Antwort.'),
-      T('rueckgabe', 'Geräte zurück', 'Hardware', 0, 'Geräte', 'geraet', 'Der Schritt wird grün, sobald du die Rückgabe unter „Geräte“ bestätigst.'),
-      T('sperren', 'Konto sperren', 'IT', 1, 'Kontor', '', 'Ab dann kann sich die Person nicht mehr anmelden.'),
-      T('postfach', 'Mails für das Team aufheben', 'IT', 1, 'Kontor', 'shared', 'Die IT macht daraus ein „freigegebenes Postfach“. Das passiert vor der Rückgabe der Lizenzen, sonst wären die Mails weg.'),
-      T('zugaenge', 'Zugänge einsammeln', 'IT', 1, 'Kontor', '', 'Die IT entzieht Passwörter und Sonderrechte für Programme.'),
-      T('lizenzen', 'Lizenzen zurückgeben', 'IT', 2, 'Kontor', '', 'Ab dann zahlen wir für dieses Konto nichts mehr.'),
-      T('dateien', 'Dateien übergeben', 'IT', 2, 'Kontor', '', 'Die Dateien aus OneDrive gehen an die gewählte Person.'),
-      T('reset', 'Gerät prüfen und zurücksetzen', 'Hardware', 7, 'Geräte', 'geraet', 'Daten löschen. Danach liegt das Gerät wieder im Lager.'),
-      T('papiere', 'Arbeitspapiere versenden', 'Personal', 14, 'Kenjo')
+      T('kuendigung', 'meldung', 'Kündigung auf Papier prüfen und Eingang bestätigen', 'Personal', 1, 'Kenjo', 'schrift', 'Nur das Papier mit Unterschrift zählt. Eine Mail reicht nicht.', { ab: 'meldung', pflicht: 'schriftform' }),
+      T('eorInfo', 'meldung', 'Dienstleister informieren', 'Personal', 1, 'Outlook', 'eor', 'Arbeitgeber ist der Dienstleister. Er kündigt formal und kümmert sich um Lohn und Abmeldung.', { ab: 'meldung' }),
+      T('arbeitsuchend', 'meldung', 'Auf die Meldung bei der Agentur für Arbeit hinweisen', 'Personal', 1, 'Outlook', 'agentur', 'Wer sich zu spät meldet, bekommt eine Woche kein Arbeitslosengeld. Ein Satz in der Bestätigung genügt.', { ab: 'meldung', pflicht: 'arbeitsuchend' }),
+      T('kenjo', 'meldung', 'Austritt in Kenjo erfassen', 'Personal', 2, 'Kenjo', '', 'Damit Urlaub, Lohn und Dokumente zum richtigen Datum enden.', { ab: 'meldung' }),
+      T('lohnInfo', 'meldung', 'Lohn und Buchhaltung Bescheid geben', 'Personal', 2, 'Outlook', 'angestellt', 'Die letzte Abrechnung und die Abmeldungen brauchen Vorlauf.', { ab: 'meldung' }),
+      T('urlaub', 'meldung', 'Resturlaub und Überstunden klären', 'Personal', 5, 'Kenjo', 'angestellt', 'Wer das früh klärt, kann die Übergabe darum herum planen.', { ab: 'meldung', pflicht: 'urlaub' }),
+      T('uebergabe', 'uebergabe', 'Übergabe der Aufgaben im Team klären', 'Team', -14, 'Im Team', '', 'Wer übernimmt was, und bis wann?'),
+      T('wissen', 'uebergabe', 'Wissen aufschreiben: offene Aufgaben, Abläufe, Ansprechpartner', 'Team', -10, 'Im Team', '', 'Was nur im Kopf der Person steckt, ist nach dem letzten Tag weg.'),
+      T('zeugnis', 'uebergabe', 'Zeugnis schreiben', 'Personal', -7, 'Kenjo', 'angestellt', 'Das Team liefert den Inhalt, du die fertige Fassung. Am besten liegt es vor dem Austrittsgespräch vor.', { pflicht: 'zeugnis' }),
+      T('rueckgabeTermin', 'uebergabe', 'Termin für die Geräterückgabe vereinbaren', 'Personal', -7, 'Outlook', 'geraet', 'Im Büro abgeben oder Versandkarton schicken.'),
+      T('gespraech', 'uebergabe', 'Austrittsgespräch führen', 'Personal', -5, 'Gespräch', '', 'Freiwillig, aber wertvoll: Warum geht die Person, und was können wir besser machen?'),
+      T('mails', 'uebergabe', 'Kontakte umleiten und private Mails löschen lassen', 'Team', -3, 'Im Team', '', 'Kunden erfahren, wer künftig zuständig ist. Private Mails gehören nicht ins Postfach, das später andere lesen.'),
+      T('abwesenheit', 'letzter', 'Abwesenheitsnotiz einrichten', 'IT', 0, 'Kontor', 'notiz', 'Wer danach schreibt, bekommt automatisch eine Antwort.'),
+      T('rueckgabe', 'letzter', 'Geräte zurück', 'Hardware', 0, 'Geräte', 'geraet', 'Der Schritt wird grün, sobald du die Rückgabe unter „Geräte“ bestätigst.'),
+      T('abschied', 'letzter', 'Verabschieden und fragen, ob wir in Kontakt bleiben dürfen', 'Team', 0, 'Im Team', '', 'Ein guter Abschied bleibt in Erinnerung. Manche kommen später zurück oder empfehlen uns weiter.'),
+      T('sperren', 'nach', 'Konto sperren', 'IT', 1, 'Kontor', '', 'Ab dann kann sich die Person nicht mehr anmelden. Bei einer Befristung besonders wichtig: Wer danach weiterarbeitet, gilt als unbefristet angestellt.'),
+      T('postfach', 'nach', 'Mails für das Team aufheben', 'IT', 1, 'Kontor', 'shared', 'Die IT macht daraus ein „freigegebenes Postfach“. Das passiert vor der Rückgabe der Lizenzen, sonst wären die Mails weg.'),
+      T('zugaenge', 'nach', 'Zugänge einsammeln', 'IT', 1, 'Kontor', '', 'Die IT entzieht Passwörter und Sonderrechte für Programme.'),
+      T('lizenzen', 'nach', 'Lizenzen zurückgeben', 'IT', 2, 'Kontor', '', 'Ab dann zahlen wir für dieses Konto nichts mehr.'),
+      T('dateien', 'nach', 'Dateien übergeben', 'IT', 2, 'Kontor', '', 'Die Dateien aus OneDrive gehen an die gewählte Person.'),
+      T('reset', 'nach', 'Gerät prüfen und zurücksetzen', 'Hardware', 7, 'Geräte', 'geraet', 'Daten löschen. Danach liegt das Gerät wieder im Lager.'),
+      T('svAb', 'nach', 'Bei Krankenkasse und Finanzamt abmelden', 'Lohn', 14, 'Kenjo', 'angestellt', 'Die Meldung geht mit der letzten Abrechnung raus.', { pflicht: 'svAbmeldung', frist: 'svAbmeldung' }),
+      T('papiere', 'nach', 'Arbeitspapiere versenden', 'Personal', 14, 'Kenjo', 'angestellt', 'Zeugnis, Urlaubsbescheinigung und Ausdruck der Lohnsteuerbescheinigung in einem Umschlag.', { pflicht: 'papiere' }),
+      T('bescheinigung', 'nach', 'Arbeitsbescheinigung liefern, falls die Agentur für Arbeit fragt', 'Lohn', 14, 'Kenjo', 'agentur', 'Nur auf Anfrage und nur elektronisch. Kam keine Anfrage, hakt die Lohnbuchhaltung den Schritt ab.', { pflicht: 'arbeitsbescheinigung' }),
+      T('loeschen', 'nach', 'Löschtermine für die Personalakte vormerken', 'Personal', 30, 'Kenjo', '', 'Lohnunterlagen bleiben sechs Jahre, der Rest der Akte üblicherweise drei. Danach wird gelöscht.', { pflicht: 'loeschen' }),
+      T('postfachEnde', 'nach', 'Aufgehobenes Postfach schließen', 'IT', 90, 'Kontor', 'shared', 'Datenschutzbehörden sehen es kritisch, wenn andere das Postfach weiter lesen. Deshalb bleibt es höchstens drei Monate. Die Dauer legt die Personalabteilung fest.')
     ],
     Wechsel: [
-      T('vertrag', 'Vertrag anpassen', 'Personal', -14, 'Kenjo'),
-      T('info', 'Person und beide Teams informieren', 'Personal', -7, 'Outlook'),
-      T('attribute', 'Angaben in Kontor ändern', 'IT', 0, 'Kontor', '', 'Die IT stellt Team, Position und Büro um. Erst dann ändert sich das Stammdatenblatt.'),
-      T('gruppen', 'Gruppen und Kanäle anpassen', 'IT', 0, 'Kontor', '', 'Die Person kommt in die neuen Teams-Kanäle und Verteiler und verlässt die alten.'),
-      T('ausstattung', 'Ausstattung prüfen', 'Hardware', 0, 'Geräte', '', 'Braucht die Person im neuen Team ein anderes Gerät oder Zubehör?'),
-      T('lizenzen', 'Lizenzen prüfen', 'IT', 1, 'Kontor', '', 'Braucht die Person im neuen Team andere Programme?')
+      T('vertrag', 'vor', 'Änderung schriftlich festhalten', 'Personal', -14, 'Kenjo', '', 'Ein kurzer Zusatz zum Vertrag, von beiden unterschrieben. Reicht eine Anweisung, genügt eine Mitteilung.', { pflicht: 'aenderung', frist: 'aenderung' }),
+      T('info', 'vor', 'Person und beide Teams informieren', 'Personal', -7, 'Outlook', '', 'Damit niemand vom Wechsel überrascht wird und die Übergabe geplant werden kann.'),
+      T('lohn', 'vor', 'Lohn und Buchhaltung Bescheid geben', 'Personal', -7, 'Outlook', '', 'Nötig, wenn sich Unternehmen, Kostenstelle, Stunden oder Gehalt ändern.'),
+      T('attribute', 'tag', 'Angaben in Kontor ändern', 'IT', 0, 'Kontor', '', 'Die IT stellt Team, Position und Büro um. Erst dann ändert sich das Stammdatenblatt.'),
+      T('gruppen', 'tag', 'Gruppen und Kanäle anpassen', 'IT', 0, 'Kontor', '', 'Die Person kommt in die neuen Teams-Kanäle und Verteiler und verlässt die alten.'),
+      T('ausstattung', 'tag', 'Ausstattung prüfen', 'Hardware', 0, 'Geräte', '', 'Braucht die Person im neuen Team ein anderes Gerät oder Zubehör?'),
+      T('unterweisung', 'tag', 'In die neuen Aufgaben einweisen', 'Team', 0, 'Im Team', '', 'Bei neuen Aufgaben oder einem neuen Arbeitsplatz gehört auch der Arbeitsschutz noch einmal dazu.', { pflicht: 'arbeitsschutz' }),
+      T('lizenzen', 'nach', 'Lizenzen prüfen', 'IT', 1, 'Kontor', '', 'Braucht die Person im neuen Team andere Programme?'),
+      T('nachfragen', 'nach', 'Nachfragen: Wie läuft es im neuen Team?', 'Personal', 30, 'Gespräch', '', 'Nach einem Monat zeigt sich, ob noch etwas fehlt.')
     ]
   };
 };
 
-/* Der Anfangsstand. „Beispieldaten zurücksetzen“ stellt genau das wieder her. */
+/* Der Anfangsstand. „Beispieldaten zurücksetzen“ stellt genau das wieder her.
+   Die Beispiele zeigen jede Phase einmal: vor dem ersten Tag, erste Woche, Orientierung, kurz vor Ende der Probezeit,
+   Austritt in der Übergabe, Austritt in der Nachbereitung, Wechsel in der Vorbereitung. */
 KP.beispieldaten = function () {
-  return {
-    version: 4,
+  var N = 'Nordlicht Software', L = KP.logik;
+  var d = {
+    version: 5,
     naechste: { p: 40, v: 20, g: 20 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
     personen: [
-      { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example' },
-      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: 'Solutions2Share', team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', probezeit: 3, stunden: 16, planBis: '2027-03-27', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
-      { id: 3, vorname: 'Sara', nachname: 'Yilmaz', typ: 'Mitarbeiter', unternehmen: 'Digital Touch', team: 'Marketing', position: 'Marketing Managerin', chef: 6, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2023-04-01', probezeit: 0, stunden: 40, austritt: '2026-12-31', mobil: '+49 151 555 0103' },
-      { id: 4, vorname: 'Jonas', nachname: 'Weber', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2024-09-01', probezeit: 0, stunden: 40, mobil: '+49 151 555 0104' },
-      { id: 5, vorname: 'Paul', nachname: 'Neumann', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Consulting', position: 'Teamleitung Consulting', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2021-02-01', probezeit: 0, stunden: 40 },
-      { id: 6, vorname: 'Anna', nachname: 'Richter', typ: 'Mitarbeiter', unternehmen: 'Digital Touch', team: 'Marketing', position: 'Teamleitung Marketing', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2020-06-01', probezeit: 0, stunden: 40 },
-      { id: 7, vorname: 'Markus', nachname: 'Lehmann', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Sales', position: 'Teamleitung Sales', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2019-10-01', probezeit: 0, stunden: 40 },
-      { id: 8, vorname: 'Julia', nachname: 'Fuchs', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Development', position: 'Teamleitung Development', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2020-01-15', probezeit: 0, stunden: 40 },
-      { id: 9, vorname: 'Mia', nachname: 'Schuster', typ: 'Werkstudent', unternehmen: 'Solutions2Share', team: 'Development', position: 'Werkstudentin Entwicklung', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2025-10-01', probezeit: 0, stunden: 20, planBis: '2026-12-15' },
-      { id: 10, vorname: 'Noah', nachname: 'Klein', typ: 'Werkstudent', unternehmen: 'Solutions2Share', team: 'Testing', position: 'Werkstudent Testing', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-03-01', probezeit: 0, stunden: 12, planBis: '2027-02-28' },
-      { id: 11, vorname: 'Lukas', nachname: 'Brandt', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-05-01', probezeit: 0, stunden: 40 },
-      { id: 12, vorname: 'Elif', nachname: 'Demir', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-12-07', probezeit: 6, stunden: 40, mobil: '+49 151 555 0112', privatMail: 'elif.demir@beispiel.example' },
-      { id: 13, vorname: 'Carla', nachname: 'Vogt', typ: 'Mitarbeiter', unternehmen: 'Solutions2Share', team: 'Support', position: 'Teamleitung Support', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2021-08-01', probezeit: 0, stunden: 40 },
-      { id: 14, vorname: 'Nino', nachname: 'Beridze', typ: 'EOR', unternehmen: 'Solutions2Share Georgia', team: 'Support Georgien', position: 'Support Agent', chef: 13, land: 'Georgia nonEU', modell: 'Office', buero: 'Tbilisi', eintritt: '2025-02-01', probezeit: 0, stunden: 40 }
+      { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example' },
+      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', befristetBis: '2027-09-30', probezeit: 3, stunden: 16, planBis: '2027-03-27', immaBis: '', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
+      { id: 3, vorname: 'Sara', nachname: 'Yilmaz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Marketing Managerin', chef: 6, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2023-04-01', probezeit: 0, stunden: 40, austritt: '2026-12-31', mobil: '+49 151 555 0103' },
+      { id: 4, vorname: 'Jonas', nachname: 'Weber', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2024-09-01', probezeit: 0, stunden: 40, mobil: '+49 151 555 0104' },
+      { id: 5, vorname: 'Paul', nachname: 'Neumann', typ: 'Mitarbeiter', unternehmen: N, team: 'Consulting', position: 'Teamleitung Consulting', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2021-02-01', probezeit: 0, stunden: 40 },
+      { id: 6, vorname: 'Anna', nachname: 'Richter', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Teamleitung Marketing', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2020-06-01', probezeit: 0, stunden: 40 },
+      { id: 7, vorname: 'Markus', nachname: 'Lehmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Teamleitung Sales', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2019-10-01', probezeit: 0, stunden: 40 },
+      { id: 8, vorname: 'Julia', nachname: 'Fuchs', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Teamleitung Development', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2020-01-15', probezeit: 0, stunden: 40 },
+      { id: 9, vorname: 'Mia', nachname: 'Schuster', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudentin Entwicklung', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2025-10-01', probezeit: 0, stunden: 20, planBis: '2026-12-15', immaBis: '2027-03-31' },
+      { id: 10, vorname: 'Noah', nachname: 'Klein', typ: 'Werkstudent', unternehmen: N, team: 'Testing', position: 'Werkstudent Testing', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-03-01', probezeit: 0, stunden: 12, planBis: '2027-02-28', immaBis: '2026-09-30' },
+      { id: 11, vorname: 'Lukas', nachname: 'Brandt', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-05-01', probezeit: 0, stunden: 40 },
+      { id: 12, vorname: 'Elif', nachname: 'Demir', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-11-30', probezeit: 6, stunden: 40, mobil: '+49 151 555 0112', privatMail: 'elif.demir@beispiel.example' },
+      { id: 13, vorname: 'Carla', nachname: 'Vogt', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Teamleitung Support', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2021-08-01', probezeit: 0, stunden: 40 },
+      { id: 14, vorname: 'Nino', nachname: 'Beridze', typ: 'EOR', unternehmen: 'Nordlicht Software Georgia', team: 'Support Georgien', position: 'Support Agent', chef: 13, land: 'Georgia nonEU', modell: 'Office', buero: 'Tbilisi', eintritt: '2025-02-01', probezeit: 0, stunden: 40 },
+      { id: 15, vorname: 'David', nachname: 'Krüger', typ: 'Mitarbeiter', unternehmen: N, team: 'Consulting', position: 'Consultant', chef: 5, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-06-22', probezeit: 6, stunden: 40 },
+      { id: 16, vorname: 'Hannah', nachname: 'Scholz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Content Managerin', chef: 6, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-10-05', probezeit: 6, stunden: 32 },
+      { id: 17, vorname: 'Oliver', nachname: 'Sommer', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-03-01', probezeit: 0, stunden: 40, austritt: '2026-11-27' }
     ],
     vorgaenge: [
       { id: 1, art: 'Eintritt', pid: 1, datum: '2027-01-05',
@@ -132,24 +244,30 @@ KP.beispieldaten = function () {
         d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30' },
         done: { bestellen: '2026-11-30' },
         verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
-      { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31',
+      { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31', gemeldet: '2026-11-20',
         d: { postfach: 'shared', zugriff: 6, dateien: 6, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
-        done: { kenjo: '2026-11-20' },
-        verlauf: [['2026-11-20', 'Austritt gemeldet', 'Personal'], ['2026-11-20', 'Erledigt: Austritt in Kenjo erfassen', 'Personal']] },
+        done: {}, verlauf: [['2026-11-20', 'Austritt gemeldet', 'Personal']] },
       { id: 4, art: 'Wechsel', pid: 4, datum: '2026-12-16',
         d: { aenderungen: [['Team', 'Support', 'Consulting'], ['Position', 'Support Engineer', 'Junior Consultant'], ['Vorgesetzte Person', 'Carla Vogt', 'Paul Neumann']],
              alt: { team: 'Support', position: 'Support Engineer', chef: 13 }, neu: { team: 'Consulting', position: 'Junior Consultant', chef: 5 } },
         done: {},
         verlauf: [['2026-11-25', 'Wechsel gemeldet: Team Support → Consulting', 'Personal']] },
-      { id: 5, art: 'Eintritt', pid: 12, datum: '2026-12-07',
+      { id: 5, art: 'Eintritt', pid: 12, datum: '2026-11-30',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset', 'Maus und Tastatur'], buddy: 4, startZeit: '09:00' },
-        done: { vertrag: '2026-11-05', signatur: '2026-11-14', bestellen: '2026-11-15', lizenzen: '2026-11-29' },
-        verlauf: [['2026-11-02', 'Eintritt angelegt', 'Personal'], ['2026-11-05', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal'], ['2026-11-14', 'Erledigt: Unterschriebenen Vertrag ablegen', 'Personal'], ['2026-11-15', 'Erledigt: Gerät bestellen', 'Hardware'], ['2026-11-29', 'Erledigt: Lizenzen zuweisen', 'IT']] },
+        done: {}, verlauf: [['2026-10-26', 'Eintritt angelegt', 'Personal']] },
       { id: 6, art: 'Wechsel', pid: 11, datum: '2026-11-01',
         d: { aenderungen: [['Arbeitsmodell', 'Homeoffice', 'Hybrid'], ['Büro', 'kein Büro', 'Wismar']],
              alt: { modell: 'Homeoffice', buero: '' }, neu: { modell: 'Hybrid', buero: 'Wismar' }, angewendet: true },
-        done: { vertrag: '2026-10-16', info: '2026-10-23', attribute: '2026-11-02', gruppen: '2026-11-02', ausstattung: '2026-11-02', lizenzen: '2026-11-03' },
-        verlauf: [['2026-10-12', 'Wechsel gemeldet: Arbeitsmodell Homeoffice → Hybrid', 'Personal'], ['2026-10-16', 'Erledigt: Vertrag anpassen', 'Personal'], ['2026-10-23', 'Erledigt: Person und beide Teams informieren', 'Personal'], ['2026-11-02', 'Erledigt: Angaben in Kontor ändern', 'IT'], ['2026-11-02', 'Erledigt: Gruppen und Kanäle anpassen', 'IT'], ['2026-11-02', 'Erledigt: Ausstattung prüfen', 'Hardware'], ['2026-11-03', 'Erledigt: Lizenzen prüfen', 'IT']] }
+        done: {}, verlauf: [['2026-10-12', 'Wechsel gemeldet: Arbeitsmodell Homeoffice → Hybrid', 'Personal']] },
+      { id: 7, art: 'Eintritt', pid: 15, datum: '2026-06-22',
+        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 5, startZeit: '09:00' },
+        done: {}, verlauf: [['2026-05-18', 'Eintritt angelegt', 'Personal']] },
+      { id: 8, art: 'Eintritt', pid: 16, datum: '2026-10-05',
+        d: { geraet: 'MacBook', zubehoer: ['Monitor'], buddy: 6, startZeit: '09:00' },
+        done: {}, verlauf: [['2026-09-01', 'Eintritt angelegt', 'Personal']] },
+      { id: 9, art: 'Austritt', pid: 17, datum: '2026-11-27', gemeldet: '2026-10-20',
+        d: { postfach: 'shared', zugriff: 8, dateien: 8, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
+        done: {}, verlauf: [['2026-10-20', 'Austritt gemeldet', 'Personal']] }
     ],
     geraete: [
       { id: 'g1', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0193', pid: 1, status: 'Zu bestellen' },
@@ -157,13 +275,32 @@ KP.beispieldaten = function () {
       { id: 'g3', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0102', pid: 3, status: 'Rückgabe offen' },
       { id: 'g4', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5520', pid: 0, status: 'Frei' },
       { id: 'g5', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3308', pid: 4, status: 'Ausgegeben' },
-      { id: 'g6', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0207', pid: 12, status: 'Bestellt' },
+      { id: 'g6', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0207', pid: 12, status: 'Ausgegeben' },
       { id: 'g7', art: 'Dockingstation', modell: 'Lenovo USB-C Dock', sn: 'BSP-DCK-1142', pid: 0, status: 'Frei' },
       { id: 'g8', art: 'Laptop', modell: 'ThinkPad X1', sn: 'BSP-X1-0088', pid: 5, status: 'Ausgegeben' },
       { id: 'g9', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0155', pid: 4, status: 'Ausgegeben' },
       { id: 'g10', art: 'Laptop', modell: 'MacBook Pro 14', sn: 'BSP-MBP-2210', pid: 8, status: 'Ausgegeben' },
       { id: 'g11', art: 'Handy', modell: 'iPhone 15', sn: 'BSP-IPH-4471', pid: 7, status: 'Ausgegeben' },
-      { id: 'g12', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0231', pid: 0, status: 'Frei' }
+      { id: 'g12', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0231', pid: 0, status: 'Frei' },
+      { id: 'g13', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0164', pid: 15, status: 'Ausgegeben' },
+      { id: 'g14', art: 'Laptop', modell: 'MacBook Air 13', sn: 'BSP-MBA-7802', pid: 16, status: 'Ausgegeben' },
+      { id: 'g15', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0119', pid: 0, status: 'Frei' }
     ]
   };
+  /* Hakt alles ab, was bis zu einem Tag fällig war, außer den genannten Schritten. So passen die Beispiele zu jeder Checkliste. */
+  function erledige(id, bis, ausser) {
+    var v = d.vorgaenge.filter(function (x) { return x.id === id; })[0];
+    L.aufgaben(d, v).forEach(function (t) {
+      if (t.faellig > bis || (ausser || []).indexOf(t.key) >= 0 || v.done[t.key]) return;
+      v.done[t.key] = t.faellig; v.verlauf.push([t.faellig, 'Erledigt: ' + t.text, t.wer]);
+    });
+    v.verlauf = v.verlauf.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return a[0][0] < b[0][0] ? -1 : a[0][0] > b[0][0] ? 1 : a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
+  erledige(3, '2026-12-01');
+  erledige(5, '2026-12-01', ['datenschutz']);
+  erledige(6, '2099-12-31');
+  erledige(7, '2026-11-27');
+  erledige(8, '2026-12-01');
+  erledige(9, '2026-12-01', ['lizenzen']);
+  return d;
 };

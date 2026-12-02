@@ -21,6 +21,7 @@ Den ganzen fachlichen Hintergrund findest du in `BRIEFING.md`, die Originale (Tr
   - `index.html`
   - `assets/` (Logo, Favicon, `fonts/` mit Inter als woff2)
   - `docs/screenshots/` (Bilder der wichtigsten Seiten, hell und dunkel)
+  - `docs/RECHERCHE.md` (was beim Eintritt, Austritt und Wechsel üblich und vorgeschrieben ist, mit Quellen; Grundlage der Checklisten und der Pflicht-Markierungen)
   - `css/style.css`
   - `js/daten.js` (Beispieldaten, Listen, Checklisten-Vorlagen)
   - `js/logik.js` (Datum, Feiertage, Fälligkeiten, Prüfregeln, Zugehörigkeit; nur reine Funktionen)

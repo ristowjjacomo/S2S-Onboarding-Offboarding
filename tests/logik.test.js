@@ -106,10 +106,10 @@
   gleich('ß wird zu ss', L.mailTeil('Weiß'), 'weiss');
   gleich('Akzente fallen weg', L.mailTeil('José'), 'jose');
   gleich('Bindestrich bleibt, Apostroph fällt weg', [L.mailTeil('Müller-Lüdenscheidt'), L.mailTeil("O'Brien")], ['mueller-luedenscheidt', 'obrien']);
-  gleich('Nur der erste Vorname zählt', L.anmeldename('Anna Lena', 'Groß'), 'anna.gross@solutions2share.net');
-  gleich('Freie Adresse bleibt', L.freieAdresse(d, 'Nora', 'Lindqvist'), { adresse: 'nora.lindqvist@solutions2share.net', basis: 'nora.lindqvist@solutions2share.net', vergeben: false });
-  gleich('Vergebene Adresse bekommt eine Zahl', L.freieAdresse(d, 'Lena', 'Hoffmann').adresse, 'lena.hoffmann2@solutions2share.net');
-  gleich('Mit zweitem Vornamen wird der genommen', L.freieAdresse(d, 'Lena Marie', 'Hoffmann').adresse, 'lena.marie.hoffmann@solutions2share.net');
+  gleich('Nur der erste Vorname zählt', L.anmeldename('Anna Lena', 'Groß'), 'anna.gross@nordlicht.example');
+  gleich('Freie Adresse bleibt', L.freieAdresse(d, 'Nora', 'Lindqvist'), { adresse: 'nora.lindqvist@nordlicht.example', basis: 'nora.lindqvist@nordlicht.example', vergeben: false });
+  gleich('Vergebene Adresse bekommt eine Zahl', L.freieAdresse(d, 'Lena', 'Hoffmann').adresse, 'lena.hoffmann2@nordlicht.example');
+  gleich('Mit zweitem Vornamen wird der genommen', L.freieAdresse(d, 'Lena Marie', 'Hoffmann').adresse, 'lena.marie.hoffmann@nordlicht.example');
   gleich('Die eigene Adresse zählt nicht als vergeben', L.freieAdresse(d, 'Lena', 'Hoffmann', 1).vergeben, false);
 
   gruppe('Eingaben prüfen');
@@ -150,8 +150,8 @@
   gruppe('Zeitplan und Zähler mit den Beispieldaten');
   var v2 = d.vorgaenge[1], v5 = d.vorgaenge[4], v6 = d.vorgaenge[5];
   var a2 = L.aufgaben(d, v2, null, H);
-  gleich('Eintritt Werkstudent im Homeoffice hat 15 Schritte', a2.length, 15);
-  gleich('Eintritt im Büro ohne Studium hat 13 Schritte', L.aufgaben(d, v5, null, H).length, 13);
+  gleich('Eintritt Werkstudent im Homeoffice hat 29 Schritte', a2.length, 29);
+  gleich('Eintritt im Büro ohne Studium hat 25 Schritte', L.aufgaben(d, v5, null, H).length, 25);
   gleich('Der Zeitplan ist nach Datum sortiert', a2.every(function (t, i) { return i === 0 || a2[i - 1].faellig <= t.faellig; }), true);
   gleich('Kein Schritt vor oder nach dem Stichtag liegt auf einem freien Tag', a2.filter(function (t) { return t.soll !== v2.datum && L.freierTag(t.faellig, 'BY'); }).length, 0);
   gleich('Ein abgeschlossener Vorgang hat nichts Offenes', L.stand(d, v6, H).offen, 0);
@@ -168,9 +168,109 @@
   }); });
   gleich('Zähler für eigene Aufgaben passen zum Status der Schritte', [z.ueber, z.heute, z.woche], [eigen.ueber, eigen.heute, eigen.woche]);
   gleich('Zähler „wartet auf andere“ passt', z.wartet, wartet);
-  gleich('5 offene Vorgänge in den Beispieldaten', z.offen, 5);
+  gleich('8 offene Vorgänge in den Beispieldaten', z.offen, 8);
   gleich('Eintritte, Austritte und Wechsel ergeben zusammen die offenen Vorgänge', z.laufend.Eintritt + z.laufend.Austritt + z.laufend.Wechsel, z.offen);
   gleich('Heute ist in den Beispielen etwas fällig und etwas überfällig', z.heute > 0 && z.ueber > 0, true);
+
+  gruppe('Fristen aus dem Gesetz');
+  var F = L.fristen;
+  gleich('Anmeldung bei der Krankenkasse: 6 Wochen nach dem ersten Tag', F.svAnmeldung('2026-11-30'), '2027-01-11');
+  gleich('Abmeldung bei der Krankenkasse: 6 Wochen nach dem letzten Tag', F.svAbmeldung('2026-11-27'), '2027-01-08');
+  gleich('Abmeldung über den Jahreswechsel', F.svAbmeldung('2026-12-31'), '2027-02-11');
+  gleich('Vertragsbedingungen: erster Tag, 7 Tage, 1 Monat', F.nachweis('2027-01-05'), { erster: '2027-01-05', siebter: '2027-01-12', monat: '2027-02-05' });
+  gleich('Vertragsbedingungen: Monatsfrist am Monatsende', F.nachweis('2027-01-31').monat, '2027-02-28');
+  gleich('Änderung am Vertrag: spätestens am Tag des Wechsels', F.aenderung('2026-12-16'), '2026-12-16');
+  gleich('Befristung: spätestens am Tag vor dem Start', F.befristung('2026-12-28'), '2026-12-27');
+  gleich('Arbeitsuchend melden: 3 Monate vor dem Ende', F.arbeitsuchend('2027-06-30', '2026-11-20'), '2027-03-30');
+  gleich('Arbeitsuchend melden: bei weniger Zeit 3 Tage nach der Kündigung', F.arbeitsuchend('2026-12-31', '2026-11-20'), '2026-11-23');
+  gleich('Lohnsteuerbescheinigung: Ende Februar im Folgejahr', F.lohnsteuerbescheinigung('2026-11-27'), '2027-02-28');
+  gleich('Lohnsteuerbescheinigung: Ende Februar im Schaltjahr', F.lohnsteuerbescheinigung('2027-05-31'), '2028-02-29');
+  gleich('Lohnunterlagen bleiben 6 Jahre, bis zum Jahresende', F.aufbewahrung('2026-11-27', 6), '2032-12-31');
+  gleich('Übrige Akte bleibt 3 Jahre, bis zum Jahresende', F.aufbewahrung('2026-11-27', 3), '2029-12-31');
+  gleich('Frist nach Schlüssel finden', L.fristFuer('svAbmeldung', { datum: '2026-11-27' }), '2027-01-08');
+  gleich('Unbekannter Schlüssel hat keine Frist', L.fristFuer('gibtEsNicht', { datum: '2026-11-27' }) || '', '');
+
+  gruppe('Semester und Immatrikulation');
+  gleich('Anfang Dezember läuft das Wintersemester', L.semester('2026-12-02'), { name: 'Wintersemester 2026/27', von: '2026-10-01', bis: '2027-03-31' });
+  gleich('Im Februar läuft noch dasselbe Wintersemester', L.semester('2027-02-01').name, 'Wintersemester 2026/27');
+  gleich('Am 01.04. beginnt das Sommersemester', L.semester('2027-04-01'), { name: 'Sommersemester 2027', von: '2027-04-01', bis: '2027-09-30' });
+  gleich('Am 30.09. läuft noch das Sommersemester', L.semester('2027-09-30').name, 'Sommersemester 2027');
+  gleich('Am 01.10. beginnt das Wintersemester', L.semester('2027-10-01').name, 'Wintersemester 2027/28');
+  gleich('Bescheinigung liegt vor: alles gut', L.imma({ immaBis: '2027-03-31' }, H).lage, 'ok');
+  gleich('Nächstes Semester steht fest', L.imma({ immaBis: '2027-03-31' }, H).naechstes.name, 'Sommersemester 2027');
+  gleich('30 Tage vor dem neuen Semester wird es gelb', L.imma({ immaBis: '2027-03-31' }, '2027-03-10').lage, 'bald');
+  gleich('Altes Semester ist vorbei: Bescheinigung fehlt', L.imma({ immaBis: '2026-09-30' }, H).lage, 'fehlt');
+  gleich('Ohne Angabe fehlt die Bescheinigung für das laufende Semester', [L.imma({}, H).lage, L.imma({}, H).naechstes.name], ['fehlt', 'Wintersemester 2026/27']);
+  gleich('„Liegt vor“ verlängert bis zum Ende des fälligen Semesters', L.immaVerlaengert({ immaBis: '2026-09-30' }, H), '2027-03-31');
+
+  gruppe('Phasen');
+  function ph(id, heute) { var v = d.vorgaenge[id - 1]; return L.phaseJetzt(v, L.person(d, v.pid), heute || H).key; }
+  gleich('Die Beispiele zeigen jede Phase', [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (id) { return ph(id); }), ['pre', 'pre', 'uebergabe', 'vor', 'woche1', 'nach', 'integ', 'orient', 'nach']);
+  var p5 = L.phasen(v5, L.person(d, 12), H);
+  gleich('Eintritt mit Probezeit hat 5 Phasen', p5.map(function (x) { return x.key; }), ['pre', 'tag1', 'woche1', 'orient', 'integ']);
+  gleich('Zwei Phasen sind vorbei, eine läuft, zwei kommen', p5.map(function (x) { return x.lage; }), ['vorbei', 'vorbei', 'jetzt', 'kommt', 'kommt']);
+  gleich('Die erste Woche geht vom 2. bis zum 8. Tag', [p5[2].von, p5[2].bis], ['2026-12-01', '2026-12-07']);
+  gleich('Die Orientierung endet nach 3 Monaten', p5[3].bis, '2027-02-27');
+  gleich('Am ersten Tag läuft die Phase „Erster Tag“', ph(5, '2026-11-30'), 'tag1');
+  gleich('Am Tag davor läuft noch die Vorbereitung', ph(5, '2026-11-29'), 'pre');
+  gleich('Am 8. Tag danach beginnt die Orientierung', ph(5, '2026-12-08'), 'orient');
+  gleich('Nach der Probezeit ist der Zeitplan durchlaufen', ph(5, '2027-06-15'), 'ende');
+  var p3 = L.phasen(d.vorgaenge[2], L.person(d, 3), H);
+  gleich('Austritt hat 4 Phasen', p3.map(function (x) { return x.key; }), ['meldung', 'uebergabe', 'letzter', 'nach']);
+  gleich('Die erste Phase beim Austritt dauert eine Woche ab der Meldung', p3[0].bis, '2026-11-27');
+  gleich('Am letzten Tag läuft die Phase „Letzter Tag“', ph(3, '2026-12-31'), 'letzter');
+  gleich('Am Tag nach dem letzten Tag beginnt die Nachbereitung', ph(3, '2027-01-01'), 'nach');
+  gleich('Der Tag der Meldung steht im Vorgang', L.gemeldet(d.vorgaenge[2]), '2026-11-20');
+  gleich('Ohne Angabe gilt der erste Eintrag im Verlauf', L.gemeldet({ datum: '2026-12-31', verlauf: [['2026-11-02', 'Austritt gemeldet', 'Personal']] }), '2026-11-02');
+  gleich('Wechsel hat 3 Phasen', L.phasen(d.vorgaenge[3], L.person(d, 4), H).map(function (x) { return x.key; }), ['vor', 'tag', 'nach']);
+  gleich('Jeder Schritt im Zeitplan liegt in einer Phase des Vorgangs', d.vorgaenge.every(function (v) {
+    var keys = L.phasen(v, L.person(d, v.pid), H).map(function (x) { return x.key; });
+    return L.aufgaben(d, v, null, H).every(function (t) { return keys.indexOf(t.phase) >= 0; });
+  }), true);
+
+  gruppe('Fälligkeit mit Frist, Meldung und Probezeit');
+  var pE = L.person(d, 12), v3 = d.vorgaenge[2], pS = L.person(d, 3), v7 = d.vorgaenge[6], pD = L.person(d, 15);
+  gleich('Ein Schritt rutscht nie hinter die Frist', (function (f) { return [f.datum, f.frist, !!f.gekappt]; })(L.termin({ tage: 60, frist: 'svAnmeldung' }, v5, pE)), ['2027-01-11', '2027-01-11', true]);
+  gleich('Vor der Frist bleibt der geplante Tag', (function (f) { return [f.datum, f.frist, !!f.gekappt]; })(L.termin({ tage: 7, frist: 'svAnmeldung' }, v5, pE)), ['2026-12-07', '2027-01-11', false]);
+  gleich('Fällt die Frist auf den Sonntag nach Weihnachten, gilt der 24.12.', L.termin({ tage: 0, frist: 'befristung' }, d.vorgaenge[1], L.person(d, 2)).datum, '2026-12-24');
+  gleich('Tage ab der Meldung: Samstag rutscht auf Montag', L.termin({ tage: 1, ab: 'meldung' }, v3, pS).datum, '2026-11-23');
+  gleich('Am Tag der Meldung bleibt der Tag der Meldung', L.termin({ tage: 0, ab: 'meldung' }, v3, pS).datum, '2026-11-20');
+  gleich('Tage vor Ende der Probezeit', L.termin({ tage: -21, ab: 'probezeit' }, v7, pD).datum, '2026-11-30');
+  gleich('Text „vor Ende der Probezeit“', L.wannText({ tage: -14, ab: 'probezeit' }), '14 Tage vor Ende der Probezeit');
+  gleich('Text „nach der Meldung“', L.wannText({ tage: 2, ab: 'meldung' }), '2 Tage nach der Meldung');
+  gleich('Text „am Tag der Meldung“', L.wannText({ tage: 0, ab: 'meldung' }), 'am Tag der Meldung');
+
+  gruppe('Pflichtschritte und Bedingungen');
+  var alle = [].concat(d.vorlagen.Eintritt, d.vorlagen.Austritt, d.vorlagen.Wechsel);
+  gleich('Jede Pflicht-Markierung hat einen Eintrag mit Grund, Quelle und Link', alle.filter(function (t) { var q = KP.PFLICHTEN[t.pflicht]; return t.pflicht && !(q && q.titel && q.grund && q.quelle && /^https:\/\//.test(q.url)); }).map(function (t) { return t.key; }), []);
+  gleich('Jeder Schritt hat einen Satz „Warum?“', alle.filter(function (t) { return !t.hilfe; }).map(function (t) { return t.key; }), []);
+  gleich('Jeder Schritt hat eine Phase, die es gibt', ['Eintritt', 'Austritt', 'Wechsel'].every(function (art) {
+    var keys = L.PHASEN[art].map(function (x) { return x[0]; });
+    return d.vorlagen[art].every(function (t) { return keys.indexOf(t.phase) >= 0; });
+  }), true);
+  gleich('Jede Bedingung hat einen Text', alle.filter(function (t) { return t.bed && !KP.LISTEN.bedingung[t.bed]; }).map(function (t) { return t.key; }), []);
+  gleich('Jede Frist in den Vorlagen lässt sich ausrechnen', alle.filter(function (t) { return t.frist && !L.fristFuer(t.frist, { datum: '2026-12-31' }); }).map(function (t) { return t.key; }), []);
+  gleich('Schlüssel sind je Checkliste eindeutig', ['Eintritt', 'Austritt', 'Wechsel'].every(function (art) {
+    var k = d.vorlagen[art].map(function (t) { return t.key; });
+    return k.every(function (x, i) { return k.indexOf(x) === i; });
+  }), true);
+  var a5 = L.aufgaben(d, v5, null, H), sv = a5.filter(function (t) { return t.key === 'svAn'; })[0];
+  gleich('Anmeldung bei der Krankenkasse liegt bei Lohn, ist Pflicht und hat eine Frist', [sv.wer, sv.pflicht, sv.frist, sv.eigen], ['Lohn', 'svAnmeldung', '2027-01-11', false]);
+  var a9 = L.aufgaben(d, d.vorgaenge[8], null, H), ab = a9.filter(function (t) { return t.key === 'svAb'; })[0];
+  gleich('Abmeldung hat die Frist 6 Wochen nach dem letzten Tag', [ab.frist, ab.faellig <= ab.frist], ['2027-01-08', true]);
+  var frei = { typ: 'Freelancer', modell: 'Homeoffice', land: 'Germany', buero: '', probezeit: 0 };
+  var aF = L.aufgaben(d, { art: 'Eintritt', datum: '2027-02-01', d: { geraet: 'Kein Gerät' }, done: {}, verlauf: [] }, frei, H).map(function (t) { return t.key; });
+  gleich('Freelancer: Prüfung der Selbstständigkeit ist dabei', aF.indexOf('status') >= 0, true);
+  gleich('Freelancer: keine Schritte für Lohn, Arbeitsschutz und Zeiterfassung', ['unterlagen', 'svAn', 'elstam', 'unterweisung', 'zuhause', 'zeit', 'vorsorge'].filter(function (k) { return aF.indexOf(k) >= 0; }), []);
+  gleich('Freelancer: Vertraulichkeit gilt trotzdem', aF.indexOf('datenschutz') >= 0, true);
+  var aE = L.aufgaben(d, { art: 'Eintritt', datum: '2027-02-01', d: { geraet: 'Laptop Windows' }, done: {}, verlauf: [] }, { typ: 'EOR', modell: 'Office', land: 'Georgia nonEU', buero: 'Tbilisi', probezeit: 0 }, H).map(function (t) { return t.key; });
+  gleich('Über Dienstleister: Abstimmung ist dabei, Lohn und Krankenkasse nicht', [aE.indexOf('eor') >= 0, aE.indexOf('svAn') >= 0, aE.indexOf('elstam') >= 0], [true, false, false]);
+  gleich('Befristung prüfen nur bei befristetem Vertrag', [a2.some(function (t) { return t.key === 'befristet'; }), a5.some(function (t) { return t.key === 'befristet'; })], [true, false]);
+  gleich('Arbeitsplatz zuhause nur bei Homeoffice und Hybrid', [L.passt('zuhause', {}, { modell: 'Hybrid', typ: 'Mitarbeiter' }), L.passt('zuhause', {}, { modell: 'Office', typ: 'Mitarbeiter' })], [true, false]);
+  gleich('Kündigung auf Papier nicht, wenn die Befristung endet', [L.passt('schrift', { d: { austrittArt: 'Kündigung' } }, pS), L.passt('schrift', { d: { austrittArt: 'Befristung endet' } }, pS)], [true, false]);
+  gleich('Hinweis auf die Agentur für Arbeit nicht bei Ruhestand', [L.passt('agentur', { d: { austrittArt: 'Aufhebungsvertrag' } }, pS), L.passt('agentur', { d: { austrittArt: 'Ruhestand' } }, pS)], [true, false]);
+  gleich('Aufhebungsvertrag ändert den Text des ersten Schritts', /Aufhebungsvertrag/.test(L.aufgaben(d, { art: 'Austritt', datum: '2026-12-31', gemeldet: '2026-11-20', d: { austrittArt: 'Aufhebungsvertrag' }, done: {}, verlauf: [] }, pS, H).filter(function (t) { return t.key === 'kuendigung'; })[0].text), true);
+  gleich('Firmenadresse nutzt die erfundene Endung', L.DOMAIN, '@nordlicht.example');
 
   /* Ausgabe */
   var html = gruppen.map(function (g) {

@@ -97,6 +97,88 @@ KP.logik = (function () {
   function planEnde(start) { return plusTage(plusMonate(start, 3), -1); }
   function planVerlaengert(bis) { return planEnde(plusTage(bis, 1)); }
 
+  /* ---------- Fristen, die das Gesetz vorgibt ---------- */
+  /* Quellen und Stand stehen in docs/RECHERCHE.md. Jede Funktion gibt den letzten erlaubten Tag zurück. */
+  function jahresende(s, jahre) { return (Number(s.slice(0, 4)) + (jahre || 0)) + '-12-31'; }
+  var fristen = {
+    /* Anmeldung bei der Krankenkasse: mit der ersten Abrechnung, spätestens sechs Wochen nach Beginn (§ 6 DEÜV). */
+    svAnmeldung: function (eintritt) { return plusTage(eintritt, 42); },
+    /* Abmeldung: mit der nächsten Abrechnung, spätestens sechs Wochen nach dem Ende (§ 8 DEÜV). */
+    svAbmeldung: function (austritt) { return plusTage(austritt, 42); },
+    /* Vertragsbedingungen aushändigen (§ 2 NachwG): gestaffelt am ersten Tag, am siebten Kalendertag und nach einem Monat. */
+    nachweis: function (eintritt) { return { erster: eintritt, siebter: plusTage(eintritt, 7), monat: plusMonate(eintritt, 1) }; },
+    /* Eine Änderung muss spätestens an dem Tag mitgeteilt sein, an dem sie gilt (§ 3 NachwG). */
+    aenderung: function (wechsel) { return wechsel; },
+    /* Eine Befristung muss unterschrieben sein, bevor die Arbeit beginnt (§ 14 Abs. 4 TzBfG): spätestens am Tag davor. */
+    befristung: function (eintritt) { return plusTage(eintritt, -1); },
+    /* Arbeitsuchend melden (§ 38 SGB III): drei Monate vor dem Ende. Ist bis dahin weniger Zeit, innerhalb von drei Tagen, nachdem das Ende feststeht. */
+    arbeitsuchend: function (ende, kenntnis) { var drei = plusMonate(ende, -3), kurz = plusTage(kenntnis, 3); return drei >= kurz ? drei : kurz; },
+    /* Lohnsteuerbescheinigung an das Finanzamt: bis Ende Februar des Folgejahres (§ 41b EStG). */
+    lohnsteuerbescheinigung: function (austritt) { return plusTage((Number(austritt.slice(0, 4)) + 1) + '-03-01', -1); },
+    /* Aufbewahren bis zum Ende des Kalenderjahres plus die genannten Jahre. */
+    aufbewahrung: function (austritt, jahre) { return jahresende(austritt, jahre); }
+  };
+  /* Die Frist eines Schritts für einen bestimmten Vorgang. '' heißt: keine feste Frist. */
+  function fristFuer(key, v) {
+    if (key === 'svAnmeldung') return fristen.svAnmeldung(v.datum);
+    if (key === 'svAbmeldung') return fristen.svAbmeldung(v.datum);
+    if (key === 'nachweis') return fristen.nachweis(v.datum).erster;
+    if (key === 'aenderung') return fristen.aenderung(v.datum);
+    if (key === 'befristung') return fristen.befristung(v.datum);
+    if (key === 'lohnsteuerbescheinigung') return fristen.lohnsteuerbescheinigung(v.datum);
+    return '';
+  }
+
+  /* ---------- Semester (für die Immatrikulationsbescheinigung) ---------- */
+  /* Sommersemester 01.04. bis 30.09., Wintersemester 01.10. bis 31.03. */
+  function semester(s) {
+    var j = Number(s.slice(0, 4)), md = s.slice(5);
+    if (md >= '04-01' && md <= '09-30') return { name: 'Sommersemester ' + j, von: j + '-04-01', bis: j + '-09-30' };
+    var start = md >= '10-01' ? j : j - 1;
+    return { name: 'Wintersemester ' + start + '/' + String(start + 1).slice(2), von: start + '-10-01', bis: (start + 1) + '-03-31' };
+  }
+  /* Bis wann gilt die Bescheinigung, die vorliegt? Danach braucht es eine neue für das nächste Semester.
+     lage: fehlt (Semester läuft schon ohne Bescheinigung), bald (in den nächsten 30 Tagen fällig) oder ok. */
+  function imma(p, heute) {
+    var bis = p.immaBis || '';
+    if (!bis) { var jetztSem = semester(jetzt(heute)); return { lage: 'fehlt', naechstes: jetztSem, faellig: jetztSem.von, bis: '' }; }
+    var naechstes = semester(plusTage(bis, 1)), n = tage(naechstes.von, heute);
+    return { lage: n <= 0 ? 'fehlt' : (n <= 30 ? 'bald' : 'ok'), naechstes: naechstes, faellig: naechstes.von, bis: bis };
+  }
+  function immaVerlaengert(p, heute) { return imma(p, heute).naechstes.bis; }
+
+  /* ---------- Phasen ---------- */
+  var PHASEN = {
+    Eintritt: [['pre', 'Vor dem ersten Tag'], ['tag1', 'Erster Tag'], ['woche1', 'Erste Woche'], ['orient', 'Orientierung'], ['integ', 'Bis Ende der Probezeit']],
+    Austritt: [['meldung', 'Austritt steht fest'], ['uebergabe', 'Übergabe'], ['letzter', 'Letzter Tag'], ['nach', 'Nachbereitung']],
+    Wechsel: [['vor', 'Vorbereitung'], ['tag', 'Tag des Wechsels'], ['nach', 'Danach']]
+  };
+  /* Wann wurde der Vorgang gemeldet? Daran hängen die ersten Schritte beim Austritt. */
+  function gemeldet(v) { return v.gemeldet || ((v.verlauf || [])[0] || [])[0] || v.datum; }
+  /* Die Phasen eines Vorgangs mit Zeitraum und Lage (vorbei, jetzt, kommt). Ein leeres „von“ oder „bis“ heißt: offen. */
+  function phasen(v, p, heute) {
+    var s = v.datum, h = jetzt(heute), roh;
+    if (v.art === 'Eintritt') {
+      var drei = plusTage(plusMonate(s, 3), -1), probe = probezeitEnde(s, (p || {}).probezeit || 0);
+      roh = [['', plusTage(s, -1)], [s, s], [plusTage(s, 1), plusTage(s, 7)], [plusTage(s, 8), drei], [plusTage(drei, 1), probe > drei ? probe : '-']];
+    } else if (v.art === 'Austritt') {
+      var g = gemeldet(v), ende = plusTage(g, 7) < s ? plusTage(g, 7) : plusTage(s, -1);
+      roh = [['', ende], [plusTage(ende, 1), plusTage(s, -1)], [s, s], [plusTage(s, 1), '']];
+    } else {
+      roh = [['', plusTage(s, -1)], [s, s], [plusTage(s, 1), '']];
+    }
+    return PHASEN[v.art].map(function (ph, i) {
+      var von = roh[i][0], bis = roh[i][1];
+      return { key: ph[0], name: ph[1], von: von, bis: bis, lage: bis && h > bis ? 'vorbei' : (von && h < von ? 'kommt' : 'jetzt') };
+    }).filter(function (ph) { return ph.bis !== '-' && !(ph.von && ph.bis && ph.von > ph.bis); });
+  }
+  /* In welcher Phase steht der Vorgang heute? Nach der letzten Phase: key „ende“. */
+  function phaseJetzt(v, p, heute) {
+    var liste = phasen(v, p, heute), da = liste.filter(function (ph) { return ph.lage === 'jetzt'; })[0];
+    if (da) { var i = liste.indexOf(da); return { key: da.key, name: da.name, bis: da.bis, naechste: liste[i + 1] || null }; }
+    return { key: 'ende', name: 'Zeitplan durchlaufen', bis: '', naechste: null };
+  }
+
   /* ---------- Personen ---------- */
   function person(d, id) {
     id = Number(id);
@@ -110,7 +192,8 @@ KP.logik = (function () {
     return String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
       .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9-]+/g, '').replace(/^-+|-+$/g, '');
   }
-  var DOMAIN = '@solutions2share.net';
+  /* Erfundene Mail-Endung, solange die Seite öffentlich ist. */
+  var DOMAIN = '@nordlicht.example';
   function vornamen(vor) { return String(vor || '').trim().split(/\s+/).filter(Boolean); }
   /* Die übliche Adresse: erster Vorname, Punkt, Nachname. */
   function anmeldename(vor, nach) { return (mailTeil(vornamen(vor)[0]) || 'vorname') + '.' + (mailTeil(nach) || 'nachname') + DOMAIN; }
@@ -186,18 +269,45 @@ KP.logik = (function () {
     if (bed === 'probezeit') return p.probezeit > 0;
     if (bed === 'notiz') return !!d.notiz;
     if (bed === 'shared') return d.postfach === 'shared';
+    /* Angestellt bei uns, mit Lohnabrechnung in Deutschland: fest Angestellte und Werkstudenten. */
+    if (bed === 'angestellt') return p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent';
+    if (bed === 'intern') return p.typ !== 'Freelancer';
+    if (bed === 'freelancer') return p.typ === 'Freelancer';
+    if (bed === 'eor') return p.typ === 'EOR';
+    if (bed === 'befristet') return !!p.befristetBis && (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent');
+    if (bed === 'zuhause') return (p.modell === 'Homeoffice' || p.modell === 'Hybrid') && p.typ !== 'Freelancer';
+    if (bed === 'schrift') return (d.austrittArt === 'Kündigung' || d.austrittArt === 'Aufhebungsvertrag') && p.typ !== 'Freelancer' && p.typ !== 'EOR';
+    if (bed === 'agentur') return d.austrittArt !== 'Ruhestand' && (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent');
     return true;
   }
   /* Wann ist ein Schritt fällig?
      „soll“ ist der rechnerische Tag. Fällt er auf ein Wochenende oder einen Feiertag, wird er verlegt:
-     Schritte vor dem Stichtag auf den Werktag davor, Schritte nach dem Stichtag auf den Werktag danach
-     (ein Konto darf nicht gesperrt werden, bevor der letzte Arbeitstag vorbei ist). Schritte am Stichtag selbst bleiben. */
-  function faelligkeit(tageOffset, stichtag, p) {
-    var reg = region(p), soll, davor = true;
-    if (tageOffset === 'probezeit') soll = plusTage(probezeitEnde(stichtag, p.probezeit || 6), -14);
-    else { soll = plusTage(stichtag, tageOffset); davor = tageOffset < 0; if (tageOffset === 0) return { datum: soll, soll: soll, grund: '' }; }
+     Schritte vor dem Bezugstag auf den Werktag davor, Schritte danach auf den Werktag danach
+     (ein Konto darf nicht gesperrt werden, bevor der letzte Arbeitstag vorbei ist). Schritte am Bezugstag selbst bleiben.
+     Bezugstag ist der Stichtag des Vorgangs. Mit ab = 'probezeit' ist es das Ende der Probezeit, mit ab = 'meldung' der Tag der Meldung. */
+  function verlegt(soll, davor, reg) {
     var grund = freierTag(soll, reg);
     return { datum: grund ? (davor ? werktagDavor(soll, reg) : werktagDanach(soll, reg)) : soll, soll: soll, grund: grund };
+  }
+  function faelligkeit(tageOffset, stichtag, p) {
+    var reg = region(p);
+    if (tageOffset === 'probezeit') return verlegt(plusTage(probezeitEnde(stichtag, p.probezeit || 6), -14), true, reg);
+    var soll = plusTage(stichtag, tageOffset);
+    return tageOffset === 0 ? { datum: soll, soll: soll, grund: '' } : verlegt(soll, tageOffset < 0, reg);
+  }
+  /* Der Termin eines Schritts aus der Checkliste für einen Vorgang. Hat der Schritt eine gesetzliche Frist,
+     liegt er nie dahinter: Die Frist zieht ihn notfalls nach vorn, immer auf einen Werktag. */
+  function termin(t, v, p) {
+    var reg = region(p), f, frist = '';
+    if (t.ab === 'probezeit') f = verlegt(plusTage(probezeitEnde(v.datum, p.probezeit || 6), t.tage), true, reg);
+    else if (t.ab === 'meldung') { var soll = plusTage(gemeldet(v), t.tage); f = t.tage === 0 ? { datum: soll, soll: soll, grund: '' } : verlegt(soll, false, reg); }
+    else f = faelligkeit(t.tage, v.datum, p);
+    if (t.frist) {
+      frist = fristFuer(t.frist, v);
+      if (frist) { var spaetestens = werktagDavor(frist, reg); if (f.datum > spaetestens) f = { datum: spaetestens, soll: f.soll, grund: f.grund, gekappt: true }; }
+    }
+    f.frist = frist;
+    return f;
   }
   /* Status eines Schritts: erledigt, ueberfaellig, heute, bald (in den nächsten 7 Tagen) oder geplant. */
   function lage(erledigt, faellig, heute) {
@@ -205,17 +315,20 @@ KP.logik = (function () {
     var n = tage(faellig, heute);
     return n < 0 ? 'ueberfaellig' : (n === 0 ? 'heute' : (n <= 7 ? 'bald' : 'geplant'));
   }
-  /* Der Zeitplan eines Vorgangs: alle Schritte mit Datum, Zuständigkeit und Status. */
+  /* Der Zeitplan eines Vorgangs: alle Schritte mit Datum, Phase, Zuständigkeit und Status. */
   function aufgaben(d, v, pFest, heute) {
     var p = pFest || person(d, v.pid) || {};
+    var ph = phasen(v, p, heute), keys = ph.map(function (x) { return x.key; }), letzte = keys[keys.length - 1];
     return d.vorlagen[v.art].filter(function (t) { return t.aktiv && passt(t.bed, v, p); }).map(function (t, i) {
-      var f = faelligkeit(t.tage, v.datum, p);
+      var f = termin(t, v, p);
       var text = t.text;
       if (t.key === 'postfach' && v.d.zugriff) text = 'Mails für das Team aufheben, ' + name(d, v.d.zugriff) + ' darf sie lesen';
       if (t.key === 'dateien' && v.d.dateien) text = 'Dateien an ' + name(d, v.d.dateien) + ' übergeben';
       if (t.key === 'ersterTag' && p.chef && name(d, p.chef)) text = 'Begrüßung am ersten Tag durch ' + name(d, p.chef);
+      if (t.key === 'kuendigung' && v.d.austrittArt === 'Aufhebungsvertrag') text = 'Aufhebungsvertrag von beiden Seiten auf Papier unterschreiben';
       var erledigt = (v.done || {})[t.key] || '';
-      return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll, grund: f.grund,
+      return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', pflicht: t.pflicht || '', phase: keys.indexOf(t.phase) >= 0 ? t.phase : letzte,
+        faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll && !f.gekappt, grund: f.grund, frist: f.frist || '',
         erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: t.wer === 'Personal' || t.wer === 'Team', nr: i };
     }).sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.nr - b.nr; });
   }
@@ -238,11 +351,16 @@ KP.logik = (function () {
     if (w) return { k: 'wechselt', t: 'Wechselt am ' + de(w.datum) };
     return { k: 'aktiv', t: 'Aktiv' };
   }
+  /* „3 Tage vorher“. Nimmt eine Zahl oder einen Schritt aus der Checkliste. */
   function wannText(t) {
-    if (t === 'probezeit') return '14 Tage vor Ende der Probezeit';
-    if (t === 0) return 'am Tag selbst';
-    var n = Math.abs(t);
-    return n + (n === 1 ? ' Tag ' : ' Tage ') + (t < 0 ? 'vorher' : 'danach');
+    var ab = '', n = t;
+    if (t === 'probezeit') { ab = 'probezeit'; n = -14; }
+    else if (t && typeof t === 'object') { ab = t.ab || ''; n = t.tage; }
+    var z = Math.abs(n), tageWort = z + (z === 1 ? ' Tag' : ' Tage');
+    if (ab === 'probezeit') return n === 0 ? 'am Ende der Probezeit' : tageWort + (n < 0 ? ' vor' : ' nach') + ' Ende der Probezeit';
+    if (ab === 'meldung') return n === 0 ? 'am Tag der Meldung' : tageWort + ' nach der Meldung';
+    if (n === 0) return 'am Tag selbst';
+    return tageWort + (n < 0 ? ' vorher' : ' danach');
   }
   /* Alle Zähler der Oberfläche an einer Stelle, damit Zahlen und Listen nie auseinanderlaufen. */
   function zahlen(d, heute) {
@@ -264,6 +382,7 @@ KP.logik = (function () {
   return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     ostern: ostern, feiertag: feiertag, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
+    fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,
     person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
