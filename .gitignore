@@ -3,3 +3,5 @@ referenz/
 quellen/
 .DS_Store
 Thumbs.db
+__pycache__/
+tests/ablauf/bilder/

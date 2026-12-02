@@ -30,6 +30,8 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.010"/>',
     warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.010"/>',
     minus: '<path d="M6 12h12"/>',
+    halb: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor" stroke="none"/>',
+    entwurf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     plus: '<path d="M12 6v12M6 12h12"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>',
@@ -99,16 +101,58 @@
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
-      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
+      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, beruehrt: {}, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
   var route = { seite: 'uebersicht', id: '', q: new URLSearchParams('') };
-  /* Angefangene Formulare bleiben erhalten, auch wenn die Seite neu geladen wird. */
-  function ladeEntwurf() {
-    try { var x = JSON.parse(hole(ENTWURF)); if (x && x.e && x.a && x.x) { ui.e = Object.assign(leerE(), x.e); ui.a = Object.assign(leerA(), x.a); ui.x = Object.assign(leerX(), x.x); } } catch (err) { /* kein Entwurf */ }
+  /* Angefangene Formulare bleiben als Entwürfe liegen. Es gibt mehrere nebeneinander, und sie überstehen das Neuladen. */
+  var F_LEER = { e: leerE, a: leerA, x: leerX };
+  var EN = { akt: { e: '', a: '', x: '' }, zeit: {}, seit: {} };
+  function uhr() { var t = new Date(); return ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
+  function leseEntwuerfe() {
+    try { var x = JSON.parse(hole(ENTWURF)); if (x && Array.isArray(x.liste)) return { liste: x.liste, akt: Object.assign({ e: '', a: '', x: '' }, x.akt) }; } catch (err) { /* kein Entwurf */ }
+    return { liste: [], akt: { e: '', a: '', x: '' } };
   }
-  function speichereEntwurf() { lege(ENTWURF, JSON.stringify({ e: ui.e, a: ui.a, x: ui.x })); }
+  function schreibeEntwuerfe(liste) { var js = JSON.stringify({ liste: liste, akt: EN.akt }); if (hole(ENTWURF) !== js) lege(ENTWURF, js); }
+  function ladeEntwurf() {
+    var st = leseEntwuerfe();
+    EN.akt = st.akt;
+    ['e', 'a', 'x'].forEach(function (art) {
+      var n = st.liste.filter(function (q) { return q.id === EN.akt[art] && q.art === art; })[0];
+      if (n) { ui[art] = Object.assign(F_LEER[art](), n.f); ui[art + 'Versuch'] = n.v || {}; EN.zeit[art] = n.zeit; EN.seit[art] = n.seit; }
+      else { EN.akt[art] = ''; ui[art] = F_LEER[art](); ui[art + 'Versuch'] = {}; }
+    });
+  }
+  /* Schreibt die drei offenen Formulare in die Liste der Entwürfe. Leere Formulare stehen nicht in der Liste. */
+  function speichereEntwurf() {
+    var liste = leseEntwuerfe().liste;
+    ['e', 'a', 'x'].forEach(function (art) {
+      var id = EN.akt[art], i = -1, js = JSON.stringify(ui[art]);
+      liste.forEach(function (n, k) { if (n.id === id) i = k; });
+      if (!angefangen(ui[art], F_LEER[art])) { if (i >= 0) liste.splice(i, 1); EN.akt[art] = ''; EN.zeit[art] = ''; return; }
+      if (i < 0) {
+        id = EN.akt[art] = id || 'n' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+        liste.push({ id: id, art: art, f: JSON.parse(js), v: ui[art + 'Versuch'], seit: HEUTE, ms: Date.now(), zeit: uhr(), feld: '' });
+        i = liste.length - 1;
+      }
+      var n = liste[i];
+      if (JSON.stringify(n.f) !== js) { n.f = JSON.parse(js); n.ms = Date.now(); n.zeit = uhr(); }
+      n.v = ui[art + 'Versuch']; if (ui.letztesFeld[art]) n.feld = ui.letztesFeld[art];
+      EN.zeit[art] = n.zeit; EN.seit[art] = n.seit;
+    });
+    schreibeEntwuerfe(liste);
+    return liste;
+  }
   function angefangen(jetzt, leerFn) { var l = leerFn(); l.step = jetzt.step; return JSON.stringify(jetzt) !== JSON.stringify(l); }
+  /* Legt das offene Formular zur Seite und fängt ein leeres an. Der alte Stand bleibt als Entwurf in der Liste. */
+  function neuerEntwurf(art) { speichereEntwurf(); EN.akt[art] = ''; ui[art] = F_LEER[art](); ui[art + 'Versuch'] = {}; ui.beruehrt = {}; ui.letztesFeld[art] = ''; }
+  function oeffneEntwurf(id) {
+    var n = speichereEntwurf().filter(function (q) { return q.id === id; })[0];
+    if (!n) return null;
+    EN.akt[n.art] = id; ui[n.art] = Object.assign(F_LEER[n.art](), n.f); ui[n.art + 'Versuch'] = n.v || {}; ui.beruehrt = {}; ui.letztesFeld[n.art] = n.feld || '';
+    speichereEntwurf();
+    return n;
+  }
   ladeEntwurf();
 
   /* ---------- Bausteine ---------- */
@@ -165,12 +209,19 @@
       return '<button type="button" class="chip' + (w === aktiv ? ' an' : '') + (c.ton ? ' c-' + c.ton : '') + '" aria-pressed="' + (w === aktiv) + '" data-akt="setze" data-pfad="' + pfad + '" data-wert="' + esc(w) + '">' + esc(t) + (c.n !== undefined ? ' <span class="zahl">' + c.n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
-  /* Ein Eingabefeld mit Label, Hinweis und roter Meldung, wenn etwas fehlt. */
+  /* Ein Eingabefeld in drei festen Zeilen: Label, Feld, Meldungen. So stehen Felder in einer Reihe immer auf gleicher Höhe.
+     Fehlt eine Pflichtangabe, ist das Feld ruhig markiert. Rot wird es erst bei einem falschen Format oder beim Anlegen. */
+  var SANFT = {};
+  function meldungen(id, o, sanft) {
+    return '<div class="feld-unten">' + (o.fehler ? '<p class="' + (sanft ? 'fehlt-text' : 'fehler') + '" id="' + id + '-f">' + icon(sanft ? 'info' : 'warn') + '<span>' + esc(o.fehler) + '</span></p>' : '') +
+      (o.hinweis ? '<p class="hinweis' + (o.achtung ? ' achtung' : '') + '" id="' + id + '-h">' + o.hinweis + '</p>' : '') + '</div>';
+  }
   function feld(o) {
-    var id = 'f-' + o.pfad.replace(/[^a-z0-9]/gi, '-');
+    var id = 'f-' + o.pfad.replace(/[^a-z0-9]/gi, '-'), sanft = !!(o.fehler && SANFT[o.pfad]), offen = ui.wofuer === id;
     var beschr = (o.fehler ? id + '-f ' : '') + (o.hinweis ? id + '-h' : '');
-    var attr = ' id="' + id + '" data-feld="' + o.pfad + '"' + (o.zahl ? ' data-typ="zahl"' : '') + (o.fehler ? ' aria-invalid="true"' : '') + (beschr ? ' aria-describedby="' + beschr.trim() + '"' : '') + (o.pflicht ? ' aria-required="true"' : '');
-    var innen;
+    var attr = ' id="' + id + '" data-feld="' + o.pfad + '"' + (o.zahl ? ' data-typ="zahl"' : '') + (o.fehler && !sanft ? ' aria-invalid="true"' : '') + (beschr ? ' aria-describedby="' + beschr.trim() + '"' : '') + (o.pflicht ? ' aria-required="true"' : '') + (o.gesperrt ? ' disabled' : '');
+    var innen, text = !o.optionen && !o.mehrzeilig && (!o.typ || o.typ === 'text' || o.typ === 'email' || o.typ === 'tel');
+    var gut = text && !o.fehler && o.gut !== false && String(o.wert || '').trim() !== '' && ui.beruehrt[o.pfad];
     if (o.optionen) {
       innen = '<select' + attr + '>' + (o.leer !== false ? '<option value="' + (o.zahl ? '0' : '') + '">' + esc(o.leer || 'Bitte wählen') + '</option>' : '') + o.optionen.map(function (x) {
         var w = x.w === undefined ? x : x.w, t = x.t === undefined ? x : x.t;
@@ -181,20 +232,22 @@
     } else {
       innen = '<input' + attr + ' type="' + (o.typ || 'text') + '" value="' + esc(o.wert) + '"' + (o.platz ? ' placeholder="' + esc(o.platz) + '"' : '') + (o.mehr || '') + '>';
     }
-    return '<div class="feld' + (o.fehler ? ' hat-fehler' : '') + (o.breit ? ' breit' : '') + '"><label for="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : ' <span class="freiwillig">freiwillig</span>') + '</label>' + innen +
-      (o.fehler ? '<p class="fehler" id="' + id + '-f">' + icon('warn') + esc(o.fehler) + '</p>' : '') + (o.hinweis ? '<p class="hinweis' + (o.achtung ? ' achtung' : '') + '" id="' + id + '-h">' + o.hinweis + '</p>' : '') +
-      (o.wofuer ? '<details class="wofuer"><summary>Wofür brauchen wir das?</summary><p>' + esc(o.wofuer) + '</p></details>' : '') + '</div>';
+    return '<div class="feld f3' + (o.fehler ? (sanft ? ' hat-fehlt' : ' hat-fehler') : '') + (gut ? ' gut' : '') + (o.breit ? ' breit' : '') + (o.klasse ? ' ' + o.klasse : '') + '">' +
+      '<div class="feld-kopf"><label for="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : (o.ohneFreiwillig ? '' : ' <span class="freiwillig">freiwillig</span>')) + '</label>' + (o.ort || '') +
+        (o.wofuer ? '<button type="button" class="wofuer-knopf" data-akt="wofuer" data-id="' + id + '" aria-expanded="' + offen + '">' + icon('info') + 'Wofür brauchen wir das?</button>' : '') + '</div>' +
+      '<div class="feld-mitte">' + innen + (gut ? '<span class="gut-haken" aria-hidden="true">' + icon('haken') + '</span>' : '') +
+        (offen ? '<div class="popover" id="' + id + '-w" role="note"><p>' + esc(o.wofuer) + '</p><button type="button" class="rund klein" data-akt="wofuer" data-id="' + id + '" aria-label="Erklärung schließen">' + icon('x') + '</button></div>' : '') + '</div>' +
+      meldungen(id, o, sanft) + '</div>';
   }
   /* Auswahl als Knöpfe oder Karten. */
   function wahl(o) {
-    var id = 'w-' + o.pfad.replace(/[^a-z0-9]/gi, '-');
-    return '<div class="feld breit' + (o.fehler ? ' hat-fehler' : '') + '"><span class="feld-label" id="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : '') + '</span>' +
-      '<div class="wahl' + (o.karten ? ' karten' : '') + '" role="group" aria-labelledby="' + id + '">' + o.optionen.map(function (x) {
+    var id = 'w-' + o.pfad.replace(/[^a-z0-9]/gi, '-'), sanft = !!(o.fehler && SANFT[o.pfad]);
+    return '<div class="feld f3' + (o.schmal ? '' : ' breit') + (o.fehler ? (sanft ? ' hat-fehlt' : ' hat-fehler') : '') + '"><div class="feld-kopf"><span class="feld-label" id="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : '') + '</span>' + (o.ort || '') + '</div>' +
+      '<div class="feld-mitte"><div class="wahl' + (o.karten ? ' karten' : '') + '" role="group" aria-labelledby="' + id + '">' + o.optionen.map(function (x) {
         var w = x.w === undefined ? x : x.w, t = x.t === undefined ? x : x.t, an = w === o.wert;
-        return '<button type="button" class="wahl-knopf' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="setze" data-pfad="' + o.pfad + '" data-wert="' + esc(w) + '"' + (typeof w === 'number' ? ' data-typ="zahl"' : typeof w === 'boolean' ? ' data-typ="bool"' : '') + '>' +
+        return '<button type="button" class="wahl-knopf' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="setze" data-pfad="' + o.pfad + '" data-wert="' + esc(w) + '"' + (typeof w === 'number' ? ' data-typ="zahl"' : typeof w === 'boolean' ? ' data-typ="bool"' : '') + (o.gesperrt ? ' disabled' : '') + '>' +
           '<span class="wahl-titel">' + esc(t) + '</span>' + (x.text ? '<span class="wahl-text">' + esc(x.text) + '</span>' : '') + '</button>';
-      }).join('') + '</div>' +
-      (o.fehler ? '<p class="fehler">' + icon('warn') + esc(o.fehler) + '</p>' : '') + (o.hinweis ? '<p class="hinweis">' + o.hinweis + '</p>' : '') + '</div>';
+      }).join('') + '</div></div>' + meldungen(id, o, sanft) + '</div>';
   }
   function dl(zeilen) {
     return '<dl class="angaben">' + zeilen.filter(function (z) { return z && z[1] !== undefined && z[1] !== ''; }).map(function (z) { return '<div><dt>' + esc(z[0]) + '</dt><dd>' + (z[2] ? z[1] : esc(z[1])) + '</dd></div>'; }).join('') + '</dl>';
@@ -203,13 +256,79 @@
     return d.personen.filter(filter).sort(nachName).map(function (p) { return { w: p.id, t: p.vorname + ' ' + p.nachname + ' · ' + p.team }; });
   }
   function istIntern(p) { var k = L.status(d, p).k; return k === 'aktiv' || k === 'wechselt'; }
-  function schritteLeiste(namen, step, akt) {
-    return '<ol class="stufen" aria-label="Fortschritt im Formular">' + namen.map(function (n, i) {
-      var nr = i + 1, zust = nr === step ? 'jetzt' : (nr < step ? 'fertig' : 'offen');
-      var innen = '<span class="stufe-nr">' + (nr < step ? icon('haken') : nr) + '</span><span class="stufe-name">' + n + '</span>';
-      return '<li class="stufe ' + zust + '"' + (nr === step ? ' aria-current="step"' : '') + '>' + (nr < step ? '<button type="button" data-akt="' + akt + '" data-nr="' + nr + '" aria-label="Zurück zu Schritt ' + nr + ': ' + n + '">' + innen + '</button>' : '<span class="stufe-innen">' + innen + '</span>') + '</li>';
+  /* ---------- Formulare in freier Reihenfolge ---------- */
+  function fPfad(art, k) { return art === 'x' ? (k === 'pid' || k === 'datum' ? 'x.' + k : 'x.neu.' + k) : art + '.' + k; }
+  function fLeer(art, k) {
+    if (k === 'doppelt' || k === 'nichts') return true;
+    var w = lese(ui, fPfad(art, k));
+    return w === '' || w === 0 || w === null || w === undefined || w === false || (typeof w === 'number' && isNaN(w));
+  }
+  function fStufe(art, k) { var fe = FORM[art].felder; return Number(Object.keys(fe).filter(function (n) { return fe[n].indexOf(k) >= 0; })[0]) || 1; }
+  /* Welche Meldung steht am Feld? Falsche Formate sofort nach dem Verlassen, fehlende Pflichtangaben erst, wenn der Schritt einmal verlassen wurde. */
+  function zeigeFehler(art, alle) {
+    var F = {}, v = ui[art + 'Versuch'] || {};
+    Object.keys(alle).forEach(function (k) {
+      var pfad = fPfad(art, k), leer = fLeer(art, k);
+      var zeigen = !!alle[k] && (v.alle || v[fStufe(art, k)] || (!leer && ui.beruehrt[pfad]));
+      F[k] = zeigen ? alle[k] : '';
+      SANFT[pfad] = !!(zeigen && leer && !v.alle);
+    });
+    return F;
+  }
+  /* Stand je Schritt: voll, teil oder leer, dazu die Angaben, die noch fehlen. */
+  function fStand(art) {
+    var cfg = FORM[art], f = cfg.fehler(), v = ui[art + 'Versuch'] || {}, leer = F_LEER[art](), jetzt = ui[art], summe = 0;
+    var st = Object.keys(cfg.felder).map(function (n) {
+      var keys = cfg.felder[n], fehl = keys.filter(function (k) { return f[k]; });
+      var anders = keys.some(function (k) { var pf = fPfad(art, k).split('.').slice(1).join('.'); return JSON.stringify(lese(jetzt, pf)) !== JSON.stringify(lese(leer, pf)); });
+      summe += fehl.length;
+      return { nr: Number(n), fehl: fehl, z: fehl.length ? (anders ? 'teil' : 'offen') : (keys.length && (anders || v[n] || v.alle) ? 'voll' : 'offen') };
+    });
+    st.forEach(function (x) { if (!cfg.felder[x.nr].length) x.z = summe === 0 && st.every(function (y) { return y === x || y.z === 'voll'; }) ? 'voll' : 'offen'; });
+    return st;
+  }
+  function fehlListe(art) {
+    var cfg = FORM[art], f = cfg.fehler(), liste = [];
+    Object.keys(cfg.felder).forEach(function (n) { cfg.felder[n].forEach(function (k) { if (f[k]) liste.push({ k: k, nr: Number(n), schritt: cfg.namen[n - 1], label: cfg.label[k] || k, text: f[k] }); }); });
+    return liste;
+  }
+  function fehlWort(n) { return n === 1 ? '1 Angabe fehlt noch' : n + ' Angaben fehlen noch'; }
+  function schritteLeiste(art) {
+    var cfg = FORM[art], step = ui[art].step, st = fStand(art);
+    return '<ol class="stufen" aria-label="Schritte im Formular. Du kannst jeden Schritt jederzeit öffnen.">' + cfg.namen.map(function (n, i) {
+      var x = st[i], nr = i + 1, fehlt = x.fehl.length, unter = fehlt ? fehlWort(fehlt) : '';
+      var zeichen = x.z === 'voll' ? icon('haken') : (x.z === 'teil' ? icon('halb') : nr);
+      return '<li class="stufe ' + x.z + (nr === step ? ' jetzt' : '') + '"><button type="button" data-akt="' + art + 'Stufe" data-nr="' + nr + '"' + (nr === step ? ' aria-current="step"' : '') +
+        ' aria-label="Schritt ' + nr + ': ' + n + ', ' + (unter || (x.z === 'voll' ? 'vollständig' : 'noch offen')) + '"><span class="stufe-nr">' + zeichen + '</span><span class="stufe-text"><span class="stufe-name">' + n + '</span>' + (unter ? '<small>' + unter + '</small>' : '') + '</span></button></li>';
     }).join('') + '</ol>';
   }
+  /* Die freundliche Liste vor dem Anlegen: was noch fehlt, jede Zeile führt direkt ins Feld. */
+  function fehlKasten(art, satz) {
+    var liste = fehlListe(art), mehrere = FORM[art].namen.length > 1;
+    if (!liste.length) return '';
+    return '<div class="fehl-kasten" id="fehl-kasten" tabindex="-1" role="group" aria-labelledby="fehl-titel"><h3 id="fehl-titel">' + icon('info') + fehlWort(liste.length) + '</h3><p>' + satz + ' Ein Klick auf eine Zeile bringt dich direkt ins Feld.</p><ul>' +
+      liste.map(function (x) { return '<li><button type="button" data-akt="zuFeld" data-art="' + art + '" data-key="' + x.k + '"><strong>' + esc(x.label) + '</strong><span>' + esc(x.text) + '</span>' + (mehrere ? '<small>Schritt ' + x.nr + ', ' + esc(x.schritt) + '</small>' : '') + icon('pfeil') + '</button></li>'; }).join('') + '</ul></div>';
+  }
+  function fokusFeld(art, k) {
+    var id = fPfad(art, k).replace(/[^a-z0-9]/gi, '-'), a = $('ansicht');
+    var f = $('f-' + id) || a.querySelector('[aria-labelledby="w-' + id + '"] button') || (k === 'doppelt' ? a.querySelector('.feld.doppelt button') : null) || (k === 'nichts' ? $('f-x-neu-team') : null) || $('stufe-titel');
+    if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+  function zeigeFehlKasten() { var k = $('fehl-kasten'); if (k) { k.classList.remove('wackel'); void k.offsetWidth; k.classList.add('wackel'); k.focus({ preventScroll: true }); k.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
+  function geheStufe(art, nr) { var f = ui[art]; if (art === 'e') eSauber(); ui[art + 'Versuch'][f.step] = true; f.step = nr; ui.wofuer = ''; neueStufe(); }
+  /* Name eines Entwurfs. Ohne Namen heißt er „Neuer Eintritt ohne Namen“. */
+  function entwurfName(art, f) {
+    var p;
+    if (art === 'e') { var n = (L.sauber(f.vorname) + ' ' + L.sauber(f.nachname)).trim(); return n ? 'Eintritt von ' + n : 'Neuer Eintritt ohne Namen'; }
+    p = L.person(d, f.pid);
+    return p ? (art === 'a' ? 'Austritt von ' : 'Wechsel von ') + p.vorname + ' ' + p.nachname : (art === 'a' ? 'Austritt ohne Person' : 'Wechsel ohne Person');
+  }
+  function entwurfMarke(art) {
+    if (!angefangen(ui[art], F_LEER[art])) return '';
+    return '<div class="entwurf-marke">' + icon('entwurf') + '<span><strong>' + esc(entwurfName(art, ui[art])) + '</strong><small>Entwurf, begonnen am ' + L.de(EN.seit[art] || HEUTE) + '</small></span>' +
+      '<button type="button" class="btn still klein" data-akt="neuerEntwurf" data-art="' + art + '" title="Dieser Entwurf bleibt liegen, und du fängst ein leeres Formular an.">' + icon('plus') + 'Neu anfangen</button></div>';
+  }
+  function fehltWert(label, wert) { return wert ? [label, wert] : [label, '<span class="fehlt-wert">fehlt noch</span>', true]; }
   /* Sagt kurz, warum ein Termin nicht auf dem rechnerischen Tag liegt. */
   function verlegtText(t) {
     var tag = L.de(t.soll).slice(0, 6), we = t.grund === 'Samstag' || t.grund === 'Sonntag';
@@ -756,11 +875,6 @@
     return '';
   }
   function fehlerBox(an) { return an ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Hier stimmt noch etwas nicht. Die Felder sind rot markiert, und darunter steht, was zu tun ist.</span></div>' : ''; }
-  function zeigeFehler(alle, felder, versuch) {
-    var F = {};
-    Object.keys(alle).forEach(function (k) { var stufe = Object.keys(felder).filter(function (n) { return felder[n].indexOf(k) >= 0; })[0]; F[k] = versuch[stufe] ? alle[k] : ''; });
-    return F;
-  }
 
   /* ---------- Seite: Neuer Eintritt ---------- */
   var ERLAUBNIS = { nein: 'nicht nötig', ja: 'nötig, wird geprüft', offen: 'noch unklar, wird geprüft' };
@@ -813,13 +927,15 @@
     var vorbei = plan.filter(function (t) { return t.faellig < HEUTE; }).length;
     return vorbei ? '<div class="meldung info">' + icon('info') + '<span>' + (vorbei === 1 ? '1 Schritt wäre' : vorbei + ' Schritte wären') + ' schon fällig, weil der Termin so nah ist. Nach dem Anlegen ' + (vorbei === 1 ? 'steht er' : 'stehen sie') + ' als überfällig ganz oben auf der Übersicht.</span></div>' : '';
   }
-  function formFuss(step, von, akt, fertigText, dirty) {
-    return '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="' + akt + 'Zurueck">' + (step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button>' +
-      '<span class="form-stand">Schritt ' + step + ' von ' + von + (dirty ? ' · Entwurf gesichert' : '') + '</span>' +
-      '<button type="submit" class="btn primaer">' + (step === von ? icon('haken') + fertigText : 'Weiter' + icon('pfeil')) + '</button></div>';
+  function formFuss(art, fertigText) {
+    var f = ui[art], von = FORM[art].namen.length, step = f.step || 1, letzter = step === von, fehlt = letzter ? fehlListe(art).length : 0, dirty = angefangen(f, F_LEER[art]);
+    return '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="' + art + 'Zurueck">' + (step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button>' +
+      (dirty ? '<button type="button" class="btn still" data-akt="spaeter" data-art="' + art + '">' + icon('uhr') + 'Später weitermachen</button>' : '') +
+      '<span class="form-stand">' + (dirty && EN.zeit[art] ? '<span class="gespeichert">' + icon('haken') + 'Gespeichert um ' + EN.zeit[art] + '</span>' : (von > 1 ? 'Schritt ' + step + ' von ' + von : '')) + '</span>' +
+      '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + fertigText : 'Weiter' + icon('pfeil')) + '</button></div>';
   }
   function sEintritt() {
-    var e = ui.e, F = zeigeFehler(eFehler(), E_FELDER, ui.eVersuch);
+    var e = ui.e, F = zeigeFehler('e', eFehler());
     var intern = personOptionen(istIntern), plan = ePlan(), ep = ePerson(), doppelt = eDoppelt(), fa = L.freieAdresse(d, e.vorname, e.nachname);
     var probeEnde = L.gueltig(e.eintritt) && e.probezeit ? L.de(L.probezeitEnde(e.eintritt, e.probezeit)) : '';
     var mob = L.mobil(e.mobil, e.land), bueros = L.buerosFuer(e.land), inhalt = '';
@@ -868,23 +984,23 @@
     } else {
       var frei = L.gueltig(e.eintritt) ? freiText(e.eintritt, ep) : '';
       var bloecke = [
-        ['Person', 1, [['Name', (e.vorname + ' ' + e.nachname).trim()], ['Private E-Mail-Adresse', e.privatMail], ['Mobilnummer', e.mobil || 'keine']]],
-        ['Vertrag', 2, [['Mitarbeitertyp', e.typ], ['Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''], ['Befristung', e.befristet ? 'bis ' + L.de(e.befristetBis) : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate, bis ' + probeEnde : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[e.erlaubnis] || ''], ['Wochenstunden', String(e.stunden).replace('.', ',') + ' Std.']]],
-        ['Zuordnung', 3, [['Unternehmen', e.unternehmen], ['Team', e.team], ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], ['Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : '')]]],
+        ['Person', 1, [fehltWert('Name', e.vorname && e.nachname ? (e.vorname + ' ' + e.nachname).trim() : ''), fehltWert('Private E-Mail-Adresse', e.privatMail), ['Mobilnummer', e.mobil || 'keine']]],
+        ['Vertrag', 2, [fehltWert('Mitarbeitertyp', e.typ), fehltWert('Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''), ['Befristung', e.befristet ? (L.gueltig(e.befristetBis) ? 'bis ' + L.de(e.befristetBis) : 'befristet, das Ende fehlt noch') : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate' + (probeEnde ? ', bis ' + probeEnde : '') : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[e.erlaubnis] || ''], fehltWert('Wochenstunden', e.stunden ? String(e.stunden).replace('.', ',') + ' Std.' : '')]],
+        ['Zuordnung', 3, [fehltWert('Unternehmen', e.unternehmen), fehltWert('Team', e.team), ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], fehltWert('Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : ''))]],
         ['Ausstattung', 4, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
         ['Erster Tag', 5, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
       ];
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Mit „Ändern“ springst du zurück in den Schritt. Angelegt wird erst, wenn du unten bestätigst.</p>' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Mit „Ändern“ springst du in den Schritt. Angelegt wird erst, wenn du unten bestätigst.</p>' + fehlKasten('e', 'Den Rest kannst du schon ansehen. Anlegen geht, sobald alles da ist.') +
         (frei ? '<div class="meldung warn">' + icon('warn') + '<span>Der erste Tag ist der ' + L.de(e.eintritt) + '. ' + frei + ' Wenn das ein Versehen ist, ändere das Datum unter „Vertrag“.</span></div>' : '') +
         '<div class="pruefen">' + bloecke.map(function (b) {
           return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3><button type="button" class="btn still klein" data-akt="eStufe" data-nr="' + b[1] + '" aria-label="' + b[0] + ' ändern">' + icon('stift') + 'Ändern</button></div>' + dl(b[2]) + '</div>';
-        }).join('') + '</div><h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + miniPlan(plan);
+        }).join('') + '</div><h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + (plan.length ? miniPlan(plan) : '<p class="hinweis">Der Zeitplan erscheint, sobald der erste Arbeitstag feststeht.</p>');
     }
     var gruppen = L.zugehoerigkeit(ep), liz = L.lizenzen(e.typ);
-    return kopf('Neuer Eintritt', 'Du füllst einmal aus. Daraus entsteht der Zeitplan für Konto, Programme, Gerät und alle Termine.') +
-      schritteLeiste(E_NAMEN, e.step, 'eStufe') +
-      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="e">' + fehlerBox(ui.eVersuch[e.step] && !eStufeOk(e.step)) + '<div class="einblenden" data-key="e' + e.step + '">' + inhalt + '</div>' +
-        formFuss(e.step, 6, 'e', 'Eintritt anlegen', angefangen(e, leerE)) + '</form>' +
+    return kopf('Neuer Eintritt', 'Trag ein, was du schon weißt. Die Reihenfolge ist frei, und alles wird sofort gespeichert.', entwurfMarke('e')) +
+      schritteLeiste('e') +
+      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="e"><div class="einblenden" data-key="e' + e.step + '">' + inhalt + '</div>' +
+        formFuss('e', 'Eintritt anlegen') + '</form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Das richtet die IT daraus ein</h2></div>' +
         '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + esc(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
         (fa.vergeben ? '<p class="hinweis achtung">' + esc(fa.basis) + ' ist schon vergeben. Deshalb schlagen wir diese Adresse vor.</p>' : '') +
@@ -929,7 +1045,7 @@
     return L.aufgaben(d, { id: -2, art: 'Austritt', pid: p.id, datum: a.datum, d: { postfach: a.postfach, zugriff: a.zugriff, dateien: a.dateien, notiz: a.notiz, geraete: hat }, done: {} });
   }
   function sAustritt() {
-    var a = ui.a, p = L.person(d, a.pid), F = zeigeFehler(aFehler(), A_FELDER, ui.aVersuch), sp = sperre(p, 'Austritt');
+    var a = ui.a, p = L.person(d, a.pid), F = zeigeFehler('a', aFehler()), sp = sperre(p, 'Austritt');
     var vor = p ? p.vorname : 'die Person';
     var andere = personOptionen(function (x) { return istIntern(x) && x.id !== a.pid; });
     var geraete = p ? d.geraete.filter(function (g) { return g.pid === p.id; }) : [];
@@ -959,14 +1075,14 @@
           : leer('geraet', esc(vor) + ' hat keine Geräte von uns. Hier gibt es nichts zu tun. Mit „Weiter“ geht es zur Zusammenfassung.'));
     } else {
       var zurueck = geraete.filter(function (g) { return a.geraete[g.id]; });
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Gemeldet wird erst, wenn du unten bestätigst.</p>' + dl([['Person', p ? p.vorname + ' ' + p.nachname : ''], ['Letzter Arbeitstag', L.gueltig(a.datum) ? L.lang(a.datum) : ''], ['Art', a.austrittArt],
-        ['Mails', a.postfach === 'shared' ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : 'werden nach 30 Tagen gelöscht'], ['Dateien gehen an', a.dateien ? L.name(d, a.dateien) : 'niemanden'], ['Abwesenheitsnotiz', a.notiz ? 'ja' : 'nein'],
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Gemeldet wird erst, wenn du unten bestätigst.</p>' + fehlKasten('a', 'Den Rest kannst du schon ansehen. Melden geht, sobald alles da ist.') + dl([fehltWert('Person', p ? p.vorname + ' ' + p.nachname : ''), fehltWert('Letzter Arbeitstag', L.gueltig(a.datum) ? L.lang(a.datum) : ''), fehltWert('Art', a.austrittArt),
+        a.postfach === 'shared' ? fehltWert('Mails', a.zugriff ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : '') : ['Mails', 'werden nach 30 Tagen gelöscht'], ['Dateien gehen an', a.dateien ? L.name(d, a.dateien) : 'niemanden'], ['Abwesenheitsnotiz', a.notiz ? 'ja' : 'nein'],
         ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Rückgabe', zurueck.length ? (a.rueckgabe === 'Büro' ? 'Abgabe im Büro' : 'per Versandkarton') : '']]) +
-        '<h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + miniPlan(plan);
+        '<h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + (plan.length ? miniPlan(plan) : '<p class="hinweis">Der Zeitplan erscheint, sobald Person und letzter Arbeitstag feststehen.</p>');
     }
-    return kopf('Austritt melden', 'Vier kurze Schritte. Danach weiß jede Stelle, was wann zu tun ist.') + schritteLeiste(A_NAMEN, a.step, 'aStufe') +
-      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="a">' + fehlerBox(ui.aVersuch[a.step] && !aStufeOk(a.step)) + '<div class="einblenden" data-key="a' + a.step + '">' + inhalt + '</div>' +
-      formFuss(a.step, 4, 'a', 'Austritt melden', angefangen(a, leerA)) + '</form>' +
+    return kopf('Austritt melden', 'Vier kurze Schritte in freier Reihenfolge. Danach weiß jede Stelle, was wann zu tun ist.', entwurfMarke('a')) + schritteLeiste('a') +
+      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="a"><div class="einblenden" data-key="a' + a.step + '">' + inhalt + '</div>' +
+      formFuss('a', 'Austritt melden') + '</form>' +
       '<aside class="karte polster vorschau"><div class="vorschau-kopf"><span class="etikett">Gut zu wissen</span><h2>Das passiert danach</h2></div><ul class="ablauf">' +
         '<li>' + icon('personen') + '<span><strong>Vorher:</strong> Übergabe im Team, Zeugnis und der Termin für die Geräte.</span></li>' +
         '<li>' + icon('schloss') + '<span><strong>Am Werktag danach:</strong> Die IT sperrt das Konto und entzieht alle Zugänge.</span></li>' +
@@ -977,6 +1093,14 @@
   /* ---------- Seite: Wechsel ---------- */
   var X_FELDER = [['unternehmen', 'Unternehmen'], ['team', 'Team'], ['position', 'Position'], ['chef', 'Vorgesetzte Person'], ['modell', 'Arbeitsmodell'], ['buero', 'Büro']];
   var X_REIHE = ['pid', 'datum', 'position', 'chef', 'modell', 'buero', 'nichts'];
+  var E_LABEL = { vorname: 'Vorname', nachname: 'Nachname', doppelt: 'Gleicher Name', privatMail: 'Private E-Mail-Adresse', mobil: 'Mobilnummer', typ: 'Mitarbeitertyp', eintritt: 'Erster Arbeitstag', stunden: 'Wochenstunden', befristetBis: 'Befristet bis', erlaubnis: 'Arbeitserlaubnis', unternehmen: 'Unternehmen', team: 'Team', position: 'Position', chef: 'Vorgesetzte Person', land: 'Land', modell: 'Arbeitsmodell', buero: 'Büro', software: 'Besondere Programme', buddy: 'Pate oder Patin', notiz: 'Notiz' };
+  var A_LABEL = { pid: 'Person', datum: 'Letzter Arbeitstag', austrittArt: 'Art des Austritts', zugriff: 'Wer die Mails weiter liest', dateien: 'Wer die Dateien bekommt' };
+  var X_LABEL = { pid: 'Person', datum: 'Gilt ab', position: 'Position', chef: 'Vorgesetzte Person', modell: 'Arbeitsmodell', buero: 'Büro', nichts: 'Neue Werte' };
+  var FORM = {
+    e: { namen: E_NAMEN, felder: E_FELDER, fehler: function () { return eFehler(); }, label: E_LABEL },
+    a: { namen: A_NAMEN, felder: A_FELDER, fehler: function () { return aFehler(); }, label: A_LABEL },
+    x: { namen: ['Wechsel'], felder: { 1: X_REIHE }, fehler: function () { return xFehler(); }, label: X_LABEL }
+  };
   function xAenderungen() {
     var x = ui.x, p = L.person(d, x.pid);
     if (!p) return [];
@@ -996,9 +1120,7 @@
     };
   }
   function sWechsel() {
-    var x = ui.x, p = L.person(d, x.pid), sp = sperre(p, 'Wechsel'), aend = sp ? [] : xAenderungen(), alleF = xFehler(), F = {};
-    Object.keys(alleF).forEach(function (k) { F[k] = ui.xVersuch ? alleF[k] : ''; });
-    var erster = X_REIHE.filter(function (k) { return alleF[k]; })[0];
+    var x = ui.x, p = L.person(d, x.pid), sp = sperre(p, 'Wechsel'), aend = sp ? [] : xAenderungen(), alleF = xFehler(), F = zeigeFehler('x', alleF);
     var gAlt = p ? L.zugehoerigkeit(p).map(function (g) { return g.name; }) : [];
     var gNeu = p ? L.zugehoerigkeit(Object.assign({}, p, x.neu, { chef: Number(x.neu.chef) })).map(function (g) { return g.name; }) : [];
     var marken = function (liste, andere, klasse) { return '<ul class="marken schlicht">' + liste.map(function (g) { return '<li class="' + (andere.indexOf(g) < 0 ? klasse : '') + '" data-key="' + esc(g) + '"><span>' + esc(g) + '</span></li>'; }).join('') + '</ul>'; };
@@ -1006,9 +1128,9 @@
     var chefHinweis = F.chef ? '' : (teamNeu && chefGleich ? (p.chef ? 'Neues Team: Bleibt ' + esc(L.name(d, p.chef)) + ' die vorgesetzte Person? Sonst ändere es hier.' : 'Neues Team: Gibt es jetzt eine vorgesetzte Person?') : (p ? teamHinweis(Number(x.neu.chef), x.neu.team) : ''));
     var dh = F.datum || !L.gueltig(x.datum) ? { hinweis: '' } : (L.tage(x.datum) < 0 ? { hinweis: 'Das war ' + L.relativ(x.datum) + '. Alle Schritte sind dann sofort fällig.', achtung: true } : datumHinweis(x.datum, p ? Object.assign({}, p, x.neu) : null));
     var bueros = p ? L.buerosFuer(p.land) : [];
-    return kopf('Wechsel melden', 'Neues Team, neue Position oder anderes Büro. Ändere nur, was sich ändert.') +
+    return kopf('Wechsel melden', 'Neues Team, neue Position oder anderes Büro. Ändere nur, was sich ändert.', entwurfMarke('x')) +
       '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="x">' +
-        (ui.xVersuch && erster ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>' + esc(erster === 'nichts' ? alleF.nichts : 'Hier stimmt noch etwas nicht. Die Felder sind rot markiert, und darunter steht, was zu tun ist.') + '</span></div>' : '') +
+        (ui.xVersuch.alle ? fehlKasten('x', 'Melden geht, sobald alles da ist.') : '') +
         '<h2>Wer wechselt, und ab wann?</h2><div class="felder">' +
         feld({ label: 'Person', pfad: 'x.pid', wert: x.pid, zahl: true, optionen: personOptionen(function (q) { return L.status(d, q).k === 'aktiv' || q.id === x.pid; }), pflicht: true, fehler: sp ? sp.text : F.pid, hinweis: sp ? sp.link : (p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) : 'Wer schon einen Wechsel oder Austritt laufen hat, steht nicht in der Liste.') }) +
         feld({ label: 'Gilt ab', pfad: 'x.datum', wert: x.datum, typ: 'date', pflicht: true, fehler: F.datum, hinweis: dh.hinweis, achtung: dh.achtung, mehr: (p ? ' min="' + p.eintritt + '"' : '') + DATUM_GRENZEN }) + '</div>' +
@@ -1020,7 +1142,7 @@
           feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true, fehler: F.modell, hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(p.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
           (x.neu.modell !== 'Homeoffice' && bueros.length ? feld({ label: 'Büro', pfad: 'x.neu.buero', wert: x.neu.buero, optionen: bueros.indexOf(x.neu.buero) < 0 && x.neu.buero ? bueros.concat([x.neu.buero]) : bueros, pflicht: true, fehler: F.buero, hinweis: 'Zur Auswahl stehen die Büros in ' + esc(landT(p.land)) + '.' }) : '') + '</div>'
           : '<div class="leer klein">' + icon('wechsel') + '<p>' + (sp ? 'Für diese Person kannst du gerade keinen Wechsel melden. Wähle oben jemand anderen.' : 'Wähle zuerst oben die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.') + '</p></div>') +
-        '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="xZurueck">Abbrechen</button><span class="form-stand">' + (p && aend.length ? (aend.length === 1 ? '1 Änderung' : aend.length + ' Änderungen') : '') + '</span><button type="submit" class="btn primaer">' + icon('haken') + 'Wechsel melden</button></div></form>' +
+        formFuss('x', 'Wechsel melden') + '</form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Was sich ändert</h2></div>' +
         (aend.length ? aenderungsListe(aend) : '<p class="hinweis">' + (p && !sp ? 'Noch nichts geändert. Sobald du links einen Wert änderst, siehst du hier alt und neu.' : 'Hier siehst du alt und neu nebeneinander, sobald du eine Person gewählt hast.') + '</p>') +
         (p && !sp ? '<h3>Gehört heute zu</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gehört danach zu</h3>' + marken(gNeu, gAlt, 'rein') +
@@ -1150,8 +1272,9 @@
   }
   function ungespeichert() {
     if (route.seite === 'geraete') return !!ui.gNeu && formJson() !== ui.gEingang;
-    return !!FORMULARE[route.seite] && formJson() !== ui.eingang;
+    return false;
   }
+  function formGeaendert() { return !!FORMULARE[route.seite] && formJson() !== ui.eingang && angefangen(ui[{ eintritt: 'e', austritt: 'a', wechsel: 'x' }[route.seite]], F_LEER[{ eintritt: 'e', austritt: 'a', wechsel: 'x' }[route.seite]]); }
   function zielSeite(h) { var t = decodeURI(h).replace(/^#\/?/, '').split('?')[0].split('/')[0]; return SEITEN[t] ? t : 'uebersicht'; }
   /* Fragt nach, bevor angefangene Eingaben liegen bleiben. */
   function fragVerlassen(ziel) {
@@ -1160,24 +1283,26 @@
       frage({ titel: 'Gerät nicht speichern?', text: 'Du hast ein Gerät angefangen und noch nicht gespeichert. Wenn du die Seite verlässt, gehen diese Eingaben verloren.', okLabel: 'Verwerfen und gehen', neinLabel: 'Hier bleiben', gefahr: true, ok: function () { ui.gNeu = null; weg(); } });
       return;
     }
-    var was = { eintritt: 'Eintritt', austritt: 'Austritt', wechsel: 'Wechsel' }[st];
-    frage({ titel: was + ' noch nicht fertig', text: 'Du hast den ' + was + ' angefangen, aber noch nicht ' + (st === 'eintritt' ? 'angelegt' : 'gemeldet') + '. Als Entwurf bleibt er in diesem Browser liegen, und du machst später unter „' + TITEL[st] + '“ weiter.', okLabel: 'Als Entwurf behalten', neinLabel: 'Hier bleiben', ok: weg,
-      dritt: { label: 'Eingaben verwerfen', fn: function () {
-        if (st === 'eintritt') { ui.e = leerE(); ui.eVersuch = {}; } else if (st === 'austritt') { ui.a = leerA(); ui.aVersuch = {}; } else { ui.x = leerX(); ui.xVersuch = false; }
-        speichereEntwurf(); weg();
-      } } });
   }
 
   /* ---------- Zeichnen ---------- */
   var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
+  /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
+  var zeichnet = false, zeichneNochmal = false;
   function zeichne(neu) {
+    if (zeichnet) { zeichneNochmal = true; return; }
+    zeichnet = true;
+    try { zeichneJetzt(neu); } finally { zeichnet = false; }
+    if (zeichneNochmal) { zeichneNochmal = false; zeichne(); }
+  }
+  function zeichneJetzt(neu) {
+    if (FORMULARE[route.seite]) speichereEntwurf();
     var html = darfSeite(route.seite) ? (SEITEN[route.seite] || sUebersicht)() : sGesperrt();
     var ziel = $('ansicht');
     if (neu) { ziel.innerHTML = '<div class="seiteninhalt einblenden">' + html + '</div>'; }
     else { var t = document.createElement('div'); t.innerHTML = '<div class="seiteninhalt">' + html + '</div>'; gleicheAb(ziel, t); }
     ui.frisch = '';
-    if (FORMULARE[route.seite]) speichereEntwurf();
     zeichneRahmen();
   }
   function zeichneModal() {
@@ -1313,7 +1438,7 @@
     },
     setze: function (el) {
       var w = el.dataset.wert; if (el.dataset.typ === 'zahl') w = Number(w); if (el.dataset.typ === 'bool') w = w === 'true';
-      setze(ui, el.dataset.pfad, w); nachSetzen(el.dataset.pfad, w); zeichne();
+      setze(ui, el.dataset.pfad, w); ui.beruehrt[el.dataset.pfad] = true; nachSetzen(el.dataset.pfad, w); zeichne();
       var f = $('ansicht').querySelector('input[data-feld="' + el.dataset.pfad + '"]'); if (f && f.value !== String(w)) f.value = w;
     },
     phaseAuf: function (el) { var k = el.dataset.k, zu = ui.zu[k] === undefined ? el.dataset.std === 'true' : ui.zu[k]; ui.zu[k] = !zu; zeichne(); },
@@ -1361,9 +1486,13 @@
       g.pid = p.id; g.status = 'Ausgegeben'; ui.zuw = ''; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist jetzt bei ' + p.vorname + '.', 'ok', zurueckAuf(vorher));
     },
     /* Eintritt */
-    eStufe: function (el) { ui.e.step = Number(el.dataset.nr); neueStufe(); },
+    eStufe: function (el) { geheStufe('e', Number(el.dataset.nr)); },
+    wofuer: function (el) { ui.wofuer = ui.wofuer === el.dataset.id ? '' : el.dataset.id; zeichne(); var k = $('ansicht').querySelector('.wofuer-knopf[data-id="' + el.dataset.id + '"]'); if (k) k.focus({ preventScroll: true }); },
+    zuFeld: function (el) { var art = el.dataset.art, k = el.dataset.key; if (ui[art].step !== undefined) ui[art].step = fStufe(art, k); zeichne(); fokusFeld(art, k); },
+    spaeter: function () { speichereEntwurf(); ui.darfWeg = true; geheZu(SEITEN.entwuerfe ? '#/entwuerfe' : '#/uebersicht'); toast('Dein Entwurf ist gespeichert. Du machst weiter, wann es passt.', 'ok'); },
+    neuerEntwurf: function (el) { var art = el.dataset.art; neuerEntwurf(art); ui.eingang = formJson(); zeichne(true); window.scrollTo(0, 0); toast('Der alte Stand liegt unter „Entwürfe“. Hier ist ein leeres Formular.', 'info'); },
     eZurueck: function () {
-      if (ui.e.step > 1) { ui.e.step--; neueStufe(); return; }
+      if (ui.e.step > 1) { geheStufe('e', ui.e.step - 1); return; }
       var raus = function () { ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
       if (!angefangen(ui.e, leerE)) { raus(); return; }
       frage({ titel: 'Eintritt nicht anlegen?', text: 'Wenn du abbrichst, löschen wir deine Eingaben für diesen Eintritt. Angelegt wurde noch nichts.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
@@ -1371,10 +1500,8 @@
     eWeiter: function () {
       var e = ui.e;
       eSauber();
-      if (!eStufeOk(e.step)) { ui.eVersuch[e.step] = true; zeichne(); zumFehler(); return; }
-      if (e.step < 6) { e.step++; neueStufe(); return; }
-      var kaputt = [1, 2, 3, 4, 5].filter(function (n) { return !eStufeOk(n); })[0];
-      if (kaputt) { ui.eVersuch[kaputt] = true; e.step = kaputt; neueStufe(); zumFehler(); toast('In Schritt ' + kaputt + ' (' + E_NAMEN[kaputt - 1] + ') stimmt noch etwas nicht. Du bist jetzt dort.', 'info'); return; }
+      if (e.step < 6) { geheStufe('e', e.step + 1); return; }
+      if (fehlListe('e').length) { ui.eVersuch.alle = true; zeichne(); zeigeFehlKasten(); return; }
       var name = e.vorname + ' ' + e.nachname, plan = ePlan(), fa = L.freieAdresse(d, e.vorname, e.nachname), mob = L.mobil(e.mobil, e.land);
       frage({ titel: 'Eintritt anlegen?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Eintritt anlegen',
         inhalt: dl([['Person', name + ', ' + e.team], ['Erster Tag', L.lang(e.eintritt)], ['E-Mail-Adresse', fa.adresse], ['Gerät', e.geraet === 'Kein Gerät' ? 'keins' : e.geraet + ', wird bestellt'], ['Zeitplan', plan.length + ' Schritte, der erste am ' + L.de(plan[0].faellig)]]) +
@@ -1393,19 +1520,17 @@
         } });
     },
     /* Austritt */
-    aStufe: function (el) { ui.a.step = Number(el.dataset.nr); neueStufe(); },
+    aStufe: function (el) { geheStufe('a', Number(el.dataset.nr)); },
     aZurueck: function () {
-      if (ui.a.step > 1) { ui.a.step--; neueStufe(); return; }
+      if (ui.a.step > 1) { geheStufe('a', ui.a.step - 1); return; }
       var raus = function () { ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
       if (!angefangen(ui.a, leerA)) { raus(); return; }
       frage({ titel: 'Austritt nicht melden?', text: 'Wenn du abbrichst, löschen wir deine Eingaben für diesen Austritt. Gemeldet wurde noch nichts.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
     },
     aWeiter: function () {
       var a = ui.a;
-      if (!aStufeOk(a.step)) { ui.aVersuch[a.step] = true; zeichne(); zumFehler(); return; }
-      if (a.step < 4) { a.step++; neueStufe(); return; }
-      var kaputt = [1, 2, 3].filter(function (n) { return !aStufeOk(n); })[0];
-      if (kaputt) { ui.aVersuch[kaputt] = true; a.step = kaputt; neueStufe(); zumFehler(); toast('In Schritt ' + kaputt + ' (' + A_NAMEN[kaputt - 1] + ') stimmt noch etwas nicht. Du bist jetzt dort.', 'info'); return; }
+      if (a.step < 4) { geheStufe('a', a.step + 1); return; }
+      if (fehlListe('a').length) { ui.aVersuch.alle = true; zeichne(); zeigeFehlKasten(); return; }
       var p = L.person(d, a.pid), plan = aPlan(), sperrTag = plan.filter(function (t) { return t.key === 'sperren'; })[0];
       var zurueck = d.geraete.filter(function (g) { return g.pid === p.id && a.geraete[g.id]; });
       frage({ titel: 'Austritt melden?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Austritt melden',
@@ -1421,14 +1546,14 @@
     },
     /* Wechsel */
     xZurueck: function () {
-      var raus = function () { ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
-      if (!ui.x.pid && !ui.x.datum) { raus(); return; }
+      var raus = function () { ui.x = leerX(); ui.xVersuch = {}; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
+      if (!angefangen(ui.x, leerX)) { raus(); return; }
       frage({ titel: 'Wechsel nicht melden?', text: 'Wenn du abbrichst, löschen wir deine Eingaben für diesen Wechsel. Gemeldet wurde noch nichts.', okLabel: 'Eingaben löschen', neinLabel: 'Weiter ausfüllen', gefahr: true, ok: raus });
     },
     xMelden: function () {
       var x = ui.x, f = xFehler();
       x.neu.position = L.sauber(x.neu.position);
-      if (Object.keys(f).some(function (k) { return f[k]; })) { ui.xVersuch = true; zeichne(); zumFehler(); return; }
+      if (Object.keys(f).some(function (k) { return f[k]; })) { ui.xVersuch.alle = true; zeichne(); zeigeFehlKasten(); return; }
       var p = L.person(d, x.pid), aend = xAenderungen();
       frage({ titel: 'Wechsel melden?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Wechsel melden',
         inhalt: dl([['Person', p.vorname + ' ' + p.nachname], ['Gilt ab', L.lang(x.datum)]].concat(aend.map(function (a) { return [a.feld, a.alt + ' → ' + a.neu]; }))) +
@@ -1437,7 +1562,7 @@
           var vorher = merke(), vid = d.naechste.v++, alt = {}, neu = {};
           aend.forEach(function (a) { alt[a.k] = p[a.k] || (a.k === 'chef' ? 0 : ''); neu[a.k] = a.k === 'chef' ? Number(x.neu.chef) : x.neu[a.k]; });
           d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet: ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', '), 'Personal']] });
-          ui.x = leerX(); ui.xVersuch = false; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
+          ui.x = leerX(); ui.xVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
           toast('Der Wechsel von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
         } });
     },
@@ -1633,7 +1758,7 @@
       var weg = [mehr(d.personen, anf.personen, '1 Person', 'Personen'), mehr(d.vorgaenge, anf.vorgaenge, '1 Vorgang', 'Vorgänge'), mehr(d.geraete, anf.geraete, '1 Gerät', 'Geräte')].filter(Boolean);
       frage({ titel: 'Beispieldaten zurücksetzen?', text: 'Danach ist alles wieder wie beim ersten Öffnen:', okLabel: 'Zurücksetzen', gefahr: true,
         inhalt: dl([['Von dir angelegt', weg.length ? weg.join(', ') + ' werden gelöscht' : 'nichts'], ['Abgehakte Schritte', 'gehen zurück auf den Anfang'], ['Checklisten', 'gehen zurück auf den Standard'], ['Entwürfe', 'werden gelöscht']]) + '<p class="modal-danach">Das lässt sich nicht zurücknehmen. Danach startet die kurze Tour noch einmal.</p>', ok: function () {
-        d = KP.beispieldaten(); ui = neuUi(); speichern(); lege(ENTWURF, null); lege(TOUR, null); menue(false); ui.tourNachWechsel = true; ui.darfWeg = true; geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
+        d = KP.beispieldaten(); ui = neuUi(); speichern(); lege(ENTWURF, null); EN.akt = { e: '', a: '', x: '' }; EN.zeit = {}; EN.seit = {}; lege(TOUR, null); menue(false); ui.tourNachWechsel = true; ui.darfWeg = true; geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
       } });
     },
     modalZu: function () { modalZu(); },
@@ -1715,6 +1840,8 @@
   /* ---------- Ereignisse ---------- */
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-akt]');
+    if (ui.wofuer && !ev.target.closest('.wofuer-knopf, .popover')) { ui.wofuer = ''; zeichne(); }
+    if (el && el.getAttribute('aria-busy') === 'true') return;
     if (el && AKT[el.dataset.akt]) { AKT[el.dataset.akt](el, ev); return; }
     if (!ev.target.closest('.suche')) $('suchtreffer').hidden = true;
   });
@@ -1731,7 +1858,29 @@
     var pfad = el.dataset && el.dataset.feld; if (!pfad) return;
     var w = el.dataset.typ === 'zahl' ? Number(el.value) : el.value;
     if (pfad === 'gNeu.sn') w = grossTippen(el);
+    if (el.tagName === 'SELECT' || el.type === 'date') ui.beruehrt[pfad] = true;
     setze(ui, pfad, w); nachSetzen(pfad, w); zeichne();
+  });
+  /* Ein Feld gilt als berührt, sobald man es verlässt. Erst dann prüfen wir das Format. Während eines Klicks zeichnen wir nicht neu, sonst verrutscht das Ziel. */
+  var zeigerUnten = false, zeichneNachKlick = false;
+  document.addEventListener('pointerdown', function () { zeigerUnten = true; });
+  function zeigerHoch() { zeigerUnten = false; if (zeichneNachKlick) { zeichneNachKlick = false; setTimeout(function () { if (!ui.modal) zeichne(); }, 0); } }
+  document.addEventListener('pointerup', zeigerHoch);
+  document.addEventListener('pointercancel', zeigerHoch);
+  document.addEventListener('focusout', function (ev) {
+    var el = ev.target, pfad = el.dataset && el.dataset.feld;
+    if (!pfad || ui.beruehrt[pfad] || !el.closest('form[data-form]')) return;
+    ui.beruehrt[pfad] = true;
+    if (zeigerUnten) zeichneNachKlick = true; else zeichne();
+  });
+  document.addEventListener('focusin', function (ev) {
+    var el = ev.target, fm = el.closest && el.closest('form[data-form]');
+    if (fm && el.id && F_LEER[fm.dataset.form]) ui.letztesFeld[fm.dataset.form] = el.id;
+  });
+  /* Ändert ein anderer Tab die Daten oder die Entwürfe, zieht dieser Tab nach. So geht nichts verloren und nichts wird doppelt angelegt. */
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === SPEICHER) { d = laden(); if (!ui.modal) zeichne(); }
+    if (ev.key === ENTWURF) { ladeEntwurf(); ui.eingang = formJson(); if (!ui.modal) zeichne(); }
   });
   document.addEventListener('change', function (ev) {
     if (ev.target.id === 'sichtRolle') setzeSicht(ev.target.value, rolle().pid, 'sichtRolle');
@@ -1760,6 +1909,7 @@
     }
     if (ev.key === 'Escape') {
       if (ui.modal) { modalZu(); return; }
+      if (ui.wofuer) { var wk = ui.wofuer; ui.wofuer = ''; zeichne(); var wb = $('ansicht').querySelector('.wofuer-knopf[data-id="' + wk + '"]'); if (wb) wb.focus({ preventScroll: true }); return; }
       if (!$('suchtreffer').hidden) { sucheZu(); return; }
       if (document.body.classList.contains('menue-offen')) menue(false);
     }
@@ -1796,6 +1946,12 @@
   $('toast').addEventListener('focusout', function () { if ($('toast').firstChild) toastStart(4000); });
 
   /* ---------- Routing ---------- */
+  /* Öffnet den Entwurf für diese Person oder fängt einen neuen an. Ein anderer offener Entwurf bleibt in der Liste. */
+  function entwurfFuer(art, pid) {
+    var da = speichereEntwurf().filter(function (n) { return n.art === art && n.f.pid === pid; })[0];
+    if (da) { oeffneEntwurf(da.id); return; }
+    neuerEntwurf(art); ui[art].pid = pid; nachSetzen(art + '.pid', pid);
+  }
   function seitenwechsel() {
     var h = decodeURI(location.hash).replace(/^#\/?/, ''), teile = h.split('?'), pfad = teile[0].split('/').filter(Boolean);
     route = { seite: SEITEN[pfad[0]] ? pfad[0] : 'uebersicht', id: pfad[1] || '', q: new URLSearchParams(teile[1] || '') };
@@ -1806,8 +1962,8 @@
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; ui.vPflicht = false; ui.zu = {}; }
     if (route.seite === 'kalender' && L.gueltig(q.get('tag'))) ui.kTag = q.get('tag');
     if (route.seite === 'geraete') { ui.gSuche = q.get('suche') || ''; ui.gNeu = null; if (ui.gSuche) ui.gFilter = 'Alle'; }
-    if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { ui.a = leerA(); ui.aVersuch = {}; ui.a.pid = pid; nachSetzen('a.pid', pid); }
-    if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { ui.x = leerX(); ui.xVersuch = false; ui.x.pid = pid; nachSetzen('x.pid', pid); }
+    if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { entwurfFuer('a', pid); }
+    if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { entwurfFuer('x', pid); }
     /* Ein Entwurf, der auf jemanden zeigt, den es nicht mehr gibt, wird verworfen. */
     if (ui.a.pid && !L.person(d, ui.a.pid)) ui.a = leerA();
     if (ui.x.pid && !L.person(d, ui.x.pid)) ui.x = leerX();
@@ -1827,7 +1983,10 @@
       try { history.replaceState(null, '', aktHash); } catch (err) { ui.hashStumm = true; location.hash = aktHash; }
       fragVerlassen(ziel); return;
     }
-    ui.darfWeg = false; aktHash = ziel || '#/uebersicht';
+    var liegt = !ui.darfWeg && formGeaendert() && zielSeite(ziel) !== route.seite;
+    if (FORMULARE[route.seite]) speichereEntwurf();
+    ui.darfWeg = false; aktHash = ziel || '#/uebersicht'; ui.wofuer = '';
+    if (liegt) toast('Dein Entwurf ist gespeichert. Du findest ihn unter „Entwürfe“ und machst später weiter.', 'info');
     if (ui.tour !== null && !ui.tourNachWechsel) tourEnde(); seitenwechsel(); if (ui.fokusNach && $(ui.fokusNach)) $(ui.fokusNach).focus({ preventScroll: true }); else if (ui.tour === null) $('ansicht').focus({ preventScroll: true }); ui.fokusNach = '';
   });
   /* Ein Gerät, das noch nicht gespeichert ist, geht beim Schließen des Fensters verloren. Davor warnt der Browser. */

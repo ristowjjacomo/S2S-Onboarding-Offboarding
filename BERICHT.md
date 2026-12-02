@@ -10,7 +10,7 @@
 
 ## Etappenplan
 
-- [ ] **Etappe 1 Sichtbare Mängel:** alles auf einer Höhe, Inter überall, freie Reihenfolge in allen Formularen
+- [x] **Etappe 1 Sichtbare Mängel:** alles auf einer Höhe, Inter überall, freie Reihenfolge in allen Formularen. Neuer Test `tests/ablauf/formulare.py`, lokal 363 von 363 in vier Breiten.
 - [ ] **Etappe 2 Beschäftigungsarten und Arbeitszeit:** Arten, Stunden, Verteilung, Urlaub, Azubis, Jugendarbeitsschutz, Wechsel der Art
 - [ ] **Etappe 3 Stammdaten:** Fragebogen aus Sicht der neuen Person, Prüfziffern, Datenstufen, maskierte Anzeige
 - [ ] **Etappe 4 Entwürfe:** mehrere Entwürfe, „Gespeichert um“, Seite „Entwürfe“, weitermachen

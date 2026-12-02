@@ -394,10 +394,6 @@ a.zeile:hover { text-decoration: none; border-color: var(--akzent-linie); transf
 .stufe button:hover { border-color: var(--akzent); }
 .stufe-nr { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 99px; display: grid; place-items: center; background: var(--flaeche2); font-size: 12.5px; transition: background-color .2s, color .2s; }
 .stufe-nr .ic { width: 15px; height: 15px; stroke-width: 2.6; }
-.stufe.jetzt .stufe-innen { border-color: var(--akzent); background: var(--akzent-weich); color: var(--akzent-text); }
-.stufe.jetzt .stufe-nr { background: var(--akzent); color: var(--auf-akzent); }
-.stufe.fertig button { color: var(--text); }
-.stufe.fertig .stufe-nr { background: var(--ok); color: var(--auf-ok); }
 .formular h2 { font-size: 19px; }
 .felder { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; margin-top: 20px; }
 .felder.vier { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -676,13 +672,6 @@ body.mit-formfuss .fusszeile { padding-bottom: 96px; }
 .meldung.warn { background: var(--warn-weich); border-color: var(--warn-linie); color: var(--warn-text); }
 .meldung a { color: inherit; font-weight: 700; text-decoration: underline; }
 .feld.doppelt .meldung { margin-bottom: 10px; }
-.wofuer { margin-top: 6px; font-size: 12.5px; color: var(--leise); }
-.wofuer summary { cursor: pointer; display: inline-block; color: var(--akzent-text); font-weight: 600; border-radius: 6px; padding: 2px 0; list-style: none; }
-.wofuer summary::-webkit-details-marker { display: none; }
-.wofuer summary::before { content: "+ "; }
-.wofuer[open] summary::before { content: "− "; }
-.wofuer summary:hover { text-decoration: underline; }
-.wofuer p { margin: 4px 0 0; max-width: 46ch; }
 .verlegt { display: inline-flex; align-items: center; gap: 4px; color: var(--info-text); font-weight: 500; }
 .verlegt .ic { width: 13px; height: 13px; }
 .mp-marke.ruhig { color: var(--info-text); font-weight: 500; white-space: normal; }
@@ -909,7 +898,6 @@ h3 { font-size: 12.5px; letter-spacing: .05em; }
 .wahl-knopf { border-radius: 12px; }
 .stufe button, .stufe-innen { border-color: var(--karten-rand); box-shadow: var(--schatten); }
 [data-theme="dunkel"] .stufe button, [data-theme="dunkel"] .stufe-innen { border-color: var(--linie); box-shadow: none; }
-.stufe.jetzt .stufe-innen { box-shadow: none; }
 .pruef-block { border-color: var(--linie2); border-radius: 14px; }
 .miniplan { border-color: var(--linie2); border-radius: 14px; }
 
@@ -1146,3 +1134,112 @@ button.vstufe.an:hover { color: var(--auf-akzent); }
 #ansicht p a:not(.btn), .z-haupt span a, .sicht-text a, .modal p a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (max-width: 760px) { .sicht select { min-height: 44px; } }
 @media print { .schritt, .schritt:hover, .schritte > li:hover { background: none !important; } .wort { text-decoration: none; } }
+
+/* ============ Großer Lauf, Etappe 1: Felder im Raster, Erklärungen als Popover, freie Reihenfolge ============ */
+/* Überall Inter, auch bei Seriennummern und Adressen. Ziffern stehen dort in gleicher Breite. */
+.mono { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+button, input, select, textarea, optgroup, option { font-family: inherit; }
+
+/* Jedes Feld belegt drei Zeilen des Rasters: Label, Feld, Meldungen. Nachbarn teilen sich diese Zeilen und stehen deshalb immer auf gleicher Höhe. */
+.felder { row-gap: 0; margin-bottom: -20px; }
+.felder > * { margin-bottom: 20px; }
+.felder > .feld { grid-row: span 3; }
+.feld.f3 { display: grid; grid-template-rows: auto auto auto; gap: 0; align-content: start; }
+@supports (grid-template-rows: subgrid) { .felder > .feld.f3 { grid-template-rows: subgrid; } }
+.feld-kopf { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; padding-bottom: 7px; min-width: 0; }
+.feld-mitte { position: relative; min-width: 0; align-self: start; }
+.feld-unten { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; min-width: 0; }
+.feld-unten:empty { padding-top: 0; }
+.feld input, .feld select { height: 46px; min-height: 46px; line-height: 24px; }
+.feld input[type="date"] { -webkit-appearance: none; appearance: none; display: block; }
+.feld input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.feld textarea { min-height: 92px; display: block; }
+
+/* Fehlt eine Pflichtangabe, ist das Feld ruhig markiert. Rot bleibt für falsche Eingaben. */
+.feld.hat-fehlt input, .feld.hat-fehlt select, .feld.hat-fehlt textarea { border-color: var(--warn-text); border-style: dashed; }
+.feld.hat-fehlt .wahl-knopf:not(.an) { border-color: var(--warn-text); border-style: dashed; }
+.fehlt-text { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--warn-text); font-size: 12.5px; font-weight: 600; }
+.fehlt-text .ic, .fehler .ic { width: 15px; height: 15px; flex: 0 0 15px; margin-top: 1px; }
+.fehler { margin: 0; }
+.fehlt-wert { color: var(--warn-text); font-weight: 600; }
+
+/* Dezenter Haken, wenn die Eingabe passt. */
+.feld.gut input { padding-right: 40px; }
+.gut-haken { position: absolute; right: 13px; top: 14px; display: grid; color: var(--ok); pointer-events: none; animation: herein .2s ease-out; }
+.gut-haken .ic { width: 18px; height: 18px; stroke-width: 2.6; }
+
+/* Erklärung als Popover: liegt über dem Inhalt und schiebt nichts weg. */
+.wofuer-knopf { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 1px 0; border: 0; border-radius: 6px; background: none; color: var(--akzent-text); font-size: 12.5px; font-weight: 600; }
+.wofuer-knopf .ic { width: 14px; height: 14px; }
+.wofuer-knopf:hover { text-decoration: underline; }
+.popover { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; right: 0; display: flex; align-items: flex-start; gap: 10px; padding: 12px 10px 12px 14px; border: 1px solid var(--akzent-linie); border-radius: 12px; background: var(--flaeche); color: var(--text); box-shadow: var(--schatten-gross); font-size: 13px; line-height: 1.5; animation: herein .15s ease-out; }
+.popover::before { content: ""; position: absolute; top: -6px; left: 22px; width: 10px; height: 10px; background: var(--flaeche); border-left: 1px solid var(--akzent-linie); border-top: 1px solid var(--akzent-linie); transform: rotate(45deg); }
+.popover p { margin: 0; flex: 1; }
+.popover .rund { flex: 0 0 auto; box-shadow: none; }
+
+/* Schrittleiste: jeder Schritt ist ein Knopf und zeigt seinen Stand. */
+.stufe button { text-align: left; }
+.stufe-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; min-width: 0; }
+.stufe-text small { font-size: 11.5px; font-weight: 500; color: var(--warn-text); white-space: nowrap; }
+.stufe.voll button { color: var(--text); }
+.stufe.voll .stufe-nr { background: var(--ok); color: var(--auf-ok); }
+.stufe.teil .stufe-nr { background: var(--warn-weich); color: var(--warn-text); box-shadow: inset 0 0 0 1px var(--warn-linie); }
+.stufe.teil .stufe-nr .ic { width: 18px; height: 18px; stroke-width: 2; }
+.stufe.jetzt button { border-color: var(--akzent); background: var(--akzent-weich); color: var(--akzent-text); box-shadow: none; }
+.stufe.jetzt.offen .stufe-nr { background: var(--akzent); color: var(--auf-akzent); }
+
+/* Liste der fehlenden Angaben vor dem Anlegen. */
+.fehl-kasten { margin: 18px 0 22px; padding: 18px; border: 1px solid var(--warn-linie); border-radius: 16px; background: var(--warn-weich); }
+.fehl-kasten:focus { outline: none; }
+.fehl-kasten:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }
+.fehl-kasten h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--warn-text); }
+.fehl-kasten > p { margin: 0 0 12px; color: var(--text); }
+.fehl-kasten ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fehl-kasten li button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 48px; padding: 10px 12px 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); color: var(--text); text-align: left; transition: border-color .15s, transform .15s; }
+.fehl-kasten li button:hover { border-color: var(--akzent); }
+.fehl-kasten li button:active { transform: scale(.99); }
+.fehl-kasten li strong { grid-column: 1; }
+.fehl-kasten li span { grid-column: 1; color: var(--leise); font-size: 12.5px; }
+.fehl-kasten li small { grid-column: 1; color: var(--akzent-text); font-size: 12px; font-weight: 600; }
+.fehl-kasten li .ic { grid-column: 2; grid-row: 1 / span 3; color: var(--akzent-text); }
+.fehl-kasten.wackel { animation: wackel .4s ease-in-out; }
+@keyframes wackel { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* Gesperrter Knopf zum Anlegen: sichtbar, aber ruhig. Ein Klick zeigt, was fehlt. */
+.btn.primaer.gesperrt { background: var(--flaeche2); color: var(--leise); border-color: var(--linie); box-shadow: none; }
+.btn.primaer.gesperrt:hover { background: var(--hover); }
+
+/* Entwurf im Kopf und „Gespeichert um“ im Fuß. */
+.entwurf-marke { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid var(--linie); border-radius: 14px; background: var(--flaeche); box-shadow: var(--schatten); }
+.entwurf-marke > .ic { color: var(--akzent-text); flex: 0 0 auto; }
+.entwurf-marke span { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.entwurf-marke small { color: var(--leise); font-size: 12px; }
+.gespeichert { display: inline-flex; align-items: center; gap: 4px; color: var(--ok-text); font-weight: 600; white-space: nowrap; }
+.gespeichert .ic { width: 14px; height: 14px; stroke-width: 2.6; }
+.form-fuss .btn.still { margin-right: auto; }
+.form-fuss { flex-wrap: nowrap; }
+.form-stand { white-space: nowrap; }
+@media (max-width: 640px) {
+  .entwurf-marke { width: 100%; }
+  .entwurf-marke span { flex: 1; }
+  .form-fuss { flex-wrap: wrap; }
+  .form-fuss .btn.still { flex: 1 0 100%; order: -1; margin: 0; }
+  .wofuer-knopf { min-height: 32px; }
+}
+@media print { .popover, .entwurf-marke, .wofuer-knopf { display: none !important; } }
+@media (max-width: 1180px) {
+  .stufe:not(.jetzt) .stufe-text { display: none; }
+  .stufe.jetzt .stufe-text { min-width: 0; }
+  .stufe.jetzt button { padding-right: 14px; }
+}
+@media (max-width: 640px) {
+  .kopf-rechts:has(.entwurf-marke) { width: 100%; }
+  .entwurf-marke span { flex: 1 1 0; }
+  .entwurf-marke .btn { flex: 0 0 auto; }
+}
+@media (max-width: 640px) {
+  .kopf .kopf-rechts .entwurf-marke .btn.klein { flex: 0 0 auto; }
+  .kopf .kopf-rechts .entwurf-marke > span { flex: 1 1 auto; }
+  .stufe.jetzt .stufe-text { overflow: hidden; }
+  .stufe.jetzt .stufe-text small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
