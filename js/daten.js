@@ -27,7 +27,7 @@ KP.LISTEN = {
     Office: 'Arbeitet im Büro'
   },
   geraeteArten: ['Laptop', 'Monitor', 'Headset', 'Dockingstation', 'Handy'],
-  geraeteStatus: ['Frei', 'Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen'],
+  geraeteStatus: ['Frei', 'Zu bestellen', 'Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen'],
   geraeteWahl: ['Laptop Windows', 'MacBook', 'Kein Gerät'],
   zubehoer: ['Monitor', 'Headset', 'Dockingstation', 'Maus und Tastatur'],
   austrittArten: ['Kündigung', 'Befristung endet', 'Aufhebungsvertrag', 'Ruhestand'],
@@ -53,11 +53,11 @@ KP.vorlagenStandard = function () {
     Eintritt: [
       T('vertrag', 'Vertrag erstellen und zur Unterschrift senden', 'Personal', -28, 'Kenjo'),
       T('signatur', 'Unterschriebenen Vertrag ablegen', 'Personal', -21, 'Kenjo'),
-      T('bestellen', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Damit es rechtzeitig vor dem ersten Tag da ist.'),
+      T('bestellen', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Damit es rechtzeitig vor dem ersten Tag da ist. Wird von selbst grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
       T('konto', 'Konto anlegen', 'IT', -7, 'Kontor', '', 'E-Mail-Adresse und Anmeldung für alle Programme.'),
       T('lizenzen', 'Lizenzen zuweisen', 'IT', -7, 'Kontor', '', 'Schaltet Outlook, Teams, Word und Excel frei.'),
       T('teams', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor', '', 'Die Person sieht ab dem ersten Tag die richtigen Teams-Kanäle.'),
-      T('einrichten', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme installieren und das Gerät startklar machen.'),
+      T('einrichten', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme installieren und das Gerät startklar machen. Wird von selbst grün, sobald das Gerät unter „Geräte“ als eingerichtet markiert ist.'),
       T('versand', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Die Adresse kommt aus Kenjo.'),
       T('plan', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student'),
       T('willkommen', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook'),
@@ -96,7 +96,7 @@ KP.vorlagenStandard = function () {
 /* Der Anfangsstand. „Beispieldaten zurücksetzen“ stellt genau das wieder her. */
 KP.beispieldaten = function () {
   return {
-    version: 2,
+    version: 3,
     naechste: { p: 40, v: 20, g: 20 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
@@ -145,7 +145,7 @@ KP.beispieldaten = function () {
         verlauf: [['2026-10-12', 'Wechsel gemeldet: Arbeitsmodell Homeoffice → Hybrid', 'Personal'], ['2026-10-16', 'Erledigt: Vertrag anpassen', 'Personal'], ['2026-10-23', 'Erledigt: Person und beide Teams informieren', 'Personal'], ['2026-11-02', 'Erledigt: Angaben in Kontor ändern', 'IT'], ['2026-11-02', 'Erledigt: Gruppen und Kanäle anpassen', 'IT'], ['2026-11-02', 'Erledigt: Ausstattung prüfen', 'Hardware'], ['2026-11-03', 'Erledigt: Lizenzen prüfen', 'IT']] }
     ],
     geraete: [
-      { id: 'g1', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0193', pid: 1, status: 'Vorbereitet' },
+      { id: 'g1', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0193', pid: 1, status: 'Zu bestellen' },
       { id: 'g2', art: 'Laptop', modell: 'MacBook Air 13', sn: 'BSP-MBA-7741', pid: 2, status: 'Bestellt' },
       { id: 'g3', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0102', pid: 3, status: 'Rückgabe offen' },
       { id: 'g4', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5520', pid: 0, status: 'Frei' },

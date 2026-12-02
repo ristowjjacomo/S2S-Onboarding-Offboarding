@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = KP.logik, LISTEN = KP.LISTEN, HEUTE = KP.HEUTE;
-  var SPEICHER = 'kontor-personal-daten-v2', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
+  var SPEICHER = 'kontor-personal-daten-v3', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Kleine Helfer ---------- */
@@ -39,7 +39,8 @@
     headset: '<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.500"/><rect x="17" y="13" width="4" height="6" rx="1.500"/>',
     handy: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
     docking: '<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M7 12h.010M11 12h6"/>',
-    stift: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>'
+    stift: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
+    muell: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/>'
   };
   function icon(n, extra) { return '<svg class="ic' + (extra ? ' ' + extra : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
   function lese(obj, pfad) { return pfad.split('.').reduce(function (o, k) { return o ? o[k] : undefined; }, obj); }
@@ -77,7 +78,7 @@
   function hole(key) { try { return window.localStorage.getItem(key); } catch (err) { return null; } }
   function lege(key, wert) { try { if (wert === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, wert); } catch (err) { /* ohne Speicher läuft es trotzdem */ } }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 2 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 3 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -92,7 +93,7 @@
   }
   function leerA() { return { step: 1, pid: 0, datum: '', austrittArt: '', postfach: 'shared', zugriff: 0, dateien: 0, notiz: true, rueckgabe: 'Büro', geraete: {} }; }
   function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '' } }; }
-  function leerG() { return { art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
+  function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle',
       e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null };
@@ -110,7 +111,7 @@
   /* ---------- Bausteine ---------- */
   var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', bald: 'warn', geplant: 'neutral',
     kommt: 'akzent', geht: 'warn', aktiv: 'ok', wechselt: 'info', weg: 'neutral',
-    Frei: 'neutral', Bestellt: 'warn', Vorbereitet: 'akzent', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
+    Frei: 'neutral', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral' };
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Du', Team: 'Team', IT: 'IT', Hardware: 'Hardware' };
@@ -191,7 +192,7 @@
       ? '<button type="button" class="haken' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" data-akt="haken" data-vid="' + v.id + '" data-schritt="' + t.key + '" aria-pressed="' + an + '" aria-label="' + (an ? 'Wieder öffnen: ' : 'Abhaken: ') + esc(t.text) + '">' + icon('haken') + '</button>'
       : '<span class="haken fremd' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" title="' + (an ? 'Erledigt' : 'Wird grün, sobald ' + teamWort(t.wer) + ' fertig ist.') + '">' + icon(an ? 'haken' : 'uhr') + '</span>';
     var aktion = '';
-    if (o.geraete && v.art === 'Austritt' && t.key === 'rueckgabe' && !an) aktion += '<a class="btn sekundaer klein" href="#/geraete?suche=' + encodeURIComponent(p.vorname + ' ' + p.nachname) + '">' + icon('geraet') + 'Zu den Geräten</a>';
+    if (o.geraete && !an && ((v.art === 'Austritt' && t.key === 'rueckgabe') || (v.art === 'Eintritt' && (t.key === 'bestellen' || t.key === 'einrichten')))) aktion += '<a class="btn sekundaer klein" href="#/geraete?suche=' + encodeURIComponent(p.vorname + ' ' + p.nachname) + '">' + icon('geraet') + 'Zu den Geräten</a>';
     if (!t.eigen && o.erinnern && !an) {
       aktion += d.erinnert[schluessel] ? '<span class="still-text">' + icon('haken') + 'Erinnert</span>' : '<button type="button" class="btn sekundaer klein" data-akt="erinnern" data-vid="' + v.id + '" data-schritt="' + t.key + '" title="' + (t.wer === 'IT' ? 'Die IT' : 'Das Hardware-Team') + ' bekommt eine kurze Nachricht.">' + icon('glocke') + 'Erinnern</button>';
     }
@@ -702,7 +703,7 @@
   }
 
   /* ---------- Seite: Geräte ---------- */
-  var G_WEITER = { Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
+  var G_WEITER = { 'Zu bestellen': ['Bestellt', 'Ist bestellt'], Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
   function sGeraete() {
     var q = ui.gSuche.trim().toLowerCase(), n = ui.gNeu;
     var filter = ['Alle'].concat(LISTEN.geraeteStatus).map(function (s) { return { w: s, t: G_TEXT[s] || s, n: d.geraete.filter(function (g) { return s === 'Alle' || g.status === s; }).length }; });
@@ -710,20 +711,20 @@
     var form = '';
     if (n) {
       var fm = n.versuch && !n.modell.trim() ? 'Bitte trage das Modell ein.' : '';
-      var fs = n.versuch ? (!n.sn.trim() ? 'Bitte trage die Seriennummer ein.' : (d.geraete.some(function (g) { return g.sn.toLowerCase() === n.sn.trim().toLowerCase(); }) ? 'Diese Seriennummer gibt es schon. Bitte prüfe die Eingabe.' : '')) : '';
-      form = '<form class="karte polster formular einblenden" novalidate data-form="g"><h2>Gerät eintragen</h2><p class="unter">Die Seriennummer steht meist auf der Unterseite des Geräts oder auf dem Karton, oft hinter „S/N“.</p>' +
+      var fs = n.versuch ? (!n.sn.trim() ? 'Bitte trage die Seriennummer ein.' : (d.geraete.some(function (g) { return g.id !== n.id && g.sn.toLowerCase() === n.sn.trim().toLowerCase(); }) ? 'Diese Seriennummer gibt es schon. Bitte prüfe die Eingabe.' : '')) : '';
+      form = '<form class="karte polster formular einblenden" novalidate data-form="g"><h2>' + (n.id ? 'Gerät bearbeiten' : 'Gerät eintragen') + '</h2><p class="unter">Die Seriennummer steht meist auf der Unterseite des Geräts oder auf dem Karton, oft hinter „S/N“.</p>' +
         (fm || fs ? '<div class="meldung err" role="alert">' + icon('warn') + '<span>Es fehlt noch etwas. Bitte ergänze die rot markierten Felder.</span></div>' : '') + '<div class="felder vier">' +
         feld({ label: 'Was ist es?', pfad: 'gNeu.art', wert: n.art, optionen: LISTEN.geraeteArten, leer: false, pflicht: true }) +
         feld({ label: 'Modell', pfad: 'gNeu.modell', wert: n.modell, pflicht: true, fehler: fm, platz: 'z. B. ThinkPad T14' }) +
         feld({ label: 'Seriennummer', pfad: 'gNeu.sn', wert: n.sn, pflicht: true, fehler: fs, platz: 'z. B. BSP-T14-0300' }) +
         feld({ label: 'Für wen?', pfad: 'gNeu.pid', wert: n.pid, zahl: true, optionen: personOptionen(function (p) { return L.status(d, p).k !== 'weg'; }), leer: 'Für niemanden, kommt ins Lager' }) +
-        '</div><div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="gNeuZu">Abbrechen</button><span class="form-stand"></span><button type="submit" class="btn primaer">' + icon('haken') + 'Gerät eintragen</button></div></form>';
+        '</div><div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="gNeuZu">Abbrechen</button><span class="form-stand"></span><button type="submit" class="btn primaer">' + icon('haken') + (n.id ? 'Änderungen speichern' : 'Gerät eintragen') + '</button></div></form>';
     }
     var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gSuche" data-wert="">Suche leeren</button>' : (ui.gFilter !== 'Alle' ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gFilter" data-wert="Alle">Alle Geräte zeigen</button>' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>');
     return kopf('Geräte', 'Wer hat welches Gerät, mit Seriennummer. Neue Geräte trägst du selbst ein.', n ? '' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>') + form +
       '<div class="werkzeug">' + chips(filter, ui.gFilter, 'gFilter', 'Geräte nach Status filtern') +
-        '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="gSuche">Geräte durchsuchen</label><input id="gSuche" type="search" data-feld="gSuche" value="' + esc(ui.gSuche) + '" placeholder="Modell, Seriennummer oder Person"></div></div>' +
-      '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (s, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + s + '</span>'; }).join('') + '</p>' +
+        '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="gSuche">Geräte durchsuchen</label><input id="gSuche" type="search" data-feld="gSuche" value="' + esc(ui.gSuche) + '" placeholder="Modell, Nummer oder Person"></div></div>' +
+      '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Zu bestellen', 'Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (s, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + s + '</span>'; }).join('') + '</p>' +
       (zeilen.length ? '<ul class="liste">' + zeilen.map(function (g) {
         var w = G_WEITER[g.status], ohneSn = g.sn === 'wird vergeben';
         var akt = g.status === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
@@ -732,7 +733,7 @@
           '<span class="z-haupt"><strong>' + esc(g.modell) + '</strong><span>' + esc(g.art) + '</span></span>' +
           '<span class="z-zwei"><span class="z-klein">Seriennummer</span>' + (ohneSn ? '<button type="button" class="link-knopf" data-akt="gSn" data-id="' + g.id + '">' + icon('stift') + 'Eintragen</button>' : '<span class="mono">' + esc(g.sn) + '</span>') + '</span>' +
           '<span class="z-zwei"><span class="z-klein">Bei</span>' + (g.pid ? '<a href="#/person/' + g.pid + '">' + esc(L.name(d, g.pid)) + '</a>' : '<span>Lager</span>') + '</span>' +
-          '<span class="z-status">' + pille(G_TEXT[g.status] || g.status, g.status) + '</span><span class="z-aktion">' + akt + '</span></div></li>';
+          '<span class="z-status">' + pille(G_TEXT[g.status] || g.status, g.status) + '</span><span class="z-aktion">' + akt + '<button type="button" class="rund klein" data-akt="gBearbeiten" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' bearbeiten" title="Bearbeiten">' + icon('stift') + '</button><button type="button" class="rund klein" data-akt="gLoeschen" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' löschen" title="Löschen">' + icon('muell') + '</button></span></div></li>';
       }).join('') + '</ul>' : '<div class="karte">' + leer('geraet', q ? 'Zu „' + esc(ui.gSuche) + '“ gibt es kein Gerät.' : (ui.gFilter === 'Alle' ? 'Noch ist kein Gerät eingetragen.' : 'Kein Gerät hat gerade diesen Status.'), leerKnopf) + '</div>');
   }
 
@@ -849,10 +850,25 @@
       if (p && jetzt) { Object.assign(p, v.d.neu); v.d.angewendet = true; }
       else if (p && v.d.angewendet) { Object.assign(p, v.d.alt); v.d.angewendet = false; }
     }
+    /* Zeitplan und Geräteliste gehören zusammen: Der Schritt zieht den Status des Geräts mit. */
+    var gp = d.geraete.filter(function (g) { return g.pid === v.pid; });
+    if (v.art === 'Eintritt' && key === 'bestellen') gp.forEach(function (g) { if (jetzt && g.status === 'Zu bestellen') g.status = 'Bestellt'; else if (!jetzt && g.status === 'Bestellt') g.status = 'Zu bestellen'; });
+    if (v.art === 'Eintritt' && key === 'einrichten') {
+      if (jetzt) setzeSchritt(v, 'bestellen', true);
+      gp.forEach(function (g) { if (jetzt && (g.status === 'Zu bestellen' || g.status === 'Bestellt')) g.status = 'Vorbereitet'; else if (!jetzt && g.status === 'Vorbereitet') g.status = 'Bestellt'; });
+    }
+    if (v.art === 'Austritt' && key === 'rueckgabe' && jetzt) gp.forEach(function (g) { if (g.status === 'Rückgabe offen') { g.status = 'Frei'; g.pid = 0; } });
     speichern(); zeichne();
     var fertig = jetzt && L.stand(d, v).offen === 0;
     if (fertig && route.seite === 'vorgang') feier();
     toast(jetzt ? (fertig ? 'Geschafft! Der ' + v.art + ' von ' + L.name(d, v.pid) + ' ist abgeschlossen.' : 'Erledigt: ' + t.text) : 'Wieder geöffnet: ' + t.text, jetzt ? 'ok' : 'info', zurueckAuf(vorher));
+  }
+  /* Hakt einen Schritt von der Geräteliste aus ab. Gibt den Text zurück, wenn sich etwas geändert hat. */
+  function setzeSchritt(v, key, an) {
+    if (!v || !!v.done[key] === an) return '';
+    var t = L.aufgaben(d, v).filter(function (q) { return q.key === key; })[0]; if (!t) return '';
+    if (an) { v.done[key] = HEUTE; v.verlauf.push([HEUTE, 'Erledigt: ' + t.text, t.wer]); } else { delete v.done[key]; v.verlauf.push([HEUTE, 'Wieder geöffnet: ' + t.text, t.wer]); }
+    return t.text;
   }
   var AKT = {
     haken: function (el) { hake(el.dataset.vid, el.dataset.schritt, 'Personal'); },
@@ -904,7 +920,7 @@
         if (e.befristet) p.befristetBis = e.befristetBis;
         d.personen.push(p);
         d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim() }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
-        if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Bestellt' });
+        if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Zu bestellen' });
         ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; geheZu('#/vorgang/' + vid);
         toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
       } });
@@ -953,8 +969,16 @@
     gNeuZu: function () { ui.gNeu = null; zeichne(); },
     gNeuSpeichern: function () {
       var n = ui.gNeu, sn = n.sn.trim();
-      if (!n.modell.trim() || !sn || d.geraete.some(function (g) { return g.sn.toLowerCase() === sn.toLowerCase(); })) { n.versuch = true; zeichne(); zumFehler(); return; }
+      if (!n.modell.trim() || !sn || d.geraete.some(function (g) { return g.id !== n.id && g.sn.toLowerCase() === sn.toLowerCase(); })) { n.versuch = true; zeichne(); zumFehler(); return; }
       var vorher = merke();
+      if (n.id) {
+        var alt = findeG(n.id);
+        if (!alt) { ui.gNeu = null; zeichne(); return; }
+        if (alt.pid !== n.pid) { if (!n.pid) alt.status = 'Frei'; else if (alt.status === 'Frei') alt.status = 'Ausgegeben'; }
+        alt.art = n.art; alt.modell = n.modell.trim(); alt.sn = sn.toLowerCase() === 'wird vergeben' ? 'wird vergeben' : sn.toUpperCase(); alt.pid = n.pid;
+        ui.gNeu = null; ui.neuG = alt.id; speichern(); zeichne();
+        toast('Die Änderungen an ' + alt.art + ' ' + alt.modell + ' sind gespeichert.', 'ok', zurueckAuf(vorher)); return;
+      }
       var g = { id: 'g' + (d.naechste.g++), art: n.art, modell: n.modell.trim(), sn: sn.toUpperCase(), pid: n.pid, status: n.pid ? 'Ausgegeben' : 'Frei' };
       d.geraete.unshift(g); ui.gNeu = null; ui.gFilter = 'Alle'; ui.gSuche = ''; ui.neuG = g.id; speichern(); zeichne();
       toast(g.art + ' ' + g.modell + ' ist eingetragen' + (g.pid ? ' und bei ' + L.name(d, g.pid) + '.' : ' und liegt im Lager.'), 'ok', zurueckAuf(vorher));
@@ -964,6 +988,12 @@
       var w = G_WEITER[g.status]; if (!w) return;
       var vorher = merke(), pid = g.pid, wer = pid ? L.name(d, pid) : '', dazu = '';
       g.status = w[0];
+      /* Bestellt oder eingerichtet: Der passende Schritt im Eintritt wird gleich mit erledigt. */
+      if (pid && (w[0] === 'Bestellt' || w[0] === 'Vorbereitet')) {
+        var ev = d.vorgaenge.filter(function (v) { return v.art === 'Eintritt' && v.pid === pid; })[0];
+        var gemacht = (w[0] === 'Vorbereitet' ? ['bestellen', 'einrichten'] : ['bestellen']).map(function (k) { return setzeSchritt(ev, k, true); }).filter(Boolean);
+        if (gemacht.length) dazu = ' Im Eintritt von ' + wer + ' ist „' + gemacht[gemacht.length - 1] + '“ damit erledigt.';
+      }
       if (w[0] === 'Frei') {
         g.pid = 0;
         /* Sind alle Geräte der Person zurück, ist der Schritt im Austritt erledigt. */
@@ -971,7 +1001,7 @@
         if (av && !d.geraete.some(function (q) { return q.pid === pid && q.status === 'Rückgabe offen'; })) { av.done.rueckgabe = HEUTE; av.verlauf.push([HEUTE, 'Erledigt: Geräte zurück', 'Personal']); dazu = ' Im Austritt von ' + wer + ' ist „Geräte zurück“ damit erledigt.'; }
       }
       speichern(); zeichne();
-      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert.' : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' : 'an ' + wer + ' übergeben.'), 'ok', zurueckAuf(vorher));
+      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert.' : w[0] === 'Bestellt' ? 'ist bestellt.' + dazu : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' + dazu : 'an ' + wer + ' übergeben.'), 'ok', zurueckAuf(vorher));
     },
     gAusgeben: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
@@ -984,6 +1014,20 @@
           var vorher = merke();
           g.pid = pid; g.status = 'Ausgegeben'; speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist jetzt bei ' + L.name(d, pid) + '.', 'ok', zurueckAuf(vorher));
         } });
+    },
+    gBearbeiten: function (el) {
+      var g = findeG(el.dataset.id); if (!g) return;
+      ui.gNeu = { id: g.id, art: g.art, modell: g.modell, sn: g.sn, pid: g.pid || 0, versuch: false };
+      zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true });
+    },
+    gLoeschen: function (el) {
+      var g = findeG(el.dataset.id); if (!g) return;
+      frage({ titel: 'Gerät löschen?', text: g.art + ' ' + g.modell + ' (' + g.sn + ') wird aus der Liste entfernt.' + (g.pid ? ' Es ist gerade bei ' + L.name(d, g.pid) + ' eingetragen.' : ''), okLabel: 'Gerät löschen', gefahr: true, ok: function () {
+        var vorher = merke();
+        d.geraete = d.geraete.filter(function (q) { return q.id !== g.id; });
+        if (ui.gNeu && ui.gNeu.id === g.id) ui.gNeu = null;
+        speichern(); zeichne(); toast(g.art + ' ' + g.modell + ' ist gelöscht.', 'ok', zurueckAuf(vorher));
+      } });
     },
     gSn: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
@@ -1018,8 +1062,8 @@
     menue: function () { menue(!document.body.classList.contains('menue-offen')); },
     menueZu: function () { menue(false); },
     zuruecksetzen: function () {
-      frage({ titel: 'Beispieldaten zurücksetzen?', text: 'Alles, was du hier angeklickt und angelegt hast, wird gelöscht. Danach ist wieder der Anfangsstand da.', okLabel: 'Zurücksetzen', gefahr: true, ok: function () {
-        d = KP.beispieldaten(); ui = neuUi(); speichern(); lege(ENTWURF, null); menue(false); geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
+      frage({ titel: 'Beispieldaten zurücksetzen?', text: 'Alles, was du hier angeklickt und angelegt hast, wird gelöscht. Danach ist wieder der Anfangsstand da, und die kurze Tour startet noch einmal.', okLabel: 'Zurücksetzen', gefahr: true, ok: function () {
+        d = KP.beispieldaten(); ui = neuUi(); speichern(); lege(ENTWURF, null); lege(TOUR, null); menue(false); ui.tourNachWechsel = true; geheZu('#/uebersicht'); toast('Die Beispieldaten sind wieder auf dem Anfangsstand.');
       } });
     },
     modalZu: function () { modalZu(); },
@@ -1170,7 +1214,7 @@
     ui.neuV = ui.neuVNaechster || 0; ui.neuVNaechster = 0;
     if (route.seite === 'vorgaenge' && q.get('filter')) { ui.vFilter = q.get('filter'); ui.vSuche = ''; }
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; }
-    if (route.seite === 'geraete' && q.get('suche')) { ui.gSuche = q.get('suche'); ui.gFilter = 'Alle'; }
+    if (route.seite === 'geraete') { ui.gSuche = q.get('suche') || ''; ui.gNeu = null; if (ui.gSuche) ui.gFilter = 'Alle'; }
     if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { ui.a = leerA(); ui.aVersuch = {}; ui.a.pid = pid; nachSetzen('a.pid', pid); }
     if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { ui.x = leerX(); ui.xVersuch = false; ui.x.pid = pid; nachSetzen('x.pid', pid); }
     /* Ein Entwurf, der auf jemanden zeigt, den es nicht mehr gibt, wird verworfen. */
