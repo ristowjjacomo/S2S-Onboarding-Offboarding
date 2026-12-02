@@ -22,6 +22,7 @@
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     glocke: '<path d="M6 16v-5a6 6 0 1112 0v5l1.500 2h-15z"/><path d="M10 20a2 2 0 004 0"/>',
     uhr: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    drucker: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
     kalender: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
     extern: '<path d="M14 5h5v5M19 5l-8 8"/><path d="M18 14v4a1 1 0 01-1 1H6a1 1 0 01-1-1V7a1 1 0 011-1h4"/>',
     schloss: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
@@ -97,7 +98,7 @@
   function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '' } }; }
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
-    return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle',
+    return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false,
       e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
@@ -228,7 +229,7 @@
       : 'Gerade läuft „' + esc(jetzt.name) + '“' + (jetzt.bis ? ' (bis ' + L.de(jetzt.bis) + ')' : '') + '.' + (jetzt.naechste ? ' Danach kommt „' + esc(jetzt.naechste.name) + '“.' : ' Das ist die letzte Phase.');
     return '<div class="phasen-box" id="phasen"><p class="phasen-satz">' + satz + '</p><ol class="phasen" aria-label="Phasen dieses Vorgangs">' + liste.map(function (x, i) {
       var a = aufg.filter(function (t) { return t.phase === x.key; }), fertig = a.filter(function (t) { return t.erledigt; }).length;
-      return '<li class="phase p-' + x.lage + '"' + (x.lage === 'jetzt' ? ' aria-current="step"' : '') + ' data-key="pl-' + x.key + '"><button type="button" data-akt="rolleZu" data-ziel="ph-' + x.key + '"' + (a.length ? '' : ' disabled') + '>' +
+      return '<li class="phase p-' + x.lage + '"' + (x.lage === 'jetzt' ? ' aria-current="step"' : '') + ' data-key="pl-' + x.key + '"><button type="button" data-akt="phaseZu" data-k="' + v.id + '-' + x.key + '" data-ziel="ph-' + x.key + '"' + (a.length ? '' : ' disabled') + '>' +
         '<span class="phase-nr">' + (x.lage === 'vorbei' && fertig === a.length ? icon('haken') : (i + 1)) + '</span><span class="phase-text"><strong>' + esc(x.name) + '</strong><span>' + phaseZeit(x) + '</span>' +
         '<span class="phase-stand">' + (a.length ? fertig + ' von ' + a.length + ' erledigt' : 'keine Schritte') + '</span></span></button></li>';
     }).join('') + '</ol></div>';
@@ -260,11 +261,11 @@
 
   /* ---------- Rahmen: Menü, Suche, Thema ---------- */
   var NAV = [
-    ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['personen', 'Personen', 'personen'],
+    ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
     ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['checklisten', 'Checklisten', 'check']
   ];
-  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', checklisten: 'Checklisten' };
+  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', checklisten: 'Checklisten' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
@@ -441,6 +442,56 @@
       }).join('') + '</ul>' : '<div class="karte">' + leer('liste', leerSatz, leerKnopf) + '</div>');
   }
 
+  /* ---------- Seite: Kalender ---------- */
+  var WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  function kalEintrag(x, lang) {
+    var ton = x.art === 'tag' ? 'k-' + x.vorgang.toLowerCase() : 'k-schritt l-' + x.lage + (x.eigen ? ' eigen' : '');
+    var kurzText = x.art === 'tag' ? x.vorname + ': ' + x.text.charAt(0).toLowerCase() + x.text.slice(1) : x.vorname + ' · ' + x.text;
+    var voll = x.name + ', ' + x.vorgang + ': ' + x.text + (x.art === 'schritt' ? ' (' + (x.erledigt ? 'erledigt' : LAGE[x.lage].toLowerCase()) + ', ' + WER_LANG[x.wer] + ')' : '');
+    if (!lang) return '<a class="kal-eintrag ' + ton + '" href="#/vorgang/' + x.vid + '" title="' + esc(voll) + '"><span class="unsichtbar">' + L.de(x.datum) + ': </span>' + esc(kurzText) + '</a>';
+    return '<a class="kal-zeile ' + ton + '" href="#/vorgang/' + x.vid + '">' + avatar(L.person(d, x.pid)) + '<span class="kal-zeile-text"><strong>' + esc(x.art === 'tag' ? x.text + ' von ' + x.name : x.text) + '</strong>' +
+      '<span>' + (x.art === 'tag' ? x.vorgang : esc(x.name) + ' · ' + x.vorgang + ' · ' + (x.eigen ? 'bei dir' : WER_LANG[x.wer])) + '</span></span>' + (x.art === 'schritt' ? pille(x.erledigt ? 'Erledigt' : LAGE[x.lage], x.erledigt ? 'erledigt' : x.lage) : pille(x.vorgang)) + icon('pfeil', 'weiter') + '</a>';
+  }
+  function sKalender() {
+    var tag = L.gueltig(ui.kTag) ? ui.kTag : HEUTE, monat = ui.kSicht === 'monat';
+    var von = monat ? L.monatsRaster(tag)[0][0] : L.wocheStart(tag), bis = monat ? L.monatsRaster(tag).slice(-1)[0][6] : L.plusTage(von, 6);
+    var alle = L.termine(d, von, bis).filter(function (x) { return (ui.kErledigt || !x.erledigt) && (ui.kNur === 'alle' || x.art === 'tag' || x.eigen); });
+    var am = function (s) { return alle.filter(function (x) { return x.datum === s; }); };
+    var titel = monat ? L.monatName(tag) : 'Woche ' + L.kw(tag) + ' · ' + L.de(von).slice(0, 6) + ' bis ' + L.de(bis);
+    var schritt = monat ? null : 7;
+    var zurueck = monat ? L.plusMonate(L.monatStart(tag), -1) : L.plusTage(tag, -7), vor = monat ? L.plusMonate(L.monatStart(tag), 1) : L.plusTage(tag, 7);
+    var imBlick = monat ? alle.filter(function (x) { return x.datum.slice(0, 7) === tag.slice(0, 7); }) : alle;
+    var kopfzeile = '<div class="kal-kopf"><div class="kal-nav"><button type="button" class="rund" data-akt="setze" data-pfad="kTag" data-wert="' + zurueck + '" aria-label="' + (monat ? 'Vorheriger Monat' : 'Vorherige Woche') + '">' + icon('zurueck') + '</button>' +
+      '<button type="button" class="rund" data-akt="setze" data-pfad="kTag" data-wert="' + vor + '" aria-label="' + (monat ? 'Nächster Monat' : 'Nächste Woche') + '">' + icon('pfeil') + '</button>' +
+      '<h2 id="kal-titel" aria-live="polite">' + titel + '</h2>' + (tag === HEUTE || (monat && tag.slice(0, 7) === HEUTE.slice(0, 7)) ? '' : '<button type="button" class="btn sekundaer klein" data-akt="setze" data-pfad="kTag" data-wert="' + HEUTE + '">Heute</button>') + '</div>' +
+      '<div class="kal-wahl">' + chips([{ w: 'monat', t: 'Monat' }, { w: 'woche', t: 'Woche' }], ui.kSicht, 'kSicht', 'Ansicht wählen') + chips([{ w: 'alle', t: 'Alles' }, { w: 'meine', t: 'Nur meine Schritte' }], ui.kNur, 'kNur', 'Einträge filtern') +
+      '<button type="button" class="chip' + (ui.kErledigt ? ' an' : '') + '" aria-pressed="' + ui.kErledigt + '" data-akt="umschalten" data-pfad="kErledigt">Erledigtes zeigen</button></div></div>';
+    var raster;
+    if (monat) {
+      raster = '<div class="karte kal-karte"><table class="kal-monat" aria-labelledby="kal-titel"><thead><tr>' + WOCHENTAGE.map(function (w, i) { return '<th scope="col"><abbr title="' + ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][i] + '">' + w + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' +
+        L.monatsRaster(tag).map(function (woche) {
+          return '<tr>' + woche.map(function (s) {
+            var e = am(s), fremd = s.slice(0, 7) !== tag.slice(0, 7), frei = L.feiertag(s, 'BY'), we = L.wochenende(s);
+            return '<td class="kal-tag' + (s === HEUTE ? ' ist-heute' : '') + (fremd ? ' fremd' : '') + (we || frei ? ' frei' : '') + (s === tag ? ' gewaehlt' : '') + '"><button type="button" class="kal-nr" data-akt="setze" data-pfad="kTag" data-wert="' + s + '" aria-label="' + L.lang(s) + ', ' + (e.length === 1 ? '1 Eintrag' : e.length + ' Einträge') + (s === HEUTE ? ', heute' : '') + '" aria-pressed="' + (s === tag) + '"><span>' + Number(s.slice(8)) + '</span>' + (e.length ? '<i class="kal-punkt' + (e.some(function (x) { return x.lage === 'ueberfaellig'; }) ? ' rot' : '') + '" aria-hidden="true"></i>' : '') + '</button>' +
+              (frei ? '<span class="kal-frei">' + esc(frei) + '</span>' : '') +
+              '<div class="kal-liste">' + e.slice(0, 3).map(function (x) { return kalEintrag(x); }).join('') + (e.length > 3 ? '<button type="button" class="kal-mehr" data-akt="setze" data-pfad="kTag" data-wert="' + s + '">+ ' + (e.length - 3) + ' weitere</button>' : '') + '</div></td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>';
+      var heuteListe = am(tag);
+      raster += '<section class="karte kal-tagesliste" id="kal-tag" aria-live="polite"><header class="karte-kopf"><div><h2>' + L.lang(tag) + '</h2><p>' + (heuteListe.length ? (heuteListe.length === 1 ? '1 Eintrag' : heuteListe.length + ' Einträge') + '. Ein Klick öffnet den Vorgang.' : 'An diesem Tag steht nichts an.') + '</p></div></header>' +
+        (heuteListe.length ? '<div class="kal-zeilen">' + heuteListe.map(function (x) { return kalEintrag(x, true); }).join('') + '</div>' : '') + '</section>';
+    } else {
+      var tageW = []; for (var i = 0; i < 7; i++) tageW.push(L.plusTage(von, i));
+      raster = '<div class="kal-woche">' + tageW.map(function (s) {
+        var e = am(s), frei = L.feiertag(s, 'BY');
+        return '<section class="karte kal-wtag' + (s === HEUTE ? ' ist-heute' : '') + (L.wochenende(s) || frei ? ' frei' : '') + '" aria-label="' + L.lang(s) + '"><h3><span>' + L.lang(s).split(',')[0] + '</span><b>' + Number(s.slice(8)) + '. ' + L.monat(s) + '</b>' + (s === HEUTE ? '<em>heute</em>' : '') + (frei ? '<small>' + esc(frei) + '</small>' : '') + '</h3>' +
+          '<div class="kal-wliste">' + (e.length ? e.map(function (x) { return kalEintrag(x, true); }).join('') : '<p class="kal-nichts">nichts fällig</p>') + '</div></section>';
+      }).join('') + '</div>';
+    }
+    return kopf('Kalender', 'Alle Fälligkeiten, ersten und letzten Tage. Ein Klick auf einen Eintrag öffnet den Vorgang.') + kopfzeile +
+      (imBlick.length ? '' : '<div class="karte kal-leer">' + leer('kalender', (monat ? 'Im ' + L.monatName(tag) : 'In dieser Woche') + ' steht nichts an' + (ui.kNur === 'meine' ? ', das bei dir liegt' : '') + '.', tag.slice(0, 7) === HEUTE.slice(0, 7) && ui.kNur === 'alle' ? '' : '<button type="button" class="btn sekundaer" data-akt="kalHeute">Zurück zu heute</button>') + '</div>') + raster;
+  }
+
   /* ---------- Seite: Vorgang ---------- */
   function sVorgang() {
     var v = findeV(route.id);
@@ -454,17 +505,26 @@
       var wer = ['Alle', 'Personal', 'Team', 'IT', 'Hardware', 'Lohn'].filter(function (w) { return w === 'Alle' || aufg.some(function (t) { return t.wer === w; }); })
         .map(function (w) { return { w: w, t: w === 'Alle' ? 'Alle' : WER[w], n: aufg.filter(function (t) { return (w === 'Alle' || t.wer === w) && !t.erledigt; }).length }; });
       if (!wer.some(function (w) { return w.w === ui.vWer; })) ui.vWer = 'Alle';
-      var sicht = aufg.filter(function (t) { return ui.vWer === 'Alle' || t.wer === ui.vWer; });
+      var sicht = aufg.filter(function (t) { return (ui.vWer === 'Alle' || t.wer === ui.vWer) && (!ui.vPflicht || t.pflicht); });
+      var nPflicht = aufg.filter(function (t) { return t.pflicht && (ui.vWer === 'Alle' || t.wer === ui.vWer); }).length, zuZahl = 0;
+      /* Was vorbei und ganz erledigt ist, klappt von selbst zu. So steht oben, was jetzt zählt. */
       var zeilen = L.phasen(v, p).map(function (x) {
-        var a = sicht.filter(function (t) { return t.phase === x.key; });
+        var a = sicht.filter(function (t) { return t.phase === x.key; }), alle = aufg.filter(function (t) { return t.phase === x.key; });
         if (!a.length) return '';
-        return '<li class="gruppe ph-kopf p-' + x.lage + '" id="ph-' + x.key + '" data-key="ph-' + x.key + '"><span>' + esc(x.name) + '</span><span class="ph-zeit">' + phaseZeit(x) + '</span>' + (x.lage === 'jetzt' ? '<span class="ph-jetzt">Jetzt</span>' : '') + '</li>' +
-          a.map(function (t) { return schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'heute' || t.lage === 'bald' }); }).join('');
+        var fertig = alle.filter(function (t) { return t.erledigt; }).length, std = x.lage === 'vorbei' && fertig === alle.length, k = v.id + '-' + x.key;
+        /* Der Zustand gilt für den ganzen Besuch. Sonst klappt eine Phase zu, sobald du ihren letzten Schritt abhakst. */
+        if (ui.zu[k] === undefined) ui.zu[k] = std;
+        var zu = !ui.druck && ui.zu[k];
+        if (zu) zuZahl++;
+        return '<li class="gruppe ph-kopf p-' + x.lage + (zu ? ' zu' : '') + '" id="ph-' + x.key + '" data-key="ph-' + x.key + '"><button type="button" class="ph-knopf" data-akt="phaseAuf" data-k="' + k + '" data-std="' + std + '" aria-expanded="' + !zu + '">' + icon('pfeil') +
+          '<span class="ph-name">' + esc(x.name) + '</span><span class="ph-zeit">' + phaseZeit(x) + '</span><span class="ph-stand' + (fertig === alle.length ? ' fertig' : '') + '">' + (fertig === alle.length ? icon('haken') + 'alles erledigt' : fertig + ' von ' + alle.length + ' erledigt') + '</span></button>' + (x.lage === 'jetzt' ? '<span class="ph-jetzt">Jetzt</span>' : '') + '</li>' +
+          (zu ? '' : a.map(function (t) { return schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'heute' || t.lage === 'bald' }); }).join(''));
       }).join('');
       innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist. Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag.</p></div></header>' +
         phasenLeiste(v, p, aufg) +
-        '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') + '</div>' +
-        (sicht.length ? '<ul class="schritte">' + zeilen + '</ul>' : leer('check', 'Für diese Auswahl gibt es keine Schritte.', '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vWer" data-wert="Alle">Alle Schritte zeigen</button>')) +
+        '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') +
+          '<button type="button" class="chip nur-pflicht' + (ui.vPflicht ? ' an' : '') + '" aria-pressed="' + ui.vPflicht + '" data-akt="umschalten" data-pfad="vPflicht" title="Zeigt nur, was das Gesetz vorgibt.">' + icon('paragraf') + 'Nur Pflichtschritte <span class="zahl">' + nPflicht + '</span></button></div>' +
+        (sicht.length ? '<ul class="schritte' + (ui.druck ? ' druck' : '') + '">' + zeilen + '</ul>' : leer('check', ui.vPflicht ? 'In dieser Auswahl gibt es keinen Pflichtschritt.' : 'Für diese Auswahl gibt es keine Schritte.', '<button type="button" class="btn sekundaer" data-akt="alleSchritte">Alle Schritte zeigen</button>')) +
         '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT, Hardware und Lohn selbst erledigen. Im echten Kontor passiert das von allein.</span></div></section>';
     } else if (ui.vTab === 'angaben') {
       var z = [[tagWort.replace(' zum', ' am'), L.de(v.datum) + ' (' + L.relativ(v.datum) + ')']];
@@ -488,10 +548,12 @@
       }).join('') + '</ol></section>';
     }
     var eigene = aufg.filter(function (t) { return t.eigen && !t.erledigt; })[0];
+    var auswahl = (ui.vWer === 'Alle' ? 'alle Schritte' : 'Schritte für ' + WER_LANG[ui.vWer]) + (ui.vPflicht ? ', nur Pflichtschritte' : '');
     return '<a class="zurueck" href="#/vorgaenge">' + icon('zurueck') + 'Alle Vorgänge</a>' +
+      '<div class="druck-kopf nur-druck"><strong>Checkliste: ' + v.art + ' von ' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + tagWort + ' ' + L.de(v.datum) + ' · ' + esc(p.position + ' · ' + p.team) + '</span><span>Stand ' + L.de(HEUTE) + ' · ' + st.fertig + ' von ' + st.gesamt + ' erledigt · Auswahl: ' + auswahl + '</span></div>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(p.vorname + ' ' + p.nachname) + '</h1>' + pille(v.art) + '</div>' +
         '<p class="unter">' + tagWort + ' ' + L.kurz(v.datum) + ' (' + L.relativ(v.datum) + ') · ' + esc(p.position + ' · ' + p.team) + '</p>' + (st.offen ? '<p class="held-phase">' + phaseMarke(v, p) + '</p>' : '') +
-        '<div class="held-knoepfe"><a class="btn sekundaer klein" href="#/person/' + p.id + '">' + icon('personen') + 'Stammdatenblatt</a></div></div></div>' +
+        '<div class="held-knoepfe"><a class="btn sekundaer klein" href="#/person/' + p.id + '">' + icon('personen') + 'Stammdatenblatt</a><button type="button" class="btn sekundaer klein" data-akt="drucken" title="Im Druckfenster kannst du auch „Als PDF speichern“ wählen.">' + icon('drucker') + 'Drucken oder als PDF speichern</button></div></div></div>' +
         '<div class="ring" id="ring" role="img" aria-label="' + st.fertig + ' von ' + st.gesamt + ' Schritten erledigt"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="ring-bahn"/><circle cx="32" cy="32" r="26" class="ring-wert' + (st.offen === 0 ? ' voll' : '') + '" stroke-dasharray="' + umfang.toFixed(1) + '" stroke-dashoffset="' + (umfang * (1 - st.prozent / 100)).toFixed(1) + '"/></svg><span class="ring-text"><b>' + st.fertig + '</b>von ' + st.gesamt + '</span></div></section>' +
       (ui.neuV === v.id ? '<div class="meldung ok einblenden">' + icon('haken') + '<span><strong>Angelegt.</strong> Der Zeitplan läuft, und alle Beteiligten sehen ihre Schritte.' + (eigene ? ' Als Nächstes bist du dran: „' + esc(eigene.text) + '“ (fällig ' + L.de(eigene.faellig) + ').' : '') + '</span></div>' : '') +
       (st.offen === 0 ? '<div class="meldung ok">' + icon('haken') + '<span>Alles erledigt. Dieser Vorgang ist abgeschlossen.</span></div>' : '') +
@@ -811,6 +873,7 @@
         wahl({ label: 'Mails von ' + vor, pfad: 'a.postfach', wert: a.postfach, karten: true, optionen: [
           { w: 'shared', t: 'Aufheben und fürs Team lesbar machen (empfohlen)', text: 'Die Mails bleiben erhalten, und wir zahlen nichts mehr für das Konto. Die IT nennt das „freigegebenes Postfach“.' },
           { w: 'loeschen', t: 'Nach 30 Tagen löschen', text: 'Nur wenn sicher nichts Wichtiges darin liegt.' }] }) +
+        (a.postfach === 'shared' ? '<div class="feld breit"><div class="meldung info sanft" id="postfach-hinweis">' + icon('schloss') + '<span><strong>Kurz zum Datenschutz:</strong> Im Postfach können auch private Mails liegen. Deshalb liest nur eine Person mit, und nur das Geschäftliche. Nach drei Monaten schließt die IT das Postfach. Sag ' + esc(vor) + ' vorher Bescheid, damit Privates rechtzeitig rauskommt.</span></div></div>' : '') +
         (a.postfach === 'shared' ? feld({ label: 'Wer darf die Mails weiter lesen?', pfad: 'a.zugriff', wert: a.zugriff, zahl: true, optionen: andere, pflicht: true, fehler: F.zugriff, hinweis: 'Meist die vorgesetzte Person.' }) : '') +
         feld({ label: 'Wer bekommt die Dateien (OneDrive)?', pfad: 'a.dateien', wert: a.dateien, zahl: true, optionen: andere, leer: 'Niemand', fehler: F.dateien }) +
         wahl({ label: 'Automatische Antwort auf neue Mails einrichten?', pfad: 'a.notiz', wert: a.notiz, optionen: [{ w: true, t: 'Ja' }, { w: false, t: 'Nein' }] }) +
@@ -1004,7 +1067,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, checklisten: sChecklisten };
+  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, checklisten: sChecklisten };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   function zeichne(neu) {
     var html = (SEITEN[route.seite] || sUebersicht)();
@@ -1146,6 +1209,11 @@
       setze(ui, el.dataset.pfad, w); nachSetzen(el.dataset.pfad, w); zeichne();
       var f = $('ansicht').querySelector('input[data-feld="' + el.dataset.pfad + '"]'); if (f && f.value !== String(w)) f.value = w;
     },
+    phaseAuf: function (el) { var k = el.dataset.k, zu = ui.zu[k] === undefined ? el.dataset.std === 'true' : ui.zu[k]; ui.zu[k] = !zu; zeichne(); },
+    phaseZu: function (el) { ui.zu[el.dataset.k] = false; zeichne(); AKT.rolleZu(el); },
+    alleSchritte: function () { ui.vWer = 'Alle'; ui.vPflicht = false; zeichne(); },
+    kalHeute: function () { ui.kTag = HEUTE; ui.kNur = 'alle'; zeichne(); },
+    drucken: function () { window.print(); },
     umschalten: function (el) { setze(ui, el.dataset.pfad, !lese(ui, el.dataset.pfad)); zeichne(); },
     hFilter: function (el) { ui.hFilter = ui.hFilter === el.dataset.wert ? 'alle' : el.dataset.wert; zeichne(); AKT.rolleZu({ dataset: { ziel: 'aufgaben' } }); },
     rolleZu: function (el) { var z = $(el.dataset.ziel); if (z) { z.scrollIntoView({ behavior: 'smooth', block: 'start' }); z.classList.remove('aufblitzen'); void z.offsetWidth; z.classList.add('aufblitzen'); } },
@@ -1546,6 +1614,9 @@
       (nachbar || $('suchfeld')).focus();
     }
   });
+  /* Vor dem Drucken klappen alle Phasen auf, danach ist alles wie vorher. */
+  window.addEventListener('beforeprint', function () { ui.druck = true; zeichne(); });
+  window.addEventListener('afterprint', function () { ui.druck = false; zeichne(); });
   $('suchfeld').addEventListener('focus', zeichneSuche);
   $('toast').addEventListener('mouseenter', function () { clearTimeout(toastUhr); });
   $('toast').addEventListener('mouseleave', function () { if ($('toast').firstChild) toastStart(2500); });
@@ -1560,7 +1631,8 @@
     ui.gehalten = {}; ui.zuw = ''; ui.neuG = ''; ui.hFilter = 'alle';
     ui.neuV = ui.neuVNaechster || 0; ui.neuVNaechster = 0;
     if (route.seite === 'vorgaenge' && q.get('filter')) { ui.vFilter = q.get('filter'); ui.vSuche = ''; }
-    if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; }
+    if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; ui.vPflicht = false; ui.zu = {}; }
+    if (route.seite === 'kalender' && L.gueltig(q.get('tag'))) ui.kTag = q.get('tag');
     if (route.seite === 'geraete') { ui.gSuche = q.get('suche') || ''; ui.gNeu = null; if (ui.gSuche) ui.gFilter = 'Alle'; }
     if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { ui.a = leerA(); ui.aVersuch = {}; ui.a.pid = pid; nachSetzen('a.pid', pid); }
     if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { ui.x = leerX(); ui.xVersuch = false; ui.x.pid = pid; nachSetzen('x.pid', pid); }

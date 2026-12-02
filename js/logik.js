@@ -363,6 +363,38 @@ KP.logik = (function () {
     return tageWort + (n < 0 ? ' vorher' : ' danach');
   }
   /* Alle Zähler der Oberfläche an einer Stelle, damit Zahlen und Listen nie auseinanderlaufen. */
+  /* ---------- Kalender ---------- */
+  function wocheStart(s) { return plusTage(s, -((dat(s).getUTCDay() + 6) % 7)); }
+  function monatStart(s) { return s.slice(0, 8) + '01'; }
+  function monatEnde(s) { return plusTage(plusMonate(monatStart(s), 1), -1); }
+  function monatName(s) { return MONATE_LANG[Number(s.slice(5, 7)) - 1] + ' ' + s.slice(0, 4); }
+  /* Die Wochen eines Monats, jede von Montag bis Sonntag. Am Rand stehen Tage der Nachbarmonate. */
+  function monatsRaster(s) {
+    var a = wocheStart(monatStart(s)), ende = monatEnde(s), wochen = [];
+    while (a <= ende) { var z = []; for (var i = 0; i < 7; i++) z.push(plusTage(a, i)); wochen.push(z); a = plusTage(a, 7); }
+    return wochen;
+  }
+  /* Kalenderwoche nach ISO 8601: Die erste Woche ist die mit dem ersten Donnerstag des Jahres. */
+  function kw(s) {
+    var d = dat(s); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 3);
+    var j = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+    return 1 + Math.round(((d - j) / 86400000 - 3 + ((j.getUTCDay() + 6) % 7)) / 7);
+  }
+  /* Alles, was zwischen zwei Tagen im Kalender steht: erste und letzte Tage, Wechsel und jeder Schritt mit seinem Datum. */
+  function termine(d, von, bis, heute) {
+    var liste = [];
+    d.vorgaenge.forEach(function (v) {
+      var p = person(d, v.pid); if (!p) return;
+      if (v.datum >= von && v.datum <= bis) liste.push({ datum: v.datum, art: 'tag', vorgang: v.art, vid: v.id, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname,
+        text: v.art === 'Eintritt' ? 'Erster Tag' : (v.art === 'Austritt' ? 'Letzter Tag' : 'Wechsel'), erledigt: '', lage: '', eigen: false, wer: '', key: '' });
+      aufgaben(d, v, null, heute).forEach(function (t) {
+        if (t.faellig < von || t.faellig > bis) return;
+        liste.push({ datum: t.faellig, art: 'schritt', vorgang: v.art, vid: v.id, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname, text: t.text, erledigt: t.erledigt, lage: t.lage, eigen: t.eigen, wer: t.wer, key: t.key, pflicht: t.pflicht });
+      });
+    });
+    return liste.sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.art === b.art ? 0 : (a.art === 'tag' ? -1 : 1)); });
+  }
+
   function zahlen(d, heute) {
     var z = { ueber: 0, heute: 0, woche: 0, wartet: 0, offen: 0, mitUeber: 0, laufend: { Eintritt: 0, Austritt: 0, Wechsel: 0 } };
     d.vorgaenge.forEach(function (v) {
@@ -385,5 +417,6 @@ KP.logik = (function () {
     fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,
     person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
+    wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
 })();

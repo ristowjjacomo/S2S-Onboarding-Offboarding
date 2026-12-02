@@ -670,12 +670,6 @@ body.tour-offen { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
-@media print {
-  .seite, .leiste, .toast-ort, .btn, #tour { display: none !important; }
-  .app { display: block; }
-  body { background: #fff; }
-}
-
 /* ---------- Qualitätslauf: Schrift, Fußzeile, Hinweise ---------- */
 .fusszeile { margin-top: auto; padding: 18px 28px 22px; color: var(--leise); font-size: 12.5px; text-align: center; border-top: 1px solid var(--linie); }
 body.mit-formfuss .fusszeile { padding-bottom: 96px; }
@@ -973,4 +967,122 @@ h3 { font-size: 12.5px; letter-spacing: .05em; }
   .vorgang-zeile { grid-template-columns: 40px minmax(0, 1fr) 18px; }
   .modal { padding: 22px 20px; }
   .formular .form-fuss { margin: 22px -18px -20px; padding: 12px 18px; }
+}
+
+
+/* ---------- Zeitplan: Phasen zum Auf- und Zuklappen, Pflichtfilter ---------- */
+.gruppe.ph-kopf { padding: 14px 28px 4px; }
+.ph-knopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px 6px 4px; margin-left: -8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.ph-knopf:hover { background: var(--hover); }
+.ph-knopf > .ic { width: 16px; height: 16px; transform: rotate(90deg); transition: transform .18s; flex: 0 0 16px; }
+.ph-kopf.zu .ph-knopf > .ic { transform: none; }
+.ph-stand { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 12.5px; color: var(--leise); }
+.ph-stand.fertig { color: var(--ok-text); }
+.ph-stand .ic { width: 14px; height: 14px; }
+.ph-kopf.zu { padding-bottom: 10px; border-bottom: 1px solid var(--linie2); }
+.ph-kopf.p-jetzt .ph-name { color: var(--akzent-text); }
+.ph-jetzt { margin-left: 8px; }
+.chip.nur-pflicht { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.chip.nur-pflicht .ic { width: 15px; height: 15px; }
+.meldung.sanft { background: var(--flaeche2); border-color: transparent; color: var(--text); }
+.meldung.sanft .ic { color: var(--akzent-text); }
+.nur-druck { display: none; }
+
+/* ---------- Kalender ---------- */
+.kal-kopf { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; margin-bottom: 18px; }
+.kal-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kal-nav h2 { font-size: 22px; letter-spacing: -.02em; margin: 0 8px; }
+.kal-wahl { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; }
+.kal-karte { padding: 8px; overflow: hidden; }
+.kal-monat { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.kal-monat th { padding: 10px 8px 8px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--leise); text-align: left; }
+.kal-monat abbr { text-decoration: none; }
+.kal-tag { vertical-align: top; height: 124px; padding: 6px; border-top: 1px solid var(--linie2); border-left: 1px solid var(--linie2); }
+.kal-tag:first-child { border-left: 0; }
+.kal-tag.frei { background: color-mix(in srgb, var(--flaeche2) 55%, transparent); }
+.kal-tag.fremd .kal-nr span { color: var(--leise); opacity: .6; }
+.kal-tag.fremd .kal-liste { opacity: .55; }
+.kal-nr { display: inline-flex; align-items: center; gap: 4px; min-width: 30px; height: 30px; padding: 0 6px; border: 0; border-radius: 99px; background: none; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.kal-nr:hover { background: var(--hover); }
+.kal-tag.ist-heute .kal-nr { background: var(--akzent); color: var(--auf-akzent); }
+.kal-tag.gewaehlt:not(.ist-heute) .kal-nr { box-shadow: inset 0 0 0 1.5px var(--akzent); }
+.kal-punkt { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--akzent); }
+.kal-punkt.rot { background: var(--err); }
+.kal-tag.ist-heute .kal-punkt { background: var(--auf-akzent); }
+.kal-frei { display: block; font-size: 11.5px; color: var(--leise); padding: 0 6px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kal-liste { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.kal-eintrag { display: block; padding: 3px 8px; border-radius: 7px; font-size: 12px; line-height: 1.35; font-weight: 500; color: var(--text); background: var(--flaeche2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid transparent; }
+.kal-eintrag:hover { text-decoration: none; filter: brightness(.97); }
+.kal-eintrag.k-eintritt { background: var(--akzent-weich); color: var(--akzent-text); font-weight: 650; }
+.kal-eintrag.k-austritt { background: var(--warn-weich); color: var(--warn-text); font-weight: 650; }
+.kal-eintrag.k-wechsel { background: var(--info-weich); color: var(--info-text); font-weight: 650; }
+.kal-eintrag.l-ueberfaellig { border-left-color: var(--err); }
+.kal-eintrag.l-heute, .kal-eintrag.eigen.l-bald { border-left-color: var(--akzent); }
+.kal-eintrag.l-erledigt { text-decoration: line-through; color: var(--leise); }
+.kal-mehr { border: 0; background: none; padding: 2px 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--akzent-text); text-align: left; cursor: pointer; border-radius: 7px; }
+.kal-mehr:hover { background: var(--hover); }
+.kal-tagesliste { margin-top: 24px; scroll-margin-top: 84px; }
+.kal-zeilen { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 2px; }
+.kal-zeile { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 14px; color: var(--text); }
+.kal-zeile:hover { background: var(--hover); text-decoration: none; }
+.kal-zeile-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.kal-zeile-text strong { font-weight: 600; }
+.kal-zeile-text span { color: var(--leise); font-size: 13px; }
+.kal-zeile.l-erledigt strong { text-decoration: line-through; color: var(--leise); font-weight: 500; }
+.kal-zeile .weiter { color: var(--leise); flex: 0 0 18px; }
+.kal-woche { display: flex; flex-direction: column; gap: 10px; }
+.kal-wtag { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 16px; padding: 14px 16px; align-items: start; }
+.kal-wtag.frei { background: color-mix(in srgb, var(--flaeche) 50%, transparent); box-shadow: none; }
+.kal-wtag.ist-heute { box-shadow: inset 0 0 0 1.5px var(--akzent), var(--schatten); }
+.kal-wtag h3 { display: flex; flex-direction: column; gap: 0; padding: 8px 0 0 8px; margin: 0; text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text); }
+.kal-wtag h3 span { color: var(--leise); font-weight: 600; font-size: 12.5px; }
+.kal-wtag h3 b { font-weight: 650; }
+.kal-wtag h3 em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--akzent-text); }
+.kal-wtag h3 small { font-size: 12px; font-weight: 500; color: var(--leise); }
+.kal-wliste { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kal-nichts { color: var(--leise); font-size: 13.5px; padding: 10px 12px; }
+.kal-leer { margin-bottom: 20px; }
+@media (max-width: 760px) {
+  .kal-tag { height: 52px; padding: 4px 0; text-align: center; border-left: 0; }
+  .kal-liste, .kal-frei { display: none; }
+  .kal-punkt { display: block; }
+  .kal-nr { flex-direction: column; gap: 2px; height: 42px; min-width: 38px; justify-content: center; border-radius: 12px; }
+  .kal-monat th { text-align: center; padding: 8px 0; }
+  .kal-nav h2 { font-size: 19px; }
+  .kal-zeile .pille { display: none; }
+  .kal-wtag { grid-template-columns: minmax(0, 1fr); }
+  .kal-wtag h3 { flex-direction: row; align-items: baseline; gap: 8px; padding: 0 0 4px 4px; }
+  .kal-zeile { padding: 10px 4px; gap: 12px; }
+  .gruppe.ph-kopf { padding: 12px 18px 4px; }
+  .chip.nur-pflicht { margin-left: 0; }
+}
+
+/* ---------- Drucken und „Als PDF speichern“ ---------- */
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, [data-theme="dunkel"] { --bg: #fff; --flaeche: #fff; --flaeche2: #f4f4f4; --text: #111; --leise: #444; --linie: #bbb; --linie2: #ddd; --akzent: #5357ae; --akzent-text: #40449c; --akzent-weich: #ececf8; --ok: #1d7a46; --ok-text: #14603a; --err: #b3261e; --err-text: #8f1d17; --schatten: none; --karten-rand: transparent; color-scheme: light; }
+  html, body { background: #fff !important; font-size: 11.5pt; }
+  .seite, .leiste, .fusszeile, #sicht, #toast, #tour, #modal, .sprung, .zurueck, .reiter, .karte-leiste, .held-knoepfe, .vorfuehren, .phasen-box, .schritt-rechts, .meldung, .kopf-rechts, .ph-knopf > .ic, .konfetti, .meldung.einblenden, .ring { display: none !important; }
+  .nur-druck { display: block; }
+  .app { display: block; }
+  #ansicht { padding: 0; max-width: none; }
+  .druck-kopf { border-bottom: 1.5pt solid #111; padding-bottom: 8pt; margin-bottom: 10pt; }
+  .druck-kopf strong { display: block; font-size: 17pt; letter-spacing: -.01em; }
+  .druck-kopf span { display: block; color: #444; font-size: 10.5pt; }
+  .held { display: none; }
+  .karte, .held, .heute, .mensch { box-shadow: none !important; border: 0 !important; border-radius: 0; background: #fff; }
+  .karte-kopf { padding: 0 0 6pt; }
+  .karte-kopf p { display: none; }
+  .gruppe.ph-kopf { padding: 12pt 0 2pt; border-bottom: .75pt solid #999; break-after: avoid; }
+  .ph-knopf { margin: 0; padding: 0; min-height: 0; }
+  .schritt { padding: 7pt 0; break-inside: avoid; box-shadow: none !important; border-bottom: .5pt solid #ccc; }
+  .schritt.l-ueberfaellig .schritt-titel { color: #111; }
+  .haken { width: 14pt; height: 14pt; flex-basis: 14pt; border: 1pt solid #111 !important; border-radius: 2pt; background: #fff !important; color: #111 !important; }
+  .haken.fremd:not(.an) .ic { display: none; }
+  .schritt.l-erledigt .schritt-titel { text-decoration: none; color: #444; }
+  .schritt-hilfe { display: block; color: #444; }
+  .pflicht { background: none; border: .5pt solid #777; color: #111; }
+  .pille { border: .5pt solid #999; background: none !important; color: #111 !important; }
+  a { color: inherit; text-decoration: none; }
+  * { animation: none !important; transition: none !important; }
 }
