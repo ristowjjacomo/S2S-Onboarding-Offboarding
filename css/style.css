@@ -1099,3 +1099,40 @@ body.andere-rolle .sicht-innen { border-color: var(--akzent); background: color-
 .leer .btn + .btn { margin-left: 0; }
 .leer { flex-wrap: wrap; }
 @media (max-width: 900px) { .sicht { padding: 0 16px; } .sicht-text { flex-basis: 100%; } }
+
+
+/* ---------- Vertrag, Willkommensmail, Jedes Jahr, Begriffe ---------- */
+.vstatus { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+.vstatus-label { color: var(--leise); font-weight: 600; margin-right: 2px; }
+.vstufe { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--leise); font: inherit; font-size: 13px; font-weight: 600; }
+button.vstufe { cursor: pointer; }
+button.vstufe:hover { border-color: var(--akzent); color: var(--akzent-text); }
+.vstufe.an { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+button.vstufe.an:hover { color: var(--auf-akzent); }
+.vstufe.vorbei { color: var(--ok-text); border-color: var(--ok-linie, var(--linie)); }
+.vstufe .ic { width: 13px; height: 13px; }
+.schritt-achtung { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--warn-weich); color: var(--warn-text); font-size: 13.5px; line-height: 1.45; }
+.schritt-achtung .ic { width: 16px; height: 16px; flex: 0 0 16px; margin-top: 2px; }
+.wort { display: inline-flex; align-items: center; vertical-align: baseline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; border-radius: 4px; }
+.wort .ic { width: 15px; height: 15px; color: var(--leise); }
+.wort:hover, .wort:hover .ic { color: var(--akzent-text); }
+.mail-kopf { display: flex; flex-direction: column; gap: 2px; margin: 14px 0 8px; font-size: 13.5px; color: var(--leise); }
+.mail-kopf b { color: var(--text); font-weight: 600; }
+.mail-text { width: 100%; padding: 12px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--feld); color: var(--text); font: inherit; font-size: 14px; line-height: 1.55; resize: vertical; }
+.mail-text:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-weich); }
+.mail-vorlage { margin-top: 12px; font-size: 13.5px; }
+.mail-vorlage summary { cursor: pointer; font-weight: 600; color: var(--akzent-text); padding: 6px 0; }
+.mail-vorlage p { color: var(--leise); margin: 4px 0 8px; line-height: 1.7; }
+.mail-vorlage code { background: var(--flaeche2); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; white-space: nowrap; }
+.mail-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.modal:has(.mail-text) { max-width: 640px; width: 100%; max-height: calc(100vh - 32px); overflow-y: auto; }
+.jahr-zeile { grid-template-columns: 40px minmax(180px, 1.6fr) minmax(150px, 1fr) minmax(170px, auto) minmax(160px, auto); }
+.jahr-zeile .z-status { gap: 8px; flex-wrap: wrap; justify-content: flex-start; }
+.jahr-zeile .z-aktion { justify-content: flex-end; }
+.jahr-zeile.l-ueberfaellig { box-shadow: inset 3px 0 0 var(--err), var(--schatten); }
+.jahr-block { margin-bottom: 36px; }
+.block-titel { font-size: 20px; margin-bottom: 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.block-titel small { font-size: 13.5px; font-weight: 500; color: var(--leise); letter-spacing: 0; }
+.abstand-oben { margin-top: 14px; }
+.fussnote { color: var(--leise); font-size: 13.5px; }
+@media (max-width: 1180px) { .jahr-zeile { grid-template-columns: 40px minmax(0, 1fr) auto; } .jahr-zeile .z-zwei { grid-column: 2; } .jahr-zeile .z-status { grid-column: 2; } .jahr-zeile .z-aktion { grid-column: 2 / -1; justify-content: flex-start; } }

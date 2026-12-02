@@ -34,7 +34,7 @@ KP.LISTEN = {
     Office: 'Arbeitet im Büro'
   },
   geraeteArten: ['Laptop', 'Monitor', 'Headset', 'Dockingstation', 'Handy'],
-  geraeteStatus: ['Frei', 'Zu bestellen', 'Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen'],
+  geraeteStatus: ['Frei', 'Zu bestellen', 'Bestellt', 'Vorbereitet', 'Unterwegs', 'Ausgegeben', 'Rückgabe offen'],
   geraeteWahl: ['Laptop Windows', 'MacBook', 'Kein Gerät'],
   zubehoer: ['Monitor', 'Headset', 'Dockingstation', 'Maus und Tastatur'],
   austrittArten: ['Kündigung', 'Befristung endet', 'Aufhebungsvertrag', 'Ruhestand'],
@@ -48,6 +48,7 @@ KP.LISTEN = {
     notiz: 'nur mit Abwesenheitsnotiz',
     shared: 'nur wenn die Mails aufgehoben werden',
     angestellt: 'nur Angestellte mit Lohn bei uns',
+    erlaubnis: 'nur wenn eine Arbeitserlaubnis nötig oder noch unklar ist',
     intern: 'nicht für Freelancer',
     freelancer: 'nur Freelancer',
     eor: 'nur über Dienstleister im Ausland',
@@ -120,6 +121,31 @@ KP.PFLICHTEN = {
     frist: 'spätestens am Tag des Wechsels', quelle: 'Nachweisgesetz § 3', url: 'https://www.gesetze-im-internet.de/nachwg/__3.html' }
 };
 
+/* „Was bedeutet das?“: kurze Erklärungen für Begriffe, die neu sein könnten. */
+KP.WORTE = {
+  kenjo: { titel: 'Kenjo', text: 'Kenjo ist unser Personalsystem. Dort liegen Verträge, Anschrift, Bankdaten und Urlaub. Kontor speichert davon nichts.', mehr: 'Steht an einem Schritt „in Kenjo erledigen“, dann machst du ihn dort und hakst ihn hier nur ab.' },
+  phase: { titel: 'Phase', text: 'Ein Vorgang läuft in Abschnitten ab, zum Beispiel „Vor dem ersten Tag“ oder „Erste Woche“. Die Phase zeigt, wo ihr gerade steht.', mehr: 'Was vorbei und erledigt ist, klappt im Zeitplan zu. Ein Klick auf die Zeile klappt es wieder auf.' },
+  pflicht: { titel: 'Pflichtschritt', text: 'Diesen Schritt gibt ein Gesetz vor. Ein Klick auf „Pflicht“ zeigt dir den Grund, die Frist und die Quelle.', mehr: 'Die Markierung ist ein Hinweis und keine Rechtsberatung.' },
+  vorgang: { titel: 'Vorgang', text: 'Ein Vorgang ist ein Eintritt, ein Austritt oder ein Wechsel einer Person, mit allen Schritten und Terminen dazu.' },
+  stammdatenblatt: { titel: 'Stammdatenblatt', text: 'Die wichtigsten Angaben zu einer Person auf einer Seite: Team, Vertrag, Geräte und wozu sie automatisch gehört.', mehr: 'Vertrauliches wie Anschrift oder Bankdaten steht nicht darauf. Das bleibt in Kenjo.' },
+  eor: { titel: 'EOR (Dienstleister im Ausland)', text: 'Arbeitet jemand in einem Land, in dem wir keine Firma haben, stellt ein Dienstleister die Person dort für uns an. Vertrag und Lohn laufen über ihn.', mehr: 'EOR steht für „Employer of Record“.' },
+  probezeit: { titel: 'Probezeit', text: 'In den ersten Monaten können beide Seiten mit kurzer Frist kündigen. Länger als sechs Monate darf die Probezeit nicht dauern.', mehr: 'Kontor erinnert dich rechtzeitig vor dem Ende an Gespräch und Entscheidung.' },
+  befristung: { titel: 'Befristung auf Papier', text: 'Ein befristeter Vertrag gilt nur, wenn beide ihn auf Papier unterschrieben haben, und zwar vor dem ersten Arbeitstag.', mehr: 'Fehlt die Unterschrift oder kommt sie zu spät, gilt der Vertrag als unbefristet. Eine eingescannte Unterschrift reicht nicht.' },
+  arbeitsplan: { titel: 'Arbeitsplan', text: 'Werkstudenten arbeiten nach einem Plan, der festhält, an welchen Tagen sie wie viele Stunden da sind. Er gilt immer drei Monate.' },
+  imma: { titel: 'Immatrikulationsbescheinigung', text: 'Die Hochschule bestätigt damit, dass jemand eingeschrieben ist. Wir brauchen sie zu jedem Semester neu, sonst gilt die Person nicht mehr als Werkstudent.' },
+  mfa: { titel: 'Sichere Anmeldung', text: 'Zusätzlich zum Passwort bestätigt die Person die Anmeldung auf ihrem Handy. Die IT richtet das am ersten Tag mit ihr ein.' },
+  lizenz: { titel: 'Lizenz', text: 'Für Programme wie Outlook, Teams und Word zahlen wir pro Person. Die IT vergibt die Lizenz beim Eintritt und gibt sie beim Austritt zurück.' },
+  postfach: { titel: 'Aufgehobenes Postfach', text: 'Die Mails einer Person, die geht, bleiben für eine begrenzte Zeit lesbar. Eine Person aus dem Team darf hineinschauen.', mehr: 'Die IT nennt das „freigegebenes Postfach“. Nach drei Monaten wird es geschlossen.' },
+  pate: { titel: 'Pate oder Patin', text: 'Eine Kollegin oder ein Kollege begleitet die ersten Wochen und beantwortet Fragen, die man der Teamleitung nicht stellen mag.' },
+  unterwegs: { titel: 'Unterwegs', text: 'Das Gerät ist verschickt und noch nicht angekommen. Sobald die Person es hat, klickst du in der Geräteliste auf „Ist angekommen“.' },
+  rolle: { titel: 'Ansicht als', text: 'Hier im Prototyp schaltest du um, wie Kontor für die IT, das Hardware-Team, Lohn und Buchhaltung oder eine Teamleitung aussieht.', mehr: 'In Kontor gibt es den Umschalter nicht. Dort entscheidet die Anmeldung.' },
+  unterweisung: { titel: 'Wie oft ist was fällig?', text: 'Die Einweisung in den Arbeitsschutz wiederholt sich jedes Jahr. Die Augenuntersuchung bieten wir nach dem ersten Jahr und danach alle drei Jahre an. Die Immatrikulation brauchen wir zu jedem Semester, den Arbeitsplan alle drei Monate.', mehr: 'Grundlagen und Quellen stehen in docs/RECHERCHE.md. Was im Einzelfall gilt, prüft die Personalabteilung.' }
+};
+
+/* Die Willkommensmail. In geschweiften Klammern stehen Platzhalter, die Kontor für jede Person füllt. */
+KP.MAIL_PLATZHALTER = ['Vorname', 'Erster Tag', 'Uhrzeit', 'Ort', 'Vorgesetzte Person', 'Pate oder Patin'];
+KP.MAIL_VORLAGE = 'Hallo {Vorname},\n\nschön, dass du bald bei uns anfängst. Hier ist das Wichtigste für deinen Start.\n\nDein erster Tag ist {Erster Tag}. Wir beginnen um {Uhrzeit} Uhr {Ort}.\n{Vorgesetzte Person} begrüßt dich. {Pate oder Patin} begleitet dich durch die ersten Wochen und beantwortet deine Fragen.\n\nDein Gerät und deine Zugänge sind dann fertig. Mitbringen musst du nichts.\n\nWenn vorher etwas unklar ist, antworte einfach auf diese Mail.\n\nViele Grüße\ndein Personal-Team';
+
 /* Checklisten-Vorlagen.
    „phase“ ordnet den Schritt ein. „tage“ ist die Fälligkeit relativ zum Stichtag (minus = vorher).
    Mit ab = 'meldung' zählen die Tage ab dem Tag der Meldung, mit ab = 'probezeit' ab dem Ende der Probezeit.
@@ -138,7 +164,7 @@ KP.vorlagenStandard = function () {
       T('status', 'pre', 'Prüfen, ob die Person wirklich selbstständig arbeitet', 'Personal', -21, 'Gespräch', 'freelancer', 'Feste Arbeitszeiten, Anweisungen und ein fester Platz im Team sprechen dagegen. Im Zweifel klärt das die Rentenversicherung, sonst drohen Nachzahlungen.'),
       T('eor', 'pre', 'Vertrag und Start mit dem Dienstleister abstimmen', 'Personal', -21, 'Outlook', 'eor', 'Arbeitgeber ist der Dienstleister im Ausland. Er macht Vertrag, Lohn und Anmeldung dort. Wir kümmern uns um Zugänge, Gerät und Einarbeitung.'),
       T('bestellen', 'pre', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Früh genug, damit es vor dem ersten Tag da ist. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
-      T('aufenthalt', 'pre', 'Ohne EU-Pass: Arbeitserlaubnis prüfen und Kopie ablegen', 'Personal', -14, 'Kenjo', 'angestellt', 'Betrifft nur Personen ohne Pass aus der EU. Bei allen anderen hakst du den Schritt einfach ab.', { pflicht: 'aufenthalt' }),
+      T('aufenthalt', 'pre', 'Arbeitserlaubnis prüfen und Kopie ablegen', 'Personal', -14, 'Kenjo', 'erlaubnis', 'Ohne gültige Erlaubnis darf die Person nicht anfangen. Achte auf das Ablaufdatum und lege eine Kopie in Kenjo ab.', { pflicht: 'aufenthalt' }),
       T('imma', 'pre', 'Immatrikulationsbescheinigung anfordern', 'Personal', -14, 'Kenjo', 'student', 'Ohne Bescheinigung gilt die günstige Regel für Werkstudenten nicht. Sie gehört zu den Lohnunterlagen.', { pflicht: 'imma' }),
       T('befristet', 'pre', 'Prüfen: Befristung auf Papier unterschrieben', 'Personal', -7, 'Kenjo', 'befristet', 'Fehlt die Unterschrift auf Papier am ersten Tag, gilt der Vertrag als unbefristet.', { pflicht: 'befristung', frist: 'befristung' }),
       T('konto', 'pre', 'Konto anlegen', 'IT', -7, 'Kontor', '', 'E-Mail-Adresse und Anmeldung für alle Programme.'),
@@ -146,9 +172,9 @@ KP.vorlagenStandard = function () {
       T('einarbeitung', 'pre', 'Einarbeitungsplan schreiben und Patin oder Paten einweihen', 'Team', -7, 'Im Team', '', 'Wer in der ersten Woche weiß, was ansteht und wen er fragen kann, kommt schneller an.'),
       T('teams', 'pre', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor', '', 'Die Person sieht ab dem ersten Tag die richtigen Teams-Kanäle.'),
       T('einrichten', 'pre', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme aufspielen und alles startklar machen. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als eingerichtet markiert ist.'),
-      T('versand', 'pre', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Im Homeoffice muss das Gerät vor dem ersten Tag ankommen. Die Adresse steht in Kenjo.'),
+      T('versand', 'pre', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Im Homeoffice muss das Gerät vor dem ersten Tag ankommen. Die Adresse steht in Kenjo. In der Geräteliste steht es dann als „Unterwegs“.'),
       T('plan', 'pre', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student', 'Der Plan zeigt, dass die 20 Stunden pro Woche eingehalten werden. Er gilt drei Monate.'),
-      T('willkommen', 'pre', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook', '', 'Wann, wo, bei wem: Das nimmt die Aufregung vor dem ersten Tag.'),
+      T('willkommen', 'pre', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook', '', 'Wann, wo, bei wem: Das nimmt die Aufregung vor dem ersten Tag. Mit „Mail ansehen“ passt du den Text an.'),
       T('ersterTag', 'tag1', 'Begrüßung am ersten Tag', 'Team', 0, 'Im Team', '', 'Arbeitsplatz zeigen, Team vorstellen, Gerät übergeben.'),
       T('mfa', 'tag1', 'Sichere Anmeldung einrichten', 'IT', 0, 'Kontor', '', 'Anmelden mit Passwort und einer Bestätigung am Handy.'),
       T('unterweisung', 'tag1', 'In den Arbeitsschutz einweisen', 'Team', 0, 'Im Team', 'intern', 'Bildschirmplatz, Fluchtwege, Erste Hilfe. Kurz notieren, dass es stattgefunden hat.', { pflicht: 'arbeitsschutz' }),
@@ -212,7 +238,8 @@ KP.vorlagenStandard = function () {
 KP.beispieldaten = function () {
   var N = 'Nordlicht Software', L = KP.logik;
   var d = {
-    version: 5,
+    version: 6,
+    mailVorlage: KP.MAIL_VORLAGE,
     naechste: { p: 40, v: 20, g: 20 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
@@ -237,11 +264,11 @@ KP.beispieldaten = function () {
     ],
     vorgaenge: [
       { id: 1, art: 'Eintritt', pid: 1, datum: '2027-01-05',
-        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 7, startZeit: '09:00' },
+        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 7, startZeit: '09:00', erlaubnis: 'nein' },
         done: { vertrag: '2026-11-24' },
         verlauf: [['2026-11-18', 'Eintritt angelegt', 'Personal'], ['2026-11-24', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal']] },
       { id: 2, art: 'Eintritt', pid: 2, datum: '2026-12-28',
-        d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30' },
+        d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30', erlaubnis: 'offen' },
         done: { bestellen: '2026-11-30' },
         verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
       { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31', gemeldet: '2026-11-20',
@@ -253,17 +280,17 @@ KP.beispieldaten = function () {
         done: {},
         verlauf: [['2026-11-25', 'Wechsel gemeldet: Team Support → Consulting', 'Personal']] },
       { id: 5, art: 'Eintritt', pid: 12, datum: '2026-11-30',
-        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset', 'Maus und Tastatur'], buddy: 4, startZeit: '09:00' },
+        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset', 'Maus und Tastatur'], buddy: 4, startZeit: '09:00', erlaubnis: 'ja' },
         done: {}, verlauf: [['2026-10-26', 'Eintritt angelegt', 'Personal']] },
       { id: 6, art: 'Wechsel', pid: 11, datum: '2026-11-01',
         d: { aenderungen: [['Arbeitsmodell', 'Homeoffice', 'Hybrid'], ['Büro', 'kein Büro', 'Wismar']],
              alt: { modell: 'Homeoffice', buero: '' }, neu: { modell: 'Hybrid', buero: 'Wismar' }, angewendet: true },
         done: {}, verlauf: [['2026-10-12', 'Wechsel gemeldet: Arbeitsmodell Homeoffice → Hybrid', 'Personal']] },
       { id: 7, art: 'Eintritt', pid: 15, datum: '2026-06-22',
-        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 5, startZeit: '09:00' },
+        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 5, startZeit: '09:00', erlaubnis: 'nein' },
         done: {}, verlauf: [['2026-05-18', 'Eintritt angelegt', 'Personal']] },
       { id: 8, art: 'Eintritt', pid: 16, datum: '2026-10-05',
-        d: { geraet: 'MacBook', zubehoer: ['Monitor'], buddy: 6, startZeit: '09:00' },
+        d: { geraet: 'MacBook', zubehoer: ['Monitor'], buddy: 6, startZeit: '09:00', erlaubnis: 'nein' },
         done: {}, verlauf: [['2026-09-01', 'Eintritt angelegt', 'Personal']] },
       { id: 9, art: 'Austritt', pid: 17, datum: '2026-11-27', gemeldet: '2026-10-20',
         d: { postfach: 'shared', zugriff: 8, dateien: 8, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
@@ -296,6 +323,16 @@ KP.beispieldaten = function () {
     });
     v.verlauf = v.verlauf.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return a[0][0] < b[0][0] ? -1 : a[0][0] > b[0][0] ? 1 : a[1] - b[1]; }).map(function (x) { return x[0]; });
   }
+  /* Letzte Einweisung in den Arbeitsschutz und letztes Angebot der Augenuntersuchung. So ist im Bereich „Jedes Jahr“ von allem etwas dabei. */
+  d.personen.forEach(function (p) {
+    if (p.eintritt >= '2026-01-01' || p.typ === 'Freelancer') return;
+    var m = String((p.id * 5) % 9 + 2); if (m.length < 2) m = '0' + m;
+    p.unterweisung = '2026-' + m + '-15';
+    if (p.typ !== 'EOR') p.vorsorge = '2025-' + m + '-20';
+  });
+  L.person(d, 4).unterweisung = '2025-12-10';
+  L.person(d, 8).unterweisung = '2025-11-20';
+  L.person(d, 5).vorsorge = '2023-12-15';
   erledige(3, '2026-12-01');
   erledige(5, '2026-12-01', ['datenschutz']);
   erledige(6, '2099-12-31');

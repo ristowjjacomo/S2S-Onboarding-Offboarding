@@ -272,6 +272,8 @@ KP.logik = (function () {
     /* Angestellt bei uns, mit Lohnabrechnung in Deutschland: fest Angestellte und Werkstudenten. */
     if (bed === 'angestellt') return p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent';
     if (bed === 'intern') return p.typ !== 'Freelancer';
+    /* Wir fragen nicht nach der Staatsangehörigkeit. Der Schritt kommt nur, wenn eine Erlaubnis nötig oder noch unklar ist. */
+    if (bed === 'erlaubnis') return (d.erlaubnis === 'ja' || d.erlaubnis === 'offen') && (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent');
     if (bed === 'freelancer') return p.typ === 'Freelancer';
     if (bed === 'eor') return p.typ === 'EOR';
     if (bed === 'befristet') return !!p.befristetBis && (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent');
@@ -385,6 +387,45 @@ KP.logik = (function () {
     return tageWort + (n < 0 ? ' vorher' : ' danach');
   }
   /* Alle Zähler der Oberfläche an einer Stelle, damit Zahlen und Listen nie auseinanderlaufen. */
+  /* ---------- Vertrag und Willkommensmail ---------- */
+  /* Der Stand des Vertrags ergibt sich aus den beiden Schritten: erstellt und abgelegt. */
+  function vertragStand(v) { var done = (v && v.done) || {}; return done.signatur ? 2 : (done.vertrag ? 1 : 0); }
+  var VERTRAG_STUFEN = ['Entwurf', 'Zur Unterschrift', 'Unterschrieben'];
+  /* Füllt die Platzhalter der Willkommensmail für eine Person. */
+  function mailWerte(d, v, p) {
+    var buddy = v.d && v.d.buddy ? name(d, v.d.buddy) : '', chef = p.chef ? name(d, p.chef) : '';
+    return { 'Vorname': p.vorname, 'Erster Tag': lang(v.datum), 'Uhrzeit': (v.d && v.d.startZeit) || '09:00',
+      'Ort': p.modell === 'Homeoffice' ? 'online im Homeoffice. Den Link schicken wir dir vorher' : 'im Büro' + (p.buero ? ' ' + p.buero : ''),
+      'Vorgesetzte Person': chef || 'Dein Team', 'Pate oder Patin': buddy || 'Eine Kollegin oder ein Kollege aus dem Team' };
+  }
+  function mailText(vorlage, d, v, p) {
+    var w = mailWerte(d, v, p);
+    return String(vorlage || '').replace(/\{([^{}]+)\}/g, function (ganz, k) { return w[k] !== undefined ? w[k] : ganz; });
+  }
+
+  /* ---------- Jedes Jahr wieder ---------- */
+  /* Was sich je Person wiederholt: Einweisung in den Arbeitsschutz (jährlich), Angebot der Augenuntersuchung
+     (das erste Mal nach einem Jahr, dann alle drei Jahre), bei Werkstudenten Immatrikulation und Arbeitsplan. */
+  function wiederkehrend(d, heute) {
+    var h = jetzt(heute), liste = [];
+    function dazu(p, art, titel, faellig, letzte, pflicht, bald) {
+      var n = abstand(h, faellig);
+      liste.push({ pid: p.id, name: p.vorname + ' ' + p.nachname, art: art, titel: titel, faellig: faellig, letzte: letzte || '', pflicht: pflicht, lage: n < 0 ? 'ueberfaellig' : (n <= (bald || 30) ? 'bald' : 'ok') });
+    }
+    d.personen.forEach(function (p) {
+      if (p.austritt && p.austritt < h) return;
+      if (p.eintritt > h) return;
+      if (p.typ !== 'Freelancer') dazu(p, 'unterweisung', 'In den Arbeitsschutz einweisen', plusMonate(p.unterweisung || p.eintritt, 12), p.unterweisung || p.eintritt, 'arbeitsschutz');
+      if (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent') dazu(p, 'vorsorge', 'Augenuntersuchung anbieten', plusMonate(p.vorsorge || p.eintritt, p.vorsorge ? 36 : 12), p.vorsorge || p.eintritt, 'vorsorge');
+      if (p.typ === 'Werkstudent') {
+        var im = imma(p, h);
+        dazu(p, 'imma', 'Immatrikulation für das ' + im.naechstes.name, im.lage === 'ok' ? plusTage(im.bis, 1) : im.faellig, im.bis || '', 'imma', 14);
+        if (p.planBis) dazu(p, 'plan', 'Arbeitsplan verlängern', p.planBis, '', '', 14);
+      }
+    });
+    return liste.sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.name.localeCompare(b.name, 'de'); });
+  }
+
   /* ---------- Kalender ---------- */
   function wocheStart(s) { return plusTage(s, -((dat(s).getUTCDay() + 6) % 7)); }
   function monatStart(s) { return s.slice(0, 8) + '01'; }
@@ -414,7 +455,11 @@ KP.logik = (function () {
         liste.push({ datum: t.faellig, art: 'schritt', vorgang: v.art, vid: v.id, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname, text: t.text, erledigt: t.erledigt, lage: t.lage, eigen: t.eigen, wer: t.wer, key: t.key, pflicht: t.pflicht });
       });
     });
-    return liste.sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.art === b.art ? 0 : (a.art === 'tag' ? -1 : 1)); });
+    if (sicht(d).rolle === 'Personal') wiederkehrend(d, heute).forEach(function (w) {
+      if (w.faellig < von || w.faellig > bis) return;
+      liste.push({ datum: w.faellig, art: 'jahr', vorgang: 'Jedes Jahr', vid: 0, pid: w.pid, name: w.name, vorname: w.name.split(' ')[0], text: w.titel, erledigt: '', lage: w.lage === 'ok' ? 'geplant' : w.lage, eigen: true, wer: 'Personal', key: w.art });
+    });
+    return liste.sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.art === b.art ? 0 : (a.art === 'tag' ? -1 : (b.art === 'tag' ? 1 : 0))); });
   }
 
   function zahlen(d, heute) {
@@ -441,6 +486,7 @@ KP.logik = (function () {
     person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
+    vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
     ROLLEN: ROLLEN, sicht: sicht, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
 })();

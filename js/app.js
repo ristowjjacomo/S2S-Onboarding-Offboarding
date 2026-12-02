@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = KP.logik, LISTEN = KP.LISTEN, HEUTE = KP.HEUTE;
-  var SPEICHER = 'kontor-personal-daten-v5', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
+  var SPEICHER = 'kontor-personal-daten-v6', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Kleine Helfer ---------- */
@@ -81,7 +81,7 @@
   function hole(key) { try { return window.localStorage.getItem(key); } catch (err) { return null; } }
   function lege(key, wert) { try { if (wert === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, wert); } catch (err) { /* ohne Speicher läuft es trotzdem */ } }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 5 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 6 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -89,7 +89,7 @@
 
   /* ---------- Zustand der Oberfläche ---------- */
   function leerE() {
-    return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40,
+    return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40, erlaubnis: '',
       unternehmen: '', team: '', position: '', chef: 0, land: 'Germany', modell: '', buero: '',
       geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Dockingstation': false, 'Maus und Tastatur': true }, software: '',
       buddy: 0, startZeit: '09:00', notiz: '', doppeltOk: false };
@@ -98,7 +98,7 @@
   function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '' } }; }
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
-    return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false,
+    return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
       e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: false, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
@@ -114,7 +114,7 @@
   /* ---------- Bausteine ---------- */
   var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', heute: 'akzent', bald: 'warn', geplant: 'neutral',
     kommt: 'akzent', geht: 'warn', aktiv: 'ok', wechselt: 'info', weg: 'neutral',
-    Frei: 'neutral', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
+    Frei: 'neutral', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Unterwegs: 'info', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral', Lohn: 'neutral' };
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
@@ -223,6 +223,8 @@
   function lizenzMarken(liz) { return '<ul class="marken schlicht">' + liz.map(function (l) { return '<li data-key="' + esc(l.name) + '"><span>' + esc(l.name) + '</span><small>' + esc(l.text) + '</small></li>'; }).join('') + '</ul>'; }
   function gruppenMarken(g) { return '<ul class="marken">' + g.map(function (x) { return '<li data-key="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><small>wegen ' + x.grund + '</small></li>'; }).join('') + '</ul>'; }
 
+  /* „Was bedeutet das?“: ein kleines Fragezeichen an Begriffen, die neu sein könnten. */
+  function wort(key, text) { var w = KP.WORTE[key]; return w ? '<button type="button" class="wort" data-akt="wort" data-key="' + key + '" aria-label="Was bedeutet ' + esc(w.titel) + '?">' + (text ? esc(text) : icon('info')) + '</button>' : ''; }
   /* Dezente Markierung für Schritte, die das Gesetz vorgibt. Ein Klick zeigt Grund und Quelle. */
   function pflichtKnopf(key, text, mehr) {
     return '<button type="button" class="pflicht" data-akt="pflicht" data-key="' + esc(key) + '"' + (mehr || '') + ' aria-label="Pflicht. Grund und Quelle zeigen für: ' + esc(text) + '">' + icon('paragraf') + 'Pflicht</button>';
@@ -259,7 +261,16 @@
       ? '<button type="button" class="haken' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" data-akt="haken" data-vid="' + v.id + '" data-schritt="' + t.key + '" aria-pressed="' + an + '" aria-label="' + (an ? 'Wieder öffnen: ' : 'Abhaken: ') + esc(t.text) + '">' + icon('haken') + '</button>'
       : '<span class="haken fremd' + (an ? ' an' : '') + (ui.frisch === schluessel ? ' frisch' : '') + '" title="' + (an ? 'Erledigt' : (t.wer === 'Personal' ? 'Wird grün, sobald die Personalabteilung fertig ist.' : 'Wird grün, sobald ' + teamWort(t.wer) + ' fertig ist.')) + '">' + icon(an ? 'haken' : 'uhr') + '</span>';
     var aktion = '';
-    if (o.geraete && !an && ((v.art === 'Austritt' && t.key === 'rueckgabe') || (v.art === 'Eintritt' && (t.key === 'bestellen' || t.key === 'einrichten')))) aktion += '<a class="btn sekundaer klein" href="#/geraete?suche=' + encodeURIComponent(p.vorname + ' ' + p.nachname) + '">' + icon('geraet') + 'Zu den Geräten</a>';
+    if (o.geraete && !an && ((v.art === 'Austritt' && t.key === 'rueckgabe') || (v.art === 'Eintritt' && (t.key === 'bestellen' || t.key === 'einrichten' || t.key === 'versand')))) aktion += '<a class="btn sekundaer klein" href="#/geraete?suche=' + encodeURIComponent(p.vorname + ' ' + p.nachname) + '">' + icon('geraet') + 'Zu den Geräten</a>';
+    if (v.art === 'Eintritt' && t.key === 'willkommen' && t.eigen && !an && v.id > 0) aktion += '<button type="button" class="btn sekundaer klein" data-akt="mail" data-vid="' + v.id + '">' + icon('mail') + 'Mail ansehen</button>';
+    var extra = '';
+    if (v.art === 'Eintritt' && t.key === 'vertrag' && o.hilfe) {
+      var vs = L.vertragStand(v);
+      extra = '<div class="vstatus" role="group" aria-label="Stand des Vertrags"><span class="vstatus-label">Vertrag:</span>' + L.VERTRAG_STUFEN.map(function (n, i) {
+        return t.eigen ? '<button type="button" class="vstufe' + (i === vs ? ' an' : '') + (i < vs ? ' vorbei' : '') + '" aria-pressed="' + (i === vs) + '" data-akt="vertrag" data-vid="' + v.id + '" data-stufe="' + i + '">' + (i < vs ? icon('haken') : '') + n + '</button>'
+          : '<span class="vstufe' + (i === vs ? ' an' : '') + (i < vs ? ' vorbei' : '') + '">' + n + '</span>';
+      }).join('') + '</div>' + (p.befristetBis && vs < 2 ? '<div class="schritt-achtung">' + icon('warn') + '<span>Befristet bis ' + L.de(p.befristetBis) + ': auf Papier unterschreiben, und zwar vor dem ersten Tag. ' + wort('befristung', 'Warum?') + '</span></div>' : '');
+    }
     if (!t.eigen && o.erinnern && !an && istPersonal()) {
       aktion += d.erinnert[schluessel] ? '<span class="still-text">' + icon('haken') + 'Erinnert</span>' : '<button type="button" class="btn sekundaer klein" data-akt="erinnern" data-vid="' + v.id + '" data-schritt="' + t.key + '" title="' + teamGross(t.wer) + ' bekommt eine kurze Nachricht.">' + icon('glocke') + 'Erinnern</button>';
     }
@@ -270,7 +281,7 @@
       '<div class="schritt-mitte"><div class="schritt-titel">' + esc(t.text) + '</div><div class="schritt-meta">' +
       (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : pille(werKurz(t.wer, t.eigen), t.wer)) +
       '<span>' + wann + '</span>' + frist + marken + (t.verlegt && !an ? '<span class="verlegt">' + icon('kalender') + esc(verlegtText(t)) + '</span>' : '') + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + WER_LANG[t.wer] + '</span>' : '') + '</div>' +
-      (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + esc(t.hilfe) + '</div>' : '') + '</div>' +
+      (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + esc(t.hilfe) + '</div>' : '') + extra + '</div>' +
       '<div class="schritt-rechts">' + pille(LAGE[t.lage], t.lage) + aktion + '</div></li>';
   }
 
@@ -278,9 +289,9 @@
   var NAV = [
     ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
     ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
-    ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['checklisten', 'Checklisten', 'check']
+    ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check']
   ];
-  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', checklisten: 'Checklisten' };
+  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
@@ -451,7 +462,7 @@
             (it.length ? '<ul class="schritte">' + it.slice(0, pers ? 99 : 6).map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>' + (!pers && it.length > 6 ? '<p class="karte-hinweis">Und ' + (it.length - 6) + ' weitere. Du findest sie im <a href="#/kalender">Kalender</a>.</p>' : '')
               : leer('haken', pers ? 'Bei IT, Hardware und Lohn ist diese Woche nichts offen.' : 'Bei den anderen Stellen ist diese Woche nichts offen.', '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>')) +
           '</section>' +
-          (!pers ? '' : '<section class="karte" id="studenten"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb.</p></div></header>' +
+          (!pers ? '' : '<section class="karte" id="studenten"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb. Alles Wiederkehrende steht unter <a href="#/wiederkehrend">Jedes Jahr</a>.</p></div></header>' +
             (plaene.length ? '<ul class="plaene">' + plaene.map(function (p) {
               var bald = L.tage(p.planBis) <= 14;
               return '<li class="plan' + (bald ? ' bald' : '') + '" data-key="pl' + p.id + '"><div><a href="#/person/' + p.id + '"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong></a> · ' + p.stunden + ' Std. pro Woche<span class="plan-status">' + (bald ? icon('warn') + 'Läuft ' + L.relativ(p.planBis) + ' ab (' + L.de(p.planBis) + ')' : 'Gilt bis ' + L.de(p.planBis)) + '</span></div>' +
@@ -500,10 +511,11 @@
   function kalEintrag(x, lang) {
     var ton = x.art === 'tag' ? 'k-' + x.vorgang.toLowerCase() : 'k-schritt l-' + x.lage + (x.eigen ? ' eigen' : '');
     var kurzText = x.art === 'tag' ? x.vorname + ': ' + x.text.charAt(0).toLowerCase() + x.text.slice(1) : x.vorname + ' · ' + x.text;
-    var voll = x.name + ', ' + x.vorgang + ': ' + x.text + (x.art === 'schritt' ? ' (' + (x.erledigt ? 'erledigt' : LAGE[x.lage].toLowerCase()) + ', ' + WER_LANG[x.wer] + ')' : '');
-    if (!lang) return '<a class="kal-eintrag ' + ton + '" href="#/vorgang/' + x.vid + '" title="' + esc(voll) + '"><span class="unsichtbar">' + L.de(x.datum) + ': </span>' + esc(kurzText) + '</a>';
-    return '<a class="kal-zeile ' + ton + '" href="#/vorgang/' + x.vid + '">' + avatar(L.person(d, x.pid)) + '<span class="kal-zeile-text"><strong>' + esc(x.art === 'tag' ? x.text + ' von ' + x.name : x.text) + '</strong>' +
-      '<span>' + (x.art === 'tag' ? x.vorgang : esc(x.name) + ' · ' + x.vorgang + ' · ' + (x.eigen ? 'bei dir' : WER_LANG[x.wer])) + '</span></span>' + (x.art === 'schritt' ? pille(x.erledigt ? 'Erledigt' : LAGE[x.lage], x.erledigt ? 'erledigt' : x.lage) : pille(x.vorgang)) + icon('pfeil', 'weiter') + '</a>';
+    var voll = x.name + ', ' + x.vorgang + ': ' + x.text + (x.art !== 'tag' ? ' (' + (x.erledigt ? 'erledigt' : LAGE[x.lage].toLowerCase()) + ', ' + WER_LANG[x.wer] + ')' : '');
+    var ziel = x.art === 'jahr' ? '#/wiederkehrend' : '#/vorgang/' + x.vid;
+    if (!lang) return '<a class="kal-eintrag ' + ton + '" href="' + ziel + '" title="' + esc(voll) + '"><span class="unsichtbar">' + L.de(x.datum) + ': </span>' + esc(kurzText) + '</a>';
+    return '<a class="kal-zeile ' + ton + '" href="' + ziel + '">' + avatar(L.person(d, x.pid)) + '<span class="kal-zeile-text"><strong>' + esc(x.art === 'tag' ? x.text + ' von ' + x.name : x.text) + '</strong>' +
+      '<span>' + (x.art === 'tag' ? x.vorgang : esc(x.name) + ' · ' + x.vorgang + ' · ' + (x.eigen ? 'bei dir' : WER_LANG[x.wer])) + '</span></span>' + (x.art !== 'tag' ? pille(x.erledigt ? 'Erledigt' : LAGE[x.lage], x.erledigt ? 'erledigt' : x.lage) : pille(x.vorgang)) + icon('pfeil', 'weiter') + '</a>';
   }
   function sKalender() {
     var tag = L.gueltig(ui.kTag) ? ui.kTag : HEUTE, monat = ui.kSicht === 'monat';
@@ -588,7 +600,7 @@
         z.push(['Mitarbeitertyp', p.typ], ['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position], ['Vorgesetzte Person', p.chef ? L.name(d, p.chef) : 'keine'], ['Arbeitsmodell', p.modell + (p.buero ? ', Büro ' + p.buero : '')]);
         if (v.art === 'Eintritt') {
           z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
-            ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine']);
+            ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[v.d.erlaubnis] || ''], ['Vertrag', L.VERTRAG_STUFEN[L.vertragStand(v)]]);
           if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gilt bis ' + L.de(p.planBis)]);
           z.push(['Notiz für IT und Team', v.d.notiz || '']);
         } else {
@@ -749,8 +761,9 @@
   }
 
   /* ---------- Seite: Neuer Eintritt ---------- */
+  var ERLAUBNIS = { nein: 'nicht nötig', ja: 'nötig, wird geprüft', offen: 'noch unklar, wird geprüft' };
   var E_NAMEN = ['Person', 'Vertrag', 'Zuordnung', 'Ausstattung', 'Erster Tag', 'Prüfen'];
-  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil'], 2: ['typ', 'eintritt', 'stunden', 'befristetBis'], 3: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero'], 4: ['software'], 5: ['buddy', 'notiz'], 6: [] };
+  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil'], 2: ['typ', 'eintritt', 'stunden', 'befristetBis', 'erlaubnis'], 3: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero'], 4: ['software'], 5: ['buddy', 'notiz'], 6: [] };
   function eDoppelt() {
     var e = ui.e;
     if (!L.sauber(e.vorname) || !L.sauber(e.nachname)) return null;
@@ -765,6 +778,7 @@
       privatMail: !mail ? 'Bitte trage die private E-Mail-Adresse ein. Dorthin geht die Willkommensmail.' : (!L.mailOk(mail) ? 'Die Adresse ist noch nicht vollständig. Sie braucht ein @ und eine Endung, zum Beispiel nora@beispiel.de.' : (FIRMA.test(mail) ? 'Das ist eine Firmenadresse. Bitte trage die private Adresse ein, denn das Firmenkonto gibt es am Anfang noch nicht.' : '')),
       mobil: mob.ok ? '' : MOBIL_FEHLER[mob.grund],
       typ: !e.typ ? 'Bitte wähle den Mitarbeitertyp.' : '',
+      erlaubnis: (e.typ === 'Mitarbeiter' || e.typ === 'Werkstudent') && !e.erlaubnis ? 'Bitte wähle eine Antwort. „Weiß ich noch nicht“ ist auch in Ordnung.' : '',
       eintritt: !L.gueltig(e.eintritt) ? 'Bitte wähle den ersten Arbeitstag.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähle ein Datum ab heute.' : (zuWeit(e.eintritt) ? 'Der erste Tag liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : '')),
       stunden: !(e.stunden >= 1) ? 'Bitte trage die Wochenstunden ein, mindestens 1.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche sind nicht möglich. Bitte trage höchstens 48 ein.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten arbeiten höchstens 20 Std. pro Woche. Bitte trage 20 oder weniger ein.' : (e.stunden * 2 !== Math.round(e.stunden * 2) ? 'Bitte trage volle oder halbe Stunden ein, zum Beispiel 38,5.' : ''))),
       befristetBis: !e.befristet ? '' : (!L.gueltig(e.befristetBis) ? 'Bitte wähle, wann die Befristung endet.' : (L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Die Befristung muss nach dem ersten Tag enden. Bitte wähle ein späteres Datum.' : (probeEnde && e.befristetBis < probeEnde ? 'Die Befristung endet vor der Probezeit (' + L.de(probeEnde) + '). Bitte verlängere die Befristung oder verkürze die Probezeit.' : (e.befristetBis > L.plusMonate(HEUTE, 120) ? 'Das Ende liegt sehr weit in der Zukunft. Bitte prüfe das Jahr.' : '')))),
@@ -791,7 +805,7 @@
   function ePlan() {
     var e = ui.e;
     if (!L.gueltig(e.eintritt)) return [];
-    return L.aufgaben(d, { id: -1, art: 'Eintritt', pid: -1, datum: e.eintritt, d: { geraet: e.geraet, buddy: e.buddy }, done: {} }, ePerson());
+    return L.aufgaben(d, { id: -1, art: 'Eintritt', pid: -1, datum: e.eintritt, d: { geraet: e.geraet, buddy: e.buddy, erlaubnis: e.erlaubnis }, done: {} }, ePerson());
   }
   function planHinweis(plan) {
     var vorbei = plan.filter(function (t) { return t.faellig < HEUTE; }).length;
@@ -825,6 +839,7 @@
         wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] }) +
         (e.befristet ? feld({ label: 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
         (e.typ === 'Freelancer' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, optionen: [{ w: 0, t: 'Keine' }, { w: 3, t: '3 Monate' }, { w: 6, t: '6 Monate' }], hinweis: probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. 14 Tage vorher steht die Rückmeldung in deinen Aufgaben.' : 'Länger als 6 Monate ist nicht möglich.' })) +
+        (e.typ === 'Mitarbeiter' || e.typ === 'Werkstudent' ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Nach der Staatsangehörigkeit fragen wir nicht. Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
         '</div>' + (e.typ === 'Werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten.</span></div>' : '');
     } else if (e.step === 3) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">Wohin gehört die Person? Daraus ergibt sich, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.</p><div class="felder">' +
@@ -852,7 +867,7 @@
       var frei = L.gueltig(e.eintritt) ? freiText(e.eintritt, ep) : '';
       var bloecke = [
         ['Person', 1, [['Name', (e.vorname + ' ' + e.nachname).trim()], ['Private E-Mail-Adresse', e.privatMail], ['Mobilnummer', e.mobil || 'keine']]],
-        ['Vertrag', 2, [['Mitarbeitertyp', e.typ], ['Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''], ['Befristung', e.befristet ? 'bis ' + L.de(e.befristetBis) : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate, bis ' + probeEnde : 'keine'], ['Wochenstunden', String(e.stunden).replace('.', ',') + ' Std.']]],
+        ['Vertrag', 2, [['Mitarbeitertyp', e.typ], ['Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''], ['Befristung', e.befristet ? 'bis ' + L.de(e.befristetBis) : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate, bis ' + probeEnde : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[e.erlaubnis] || ''], ['Wochenstunden', String(e.stunden).replace('.', ',') + ' Std.']]],
         ['Zuordnung', 3, [['Unternehmen', e.unternehmen], ['Team', e.team], ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], ['Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : '')]]],
         ['Ausstattung', 4, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
         ['Erster Tag', 5, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
@@ -1011,7 +1026,7 @@
   }
 
   /* ---------- Seite: Geräte ---------- */
-  var G_WEITER = { 'Zu bestellen': ['Bestellt', 'Ist bestellt'], Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
+  var G_WEITER = { 'Zu bestellen': ['Bestellt', 'Ist bestellt'], Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Unterwegs: ['Ausgegeben', 'Ist angekommen'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
   var SN_REGEL = 'In der Seriennummer sind nur Großbuchstaben, Ziffern und Bindestriche möglich, zum Beispiel BSP-T14-0300.';
   function snFehler(sn, ausserId, darfLeer) {
     if (!sn) return darfLeer ? '' : 'Bitte trage die Seriennummer ein.';
@@ -1027,6 +1042,10 @@
       sn: snFehler(L.snForm(n.sn), n.id, !!(alt && alt.sn === 'wird vergeben')),
       pid: n.pid && darfBekommen(n.pid) ? darfBekommen(n.pid) : (alt && alt.status === 'Rückgabe offen' && n.pid !== alt.pid ? 'Dieses Gerät ist noch nicht zurück. Bestätige erst die Rückgabe, dann kannst du es neu ausgeben.' : '')
     };
+  }
+  /* Wartet für dieses Gerät ein Versand nach Hause? Dann gibt es den Vorgang zurück. */
+  function versandFuer(g) {
+    return d.vorgaenge.filter(function (v) { return v.art === 'Eintritt' && v.pid === g.pid && !v.done.versand && L.aufgaben(d, v).some(function (t) { return t.key === 'versand'; }); })[0] || null;
   }
   function sGeraete() {
     var q = ui.gSuche.trim().toLowerCase(), n = ui.gNeu;
@@ -1047,18 +1066,42 @@
     return kopf('Geräte', 'Wer hat welches Gerät, mit Seriennummer. Neue Geräte trägst du selbst ein.', n ? '' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>') + form +
       '<div class="werkzeug">' + chips(filter, ui.gFilter, 'gFilter', 'Geräte nach Status filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="gSuche">Geräte durchsuchen</label><input id="gSuche" type="search" data-feld="gSuche" value="' + esc(ui.gSuche) + '" placeholder="Modell, Nummer oder Person"></div></div>' +
-      '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Zu bestellen', 'Bestellt', 'Vorbereitet', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (s, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + s + '</span>'; }).join('') + '</p>' +
+      '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Zu bestellen', 'Bestellt', 'Vorbereitet', 'Unterwegs (nur bei Versand)', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (s, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + s + '</span>'; }).join('') + '</p>' +
       '<p class="liste-zahl" id="g-zahl">' + (zeilen.length === 1 ? '1 Gerät' : zeilen.length + ' Geräte') + (zeilen.length !== d.geraete.length ? ' von ' + d.geraete.length : '') + '</p>' +
       (zeilen.length ? '<ul class="liste">' + zeilen.map(function (g) {
         var w = G_WEITER[g.status], ohneSn = g.sn === 'wird vergeben';
         var akt = g.status === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
-          : '<button type="button" class="btn ' + (g.status === 'Ausgegeben' ? 'still' : 'sekundaer') + ' klein" data-akt="gWeiter" data-id="' + g.id + '">' + w[1] + '</button>';
+          : (g.status === 'Vorbereitet' && versandFuer(g) ? '<button type="button" class="btn sekundaer klein" data-akt="gVersand" data-id="' + g.id + '">Ist verschickt</button>' : '<button type="button" class="btn ' + (g.status === 'Ausgegeben' ? 'still' : 'sekundaer') + ' klein" data-akt="gWeiter" data-id="' + g.id + '">' + w[1] + '</button>');
         return '<li data-key="' + g.id + '"><div class="zeile geraet-zeile' + (ui.neuG === g.id ? ' neu' : '') + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span>' +
           '<span class="z-haupt"><strong>' + esc(g.modell) + '</strong><span>' + esc(g.art) + '</span></span>' +
           '<span class="z-zwei"><span class="z-klein">Seriennummer</span>' + (ohneSn ? '<button type="button" class="link-knopf" data-akt="gSn" data-id="' + g.id + '">' + icon('stift') + 'Eintragen</button>' : '<span class="mono">' + esc(g.sn) + '</span>') + '</span>' +
           '<span class="z-zwei"><span class="z-klein">Bei</span>' + (g.pid ? '<a href="#/person/' + g.pid + '">' + esc(L.name(d, g.pid)) + '</a>' : '<span>Lager</span>') + '</span>' +
           '<span class="z-status">' + pille(G_TEXT[g.status] || g.status, g.status) + '</span><span class="z-aktion">' + akt + '<button type="button" class="rund klein" data-akt="gBearbeiten" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' bearbeiten" title="Bearbeiten">' + icon('stift') + '</button><button type="button" class="rund klein" data-akt="gLoeschen" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' löschen" title="Löschen">' + icon('muell') + '</button></span></div></li>';
       }).join('') + '</ul>' : '<div class="karte">' + leer('geraet', q ? 'Zu „' + esc(ui.gSuche) + '“ gibt es kein Gerät.' : (ui.gFilter === 'Alle' ? 'Noch ist kein Gerät eingetragen.' : 'Kein Gerät hat gerade diesen Status.'), leerKnopf) + '</div>');
+  }
+
+  /* ---------- Seite: Jedes Jahr wieder ---------- */
+  var JAHR_ART = { unterweisung: 'Arbeitsschutz', vorsorge: 'Augenuntersuchung', imma: 'Immatrikulation', plan: 'Arbeitsplan' };
+  var JAHR_KNOPF = { unterweisung: 'Einweisung war heute', vorsorge: 'Heute angeboten', imma: 'Liegt vor', plan: 'Verlängern' };
+  function sWiederkehrend() {
+    var alle = L.wiederkehrend(d), zeigen = alle.filter(function (w) { return ui.jFilter === 'alle' || w.art === ui.jFilter; });
+    var jetzt = zeigen.filter(function (w) { return w.lage !== 'ok'; }), spaeter = zeigen.filter(function (w) { return w.lage === 'ok'; });
+    var filter = [{ w: 'alle', t: 'Alles', n: alle.filter(function (w) { return w.lage !== 'ok'; }).length }].concat(Object.keys(JAHR_ART).map(function (k) { return { w: k, t: JAHR_ART[k], n: alle.filter(function (w) { return w.art === k && w.lage !== 'ok'; }).length }; }));
+    function zeile(w) {
+      var p = L.person(d, w.pid), n = L.tage(w.faellig);
+      return '<li data-key="j' + w.pid + w.art + '"><div class="zeile jahr-zeile l-' + w.lage + '">' + avatar(p) +
+        '<span class="z-haupt"><strong>' + esc(w.titel) + '</strong><span><a href="#/person/' + w.pid + '">' + esc(w.name) + '</a> · ' + esc(p.team) + (w.letzte && w.art !== 'imma' ? ' · zuletzt am ' + L.de(w.letzte) : '') + '</span></span>' +
+        '<span class="z-zwei"><span class="z-klein">' + (w.art === 'plan' ? 'Läuft ab' : 'Fällig') + '</span><span>' + L.de(w.faellig) + ' · ' + L.relativ(w.faellig) + '</span></span>' +
+        '<span class="z-status">' + pille(w.lage === 'ueberfaellig' ? 'Überfällig' : (w.lage === 'bald' ? 'Bald fällig' : 'Im Plan'), w.lage === 'ok' ? 'geplant' : w.lage) + (w.pflicht ? pflichtKnopf(w.pflicht, w.titel) : '') + '</span>' +
+        '<span class="z-aktion"><button type="button" class="btn ' + (w.lage === 'ok' ? 'still' : 'sekundaer') + ' klein" data-akt="jahrErledigt" data-pid="' + w.pid + '" data-art="' + w.art + '" aria-label="' + JAHR_KNOPF[w.art] + ': ' + esc(w.titel) + ' für ' + esc(w.name) + '">' + JAHR_KNOPF[w.art] + '</button></span></div></li>';
+    }
+    return kopf('Jedes Jahr wieder', 'Was sich wiederholt, je Person mit Fälligkeit: die Einweisung in den Arbeitsschutz, das Angebot der Augenuntersuchung und bei Werkstudenten Immatrikulation und Arbeitsplan.') +
+      '<div class="werkzeug">' + chips(filter, ui.jFilter, 'jFilter', 'Nach Art filtern') + '</div>' +
+      '<section class="jahr-block"><h2 class="block-titel">Jetzt dran <small>überfällig oder in den nächsten 30 Tagen fällig</small></h2>' +
+        (jetzt.length ? '<ul class="liste">' + jetzt.map(zeile).join('') + '</ul>' : '<div class="karte">' + leer('haken', 'Gerade ist nichts fällig. Die nächste Erinnerung kommt von selbst.') + '</div>') + '</section>' +
+      '<section class="jahr-block"><h2 class="block-titel">Später <small>' + (spaeter.length === 1 ? '1 Termin' : spaeter.length + ' Termine') + ' im Plan</small></h2>' +
+        (spaeter.length ? '<button type="button" class="btn sekundaer klein" aria-expanded="' + ui.jSpaeter + '" data-akt="umschalten" data-pfad="jSpaeter">' + (ui.jSpaeter ? 'Ausblenden' : 'Alle ' + spaeter.length + ' zeigen') + '</button>' + (ui.jSpaeter ? '<ul class="liste abstand-oben">' + spaeter.map(zeile).join('') + '</ul>' : '') : '<p class="hinweis">Für diese Auswahl ist nichts geplant.</p>') + '</section>' +
+      '<p class="fussnote">' + wort('unterweisung', 'Wie oft ist was fällig?') + '</p>';
   }
 
   /* ---------- Seite: Checklisten ---------- */
@@ -1124,7 +1167,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, checklisten: sChecklisten };
+  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   function zeichne(neu) {
     var html = darfSeite(route.seite) ? (SEITEN[route.seite] || sUebersicht)() : sGesperrt();
@@ -1232,6 +1275,11 @@
       if (jetzt) setzeSchritt(v, 'bestellen', true);
       gp.forEach(function (g) { if (jetzt && (g.status === 'Zu bestellen' || g.status === 'Bestellt')) g.status = 'Vorbereitet'; else if (!jetzt && g.status === 'Vorbereitet') g.status = 'Bestellt'; });
     }
+    /* Verschickt: Das Gerät ist unterwegs, bis es in der Geräteliste als angekommen bestätigt ist. */
+    if (v.art === 'Eintritt' && key === 'versand') {
+      if (jetzt) { setzeSchritt(v, 'bestellen', true); setzeSchritt(v, 'einrichten', true); }
+      gp.forEach(function (g) { if (jetzt && (g.status === 'Zu bestellen' || g.status === 'Bestellt' || g.status === 'Vorbereitet')) g.status = 'Unterwegs'; else if (!jetzt && g.status === 'Unterwegs') g.status = 'Vorbereitet'; });
+    }
     /* Die Bescheinigung aus dem Eintritt gilt für das Semester, in dem die Person anfängt. */
     if (v.art === 'Eintritt' && key === 'imma') {
       var st = L.person(d, v.pid);
@@ -1336,7 +1384,7 @@
           if (e.typ === 'Werkstudent') p.planBis = L.planEnde(e.eintritt);
           if (e.befristet) p.befristetBis = e.befristetBis;
           d.personen.push(p);
-          d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim() }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
+          d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim(), erlaubnis: e.erlaubnis || 'nein' }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
           if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Zu bestellen' });
           ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
           toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
@@ -1419,7 +1467,7 @@
       var w = G_WEITER[g.status]; if (!w) return;
       if (w[0] === 'Ausgegeben' && !g.pid) { AKT.gAusgeben(el); return; }
       if (w[0] === 'Ausgegeben' && darfBekommen(g.pid)) { toast(darfBekommen(g.pid).replace('Bitte wähle jemand anderen.', 'Über den Stift kannst du das Gerät jemand anderem zuordnen.'), 'info'); return; }
-      var vorher = merke(), pid = g.pid, wer = pid ? L.name(d, pid) : '', dazu = '';
+      var vorher = merke(), pid = g.pid, wer = pid ? L.name(d, pid) : '', dazu = '', vorStatus = g.status;
       g.status = w[0];
       /* Bestellt oder eingerichtet: Der passende Schritt im Eintritt wird gleich mit erledigt. */
       if (pid && (w[0] === 'Bestellt' || w[0] === 'Vorbereitet')) {
@@ -1434,7 +1482,63 @@
         if (av && !d.geraete.some(function (q) { return q.pid === pid && q.status === 'Rückgabe offen'; })) { av.done.rueckgabe = HEUTE; av.verlauf.push([HEUTE, 'Erledigt: Geräte zurück', 'Personal']); dazu = ' Im Austritt von ' + wer + ' ist „Geräte zurück“ damit erledigt.'; }
       }
       speichern(); zeichne();
-      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert. Sobald das Gerät da ist, klickst du auf „Ist zurück“.' : w[0] === 'Bestellt' ? 'ist bestellt.' + dazu : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' + dazu : 'an ' + wer + ' übergeben.'), 'ok', zurueckAuf(vorher));
+      toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert. Sobald das Gerät da ist, klickst du auf „Ist zurück“.' : w[0] === 'Bestellt' ? 'ist bestellt.' + dazu : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' + dazu : (vorStatus === 'Unterwegs' ? 'ist bei ' + wer + ' angekommen.' : 'an ' + wer + ' übergeben.')), 'ok', zurueckAuf(vorher));
+    },
+    gVersand: function (el) {
+      var g = findeG(el.dataset.id), v = g && versandFuer(g); if (!g || !v) return;
+      var vorher = merke();
+      g.status = 'Unterwegs'; setzeSchritt(v, 'versand', true); speichern(); zeichne();
+      toast(g.modell + ' ist unterwegs zu ' + L.name(d, g.pid) + '. Im Eintritt ist „Gerät nach Hause schicken“ damit erledigt. Sobald es da ist, klickst du auf „Ist angekommen“.', 'ok', zurueckAuf(vorher));
+    },
+    /* Vertrag: Ein Klick auf die Stufe setzt die beiden Schritte dazu passend. */
+    vertrag: function (el) {
+      var v = findeV(el.dataset.vid), n = Number(el.dataset.stufe); if (!v || !istPersonal()) return;
+      var vorher = merke();
+      setzeSchritt(v, 'vertrag', n >= 1); setzeSchritt(v, 'signatur', n >= 2); ui.gehalten[v.id + '-vertrag'] = true; ui.gehalten[v.id + '-signatur'] = true;
+      speichern(); zeichne(); toast('Vertrag: ' + L.VERTRAG_STUFEN[n] + '.' + (n === 2 ? ' Leg ihn in Kenjo ab.' : ''), 'ok', zurueckAuf(vorher));
+    },
+    /* Willkommensmail: ansehen, anpassen, senden. Im Prototyp geht keine Mail raus. */
+    mail: function (el) {
+      var v = findeV(el.dataset.vid), p = v && L.person(d, v.pid); if (!v || !p) return;
+      var vorlage = d.mailVorlage || KP.MAIL_VORLAGE;
+      frage({ titel: 'Willkommensmail an ' + p.vorname, text: 'So geht die Mail raus. Du kannst den Text vorher anpassen.', okLabel: 'Senden',
+        inhalt: '<div class="mail-kopf"><span><b>An:</b> ' + esc(p.privatMail || 'private Adresse aus Kenjo') + '</span><span><b>Betreff:</b> Willkommen bei uns, ' + esc(p.vorname) + '</span></div>' +
+          '<label class="unsichtbar" for="mail-text">Text der Mail</label><textarea id="mail-text" class="mail-text" rows="12" data-vid="' + v.id + '">' + esc(L.mailText(vorlage, d, v, p)) + '</textarea>' +
+          '<details class="mail-vorlage"><summary>Vorlage für alle künftigen Mails ändern</summary><p>Die Wörter in Klammern füllt Kontor für jede Person: ' + KP.MAIL_PLATZHALTER.map(function (k) { return '<code>{' + k + '}</code>'; }).join(' ') + '</p>' +
+          '<label class="unsichtbar" for="mail-vorlage">Vorlage</label><textarea id="mail-vorlage" class="mail-text" rows="9">' + esc(vorlage) + '</textarea>' +
+          '<div class="mail-knoepfe"><button type="button" class="btn sekundaer klein" data-akt="mailVorlage" data-vid="' + v.id + '">Vorlage speichern und Text neu füllen</button><button type="button" class="btn still klein" data-akt="mailStandard" data-vid="' + v.id + '">Unsere Standardvorlage nehmen</button></div></details>' +
+          '<p class="modal-danach">Im Prototyp geht keine Mail raus. In Kontor kommt sie von deiner Adresse.</p>',
+        ok: function () {
+          var text = ($('mail-text') || {}).value || '';
+          if (!text.trim()) { toast('Die Mail ist leer. Schreib ein paar Zeilen oder nimm die Vorlage.', 'info'); return false; }
+          if (/\{[^{}]+\}/.test(text)) { toast('Im Text steht noch ein Platzhalter in Klammern. Bitte ersetze ihn.', 'info'); $('mail-text').focus(); return false; }
+          var vorher = merke();
+          setzeSchritt(v, 'willkommen', true); v.verlauf.push([HEUTE, 'Willkommensmail gesendet (im Prototyp nur angedeutet)', 'Personal']); ui.gehalten[v.id + '-willkommen'] = true;
+          speichern(); zeichne(); toast('Die Willkommensmail an ' + p.vorname + ' ist raus. Der Schritt ist abgehakt.', 'ok', zurueckAuf(vorher));
+        } });
+    },
+    mailVorlage: function (el) {
+      var v = findeV(el.dataset.vid), p = v && L.person(d, v.pid), t = ($('mail-vorlage') || {}).value || ''; if (!v || !p) return;
+      if (!t.trim()) { toast('Die Vorlage ist leer. Schreib ein paar Zeilen oder nimm unsere Standardvorlage.', 'info'); return; }
+      d.mailVorlage = t; speichern(); $('mail-text').value = L.mailText(t, d, v, p); toast('Vorlage gespeichert. Sie gilt ab jetzt für alle Willkommensmails.', 'ok');
+    },
+    mailStandard: function (el) {
+      var v = findeV(el.dataset.vid), p = v && L.person(d, v.pid); if (!v || !p) return;
+      d.mailVorlage = KP.MAIL_VORLAGE; speichern(); $('mail-vorlage').value = KP.MAIL_VORLAGE; $('mail-text').value = L.mailText(KP.MAIL_VORLAGE, d, v, p); toast('Die Standardvorlage ist wieder da.', 'info');
+    },
+    wort: function (el) {
+      var w = KP.WORTE[el.dataset.key]; if (!w) return;
+      frage({ titel: w.titel, text: w.text, okLabel: 'Verstanden', nurOk: true, inhalt: w.mehr ? '<p class="modal-danach">' + esc(w.mehr) + '</p>' : '', ok: function () { var z = ui.modalZurueck; setTimeout(function () { if (z && document.body.contains(z)) z.focus(); }, 0); } });
+    },
+    /* Jedes Jahr wieder: erledigt heißt, die Uhr läuft neu. */
+    jahrErledigt: function (el) {
+      var p = L.person(d, el.dataset.pid), art = el.dataset.art; if (!p) return;
+      if (art === 'imma') { AKT.immaDa(el); return; }
+      if (art === 'plan') { AKT.planVerlaengern(el); return; }
+      var vorher = merke();
+      p[art] = HEUTE; speichern(); zeichne();
+      var naechste = L.wiederkehrend(d).filter(function (w) { return w.pid === p.id && w.art === art; })[0];
+      toast((art === 'unterweisung' ? 'Einweisung von ' + p.vorname + ' notiert.' : 'Angebot an ' + p.vorname + ' notiert.') + (naechste ? ' Das nächste Mal am ' + L.de(naechste.faellig) + '.' : ''), 'ok', zurueckAuf(vorher));
     },
     gAusgeben: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
@@ -1633,7 +1737,7 @@
     ({ e: AKT.eWeiter, a: AKT.aWeiter, x: AKT.xMelden, g: AKT.gNeuSpeichern })[f]();
   });
   function fangeTab(ev, ort) {
-    var f = ort.querySelectorAll('button, select, input, a[href]'); if (!f.length) return;
+    var f = ort.querySelectorAll('button, select, input, textarea, summary, a[href]'); if (!f.length) return;
     var erst = f[0], letzt = f[f.length - 1];
     if (!ort.contains(document.activeElement)) { ev.preventDefault(); erst.focus(); }
     else if (ev.shiftKey && document.activeElement === erst) { ev.preventDefault(); letzt.focus(); }
