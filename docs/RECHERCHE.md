@@ -215,3 +215,130 @@ Unser Schritt „Mails für das Team aufheben“ macht genau das, wovon die Beh�
 | Aufbewahrung | 31.12. des sechsten Jahres (Lohn) und des dritten Jahres (übrige Akte) | § 41 EStG, Praxis |
 
 Fällt der geplante Tag eines Schritts hinter die Frist, zieht der Prototyp ihn auf den letzten Werktag davor. Die Regeln sind in `tests/logik.test.html` geprüft.
+
+## 10. Beschäftigungsarten, Arbeitszeit und Urlaub
+
+Stand der Recherche: 02.12.2026. Die Regeln stehen als reine Funktionen in `js/regeln.js` und sind in `tests/logik.test.html` geprüft. Die Personalabteilung bestätigt sie vor dem Einbau in Kontor.
+
+### Beschäftigungsart und Kontor-Typ
+
+Kontor kennt vier Typen. Der Prototyp fragt nach der Beschäftigungsart und leitet den Typ daraus ab.
+
+| Beschäftigungsart | Kontor-Typ | Was der Prototyp daraus macht |
+|---|---|---|
+| Vollzeit | Mitarbeiter | Stunden wie in den Einstellungen (Standard 40) |
+| Teilzeit | Mitarbeiter | Vorschläge 20, 25, 30, 32, 35, Anzeige in Prozent |
+| Werkstudent/in | Werkstudent | höchstens 20 Std., Immatrikulation, Arbeitsplan |
+| Auszubildende/r | Mitarbeiter | Probezeit 1 bis 4 Monate, Kammer, Ausbildungsplan, Berufsschule |
+| Praktikum | Mitarbeiter | Pflicht oder freiwillig, Hinweis zum Mindestlohn |
+| Minijob | Mitarbeiter | Verdienstgrenze, Minijob-Zentrale, Befreiung von der Rentenversicherung |
+| Freelancer/in | Freelancer | kein Urlaub, keine Lohnabrechnung |
+| EOR / Ausland | EOR | Urlaub und Arbeitszeit regelt der Dienstleister |
+
+### Arbeitszeit
+
+| Regel | Zahl | Quelle |
+|---|---|---|
+| Arbeitszeit am Werktag | 8 Std., bis 10 Std. mit Ausgleich in 6 Monaten oder 24 Wochen | [§ 3 ArbZG](https://www.gesetze-im-internet.de/arbzg/__3.html) |
+| Wochenschnitt | 48 Std. (6 Werktage mal 8 Std., eigene Rechnung) | § 3 ArbZG |
+| Pausen | 30 Minuten ab mehr als 6 Std., 45 Minuten ab mehr als 9 Std. | [§ 4 ArbZG](https://www.gesetze-im-internet.de/arbzg/__4.html) |
+| Teilzeit nicht schlechter stellen | Entgelt und teilbare Leistungen mindestens anteilig | [§ 4 TzBfG](https://www.gesetze-im-internet.de/tzbfg/__4.html) |
+| Anspruch auf Teilzeit | nach mehr als 6 Monaten, bei mehr als 15 Arbeitnehmern, Antrag 3 Monate vorher | [§ 8 TzBfG](https://www.gesetze-im-internet.de/tzbfg/__8.html) |
+
+Der Prototyp lässt 1 bis 48 Wochenstunden in halben Schritten zu und 1 bis 6 Arbeitstage. Mehr als 10 Std. im Tagesschnitt lehnt er ab, bei mehr als 8 Std. zeigt er einen Hinweis.
+
+### Werkstudenten
+
+| Regel | Quelle |
+|---|---|
+| Studierende sind in einer Beschäftigung neben dem Studium frei in der Kranken-, Pflege- und Arbeitslosenversicherung, wenn das Studium überwiegt. | [§ 6 Abs. 1 Nr. 3 SGB V](https://www.gesetze-im-internet.de/sgb_5/__6.html), [§ 27 Abs. 4 SGB III](https://www.gesetze-im-internet.de/sgb_3/__27.html) |
+| Bis 20 Wochenstunden gilt das Studium als überwiegend. Alle Beschäftigungen zählen zusammen. | [Deutsche Rentenversicherung, Lexikon](https://www.deutsche-rentenversicherung.de/DRV/DE/Experten/Arbeitgeber-und-Steuerberater/summa-summarum/Lexikon/W/werkstudentenprivileg) |
+| In den Semesterferien sind mehr Stunden möglich. Beschäftigungen mit mehr als 20 Std. dürfen in einem Jahr zusammen 26 Wochen nicht überschreiten. | Deutsche Rentenversicherung, [Studierendenwerke](https://www.studierendenwerke.de/themen/finanzierungsmoeglichkeiten/uebersicht-jobben/werkstudenten) |
+| Die Immatrikulationsbescheinigung gehört für jedes Semester zu den Lohnunterlagen. | [§ 8 BVV](https://www.gesetze-im-internet.de/beitrvv/__8.html) |
+
+### Ausbildung
+
+| Regel | Quelle |
+|---|---|
+| Probezeit mindestens 1 Monat, höchstens 4 Monate | [§ 20 BBiG](https://www.gesetze-im-internet.de/bbig_2005/__20.html) |
+| Eintragung bei der Kammer gleich nach dem Vertragsschluss beantragen | [§ 36 BBiG](https://www.gesetze-im-internet.de/bbig_2005/__36.html) |
+| Vertrag mit sachlicher und zeitlicher Gliederung, planmäßig ausbilden | [§ 11](https://www.gesetze-im-internet.de/bbig_2005/__11.html) und [§ 14 BBiG](https://www.gesetze-im-internet.de/bbig_2005/__14.html) |
+| Für die Berufsschule freistellen, die Zeit zählt als Ausbildungszeit | [§ 15 BBiG](https://www.gesetze-im-internet.de/bbig_2005/__15.html) |
+| Die Ausbildung endet mit dem Ablauf der Dauer oder früher mit dem bestandenen Prüfungsergebnis | [§ 21 BBiG](https://www.gesetze-im-internet.de/bbig_2005/__21.html) |
+| Weiterarbeit ohne Vereinbarung ergibt ein unbefristetes Arbeitsverhältnis | [§ 24 BBiG](https://www.gesetze-im-internet.de/bbig_2005/__24.html) |
+
+Mindestvergütung in Euro im Monat. Es zählt das Jahr, in dem die Ausbildung beginnt.
+
+| Beginn | 1. Jahr | 2. Jahr | 3. Jahr | 4. Jahr | Quelle |
+|---|---|---|---|---|---|
+| 2026 | 724 | 854 | 977 | 1.014 | [Bekanntmachung 2026](https://www.gesetze-im-internet.de/bbimindvergfbek_2026/BJNR0EB0A0025.html) |
+| 2027 | 764 | 902 | 1.031 | 1.070 | [Bekanntmachung 2027](https://www.gesetze-im-internet.de/bbimindvergfbek_2027/BJNR11F0A0026.html) |
+
+### Unter 18 Jahren
+
+Der Prototyp erkennt das am Geburtsdatum und am ersten Arbeitstag.
+
+| Regel | Quelle |
+|---|---|
+| Höchstens 8 Std. am Tag und 40 in der Woche, an einzelnen Tagen 8,5 Std. | [§ 8 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__8.html) |
+| Höchstens 5 Tage pro Woche | [§ 15 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__15.html) |
+| Pausen: 30 Minuten ab mehr als 4,5 Std., 60 Minuten ab mehr als 6 Std. | [§ 11 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__11.html) |
+| Arbeit nur zwischen 6 und 20 Uhr | [§ 14 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__14.html) |
+| Vor dem Start liegt die Bescheinigung über die Erstuntersuchung vor, höchstens 14 Monate alt | [§ 32 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__32.html) |
+| Nachuntersuchung ein Jahr nach dem Start. Nach 14 Monaten ohne Bescheinigung gilt ein Beschäftigungsverbot | [§ 33 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__33.html) |
+| Urlaub in Werktagen nach dem Alter am 1. Januar: 30 (noch nicht 16), 27 (noch nicht 17), 25 (noch nicht 18) | [§ 19 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__19.html) |
+
+### Praktikum und Minijob
+
+| Regel | Quelle |
+|---|---|
+| Pflichtpraktika sind vom Mindestlohn ausgenommen. Freiwillige Praktika zur Orientierung oder neben dem Studium sind es bis zu drei Monaten. | [§ 22 MiLoG](https://www.gesetze-im-internet.de/milog/__22.html) |
+| Mindestlohn: 13,90 Euro (2026), 14,60 Euro (2027) | [Fünfte Mindestlohnanpassungsverordnung](https://www.gesetze-im-internet.de/milov5/BJNR10C0A0025.html) |
+| Verdienstgrenze im Minijob: 603 Euro (2026), 633 Euro (2027) im Monat | [§ 8 Abs. 1a SGB IV](https://www.gesetze-im-internet.de/sgb_4/__8.html), [Minijob-Zentrale](https://magazin.minijob-zentrale.de/minijob-grenze-2027/) |
+| Minijobs meldet der Betrieb bei der Minijob-Zentrale an | [§ 28a SGB IV](https://www.gesetze-im-internet.de/sgb_4/__28a.html) |
+| Die Person kann sich von der Rentenversicherungspflicht befreien lassen. Der Antrag geht an den Arbeitgeber. | [§ 6 Abs. 1b SGB VI](https://www.gesetze-im-internet.de/sgb_6/__6.html) |
+
+Aus Grenze und Mindestlohn rechnet der Prototyp die höchste Wochenstundenzahl im Minijob: 603 durch 13,90 sind rund 43,4 Std. im Monat, bei 13 durch 3 Wochen je Monat also 10 Std. pro Woche. Das ist unsere Rechnung.
+
+### Urlaub
+
+| Regel | Quelle |
+|---|---|
+| Mindestens 24 Werktage im Jahr bei einer 6-Tage-Woche | [§ 3 BUrlG](https://www.gesetze-im-internet.de/burlg/__3.html) |
+| Umrechnung: 24 durch 6 mal Arbeitstage pro Woche, also 4 Tage je Arbeitstag | [BAG 19.03.2019, 9 AZR 406/17](https://www.bundesarbeitsgericht.de/wp-content/uploads/2021/01/9-AZR-406-17.pdf) |
+| Der volle Anspruch entsteht nach 6 Monaten | [§ 4 BUrlG](https://www.gesetze-im-internet.de/burlg/__4.html) |
+| Ein Zwölftel je vollem Monat bei Eintritt ab dem 01.07., bei Austritt vor Ablauf von 6 Monaten und bei Austritt bis zum 30.06. | [§ 5 Abs. 1 BUrlG](https://www.gesetze-im-internet.de/burlg/__5.html) |
+| Bruchteile ab einem halben Tag werden aufgerundet | § 5 Abs. 2 BUrlG |
+| Kleinere Bruchteile bleiben stehen | [BAG 23.01.2018, 9 AZR 200/17](https://www.bundesarbeitsgericht.de/entscheidung/9-azr-200-17/) |
+| Urlaub beim früheren Arbeitgeber im selben Jahr wird angerechnet, der alte Arbeitgeber bescheinigt ihn | [§ 6 BUrlG](https://www.gesetze-im-internet.de/burlg/__6.html) |
+| Schwerbehinderung: so viele Zusatztage wie Arbeitstage pro Woche, 5 bei einer 5-Tage-Woche | [§ 208 SGB IX](https://www.gesetze-im-internet.de/sgb_9_2018/__208.html) |
+| Ändern sich die Arbeitstage im Jahr, wird jeder Abschnitt einzeln gerechnet. Erworbener Urlaub wird nicht gekürzt. | BAG 9 AZR 406/17, [EuGH C-219/14](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:62014CJ0219) |
+
+So rechnet `urlaubImJahr` in `js/regeln.js`:
+
+1. Vertraglicher Jahresurlaub: Urlaubstage bei 5 Tagen mal Arbeitstage pro Woche durch 5. 30 Tage werden bei 3 Arbeitstagen zu 18.
+2. Gesetzliches Minimum: 4 mal Arbeitstage pro Woche. Für unter 18-Jährige die Werktage aus dem Jugendarbeitsschutz mal Arbeitstage durch 6.
+3. Im Eintrittsjahr und im Austrittsjahr zählt der vertragliche Urlaub mit einem Zwölftel je vollem Monat. Ein voller Monat ist ein Beschäftigungsmonat: Der 15.07. bis 31.12. sind fünf.
+4. Der gesetzliche Urlaub wird nur in den drei Fällen des § 5 gezwölftelt. Sonst gilt er voll.
+5. Es gilt der höhere der beiden Werte. Dazu kommt der Zusatzurlaub bei Schwerbehinderung, ab geht der Urlaub laut Bescheinigung des alten Arbeitgebers.
+
+### Wechsel der Beschäftigung
+
+| Fall | Schritte, die der Prototyp einplant |
+|---|---|
+| Stunden oder Arbeitstage ändern sich | Urlaub neu ausrechnen, Time Tracking umstellen |
+| Die Beschäftigungsart ändert sich | Abrechnung umstellen |
+| Werkstudent wird Teilzeit oder Vollzeit | bei der Krankenkasse ummelden |
+| Jemand wird Werkstudent | Immatrikulationsbescheinigung anfordern, neuer Arbeitsplan |
+| Übernahme nach der Ausbildung | neuer Arbeitsvertrag, Ende der Ausbildung an die Kammer melden |
+| Wechsel in den oder aus dem Minijob | bei der Minijob-Zentrale an- oder abmelden |
+
+### Was hier unsicher ist
+
+- „Voller Monat“ als Beschäftigungsmonat ist die übliche Auslegung. Eine amtliche Quelle dazu haben wir nicht geprüft.
+- Dass der Mindestlohn bei einem freiwilligen Praktikum von mehr als drei Monaten vom ersten Tag an gilt, steht nicht wörtlich im Gesetz. Es ist die verbreitete Lesart.
+- Die Urteile zur Rundung (BAG 9 AZR 200/17) und zum Wechsel der Arbeitszeit (EuGH C-219/14) kennen wir nur aus Zusammenfassungen.
+- Die Meldung „Ende der Ausbildung an die Kammer“ ist Praxis. Einen Paragrafen dazu nennt die Recherche nicht.
+- Eine Reform des Arbeitszeitgesetzes ist in Arbeit. Beschlossen war sie am 02.12.2026 nach unseren Quellen nicht.
+- Bei wechselnden Arbeitstagen innerhalb eines Jahres rechnet das Bundesarbeitsgericht mit den Tagen im ganzen Jahr. Der Prototyp zeigt beim Wechsel nur den neuen Jahreswert und plant den Schritt „Urlaub neu ausrechnen“ ein.
+- Für Freelancer und EOR rechnet der Prototyp keinen Urlaub. Für EOR ist nur der Grundsatz aus [§ 3 SGB IV](https://www.gesetze-im-internet.de/sgb_4/__3.html) belegt.

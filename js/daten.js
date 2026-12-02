@@ -55,7 +55,20 @@ KP.LISTEN = {
     befristet: 'nur bei Befristung',
     zuhause: 'nur Homeoffice und Hybrid',
     schrift: 'nur Kündigung und Aufhebungsvertrag',
-    agentur: 'nicht bei Ruhestand'
+    agentur: 'nicht bei Ruhestand',
+    azubi: 'nur Auszubildende',
+    jugend: 'nur unter 18 Jahren',
+    jugendNach: 'nur wenn nach einem Jahr noch unter 18',
+    minijob: 'nur Minijob',
+    kasse: 'nur Angestellte mit Krankenkasse, nicht Minijob',
+    pflichtpraktikum: 'nur Pflichtpraktikum',
+    praktikumFrei: 'nur freiwilliges Praktikum',
+    xArbeitszeit: 'nur wenn sich Stunden oder Arbeitstage ändern',
+    xArt: 'nur wenn sich die Beschäftigungsart ändert',
+    xUebernahme: 'nur bei Übernahme nach der Ausbildung',
+    xStudentEnde: 'nur wenn der Werkstudentenstatus endet',
+    xStudentNeu: 'nur wenn die Person Werkstudent wird',
+    xMinijob: 'nur bei Wechsel in den oder aus dem Minijob'
   }
 };
 
@@ -121,6 +134,28 @@ KP.PFLICHTEN = {
     frist: 'spätestens am Tag des Wechsels', quelle: 'Nachweisgesetz § 3', url: 'https://www.gesetze-im-internet.de/nachwg/__3.html' }
 };
 
+KP.PFLICHTEN.ihk = { titel: 'Ausbildungsvertrag eintragen lassen',
+  grund: 'Der Betrieb beantragt die Eintragung in das Verzeichnis der Ausbildungsverhältnisse gleich nach dem Vertragsschluss, bei der Industrie- und Handelskammer oder der Handwerkskammer. Ohne Eintragung wird die Person nicht zur Abschlussprüfung zugelassen.',
+  frist: 'unverzüglich nach Vertragsschluss', quelle: 'Berufsbildungsgesetz § 36', url: 'https://www.gesetze-im-internet.de/bbig_2005/__36.html' };
+KP.PFLICHTEN.ausbildungsplan = { titel: 'Ausbildung planmäßig gliedern',
+  grund: 'Zum Vertrag gehört die sachliche und zeitliche Gliederung der Ausbildung. Der Betrieb muss die Ausbildung so planen, dass das Ziel in der vorgesehenen Zeit erreicht wird.',
+  frist: 'mit dem Vertrag, vor Beginn', quelle: 'Berufsbildungsgesetz § 11 und § 14', url: 'https://www.gesetze-im-internet.de/bbig_2005/__11.html' };
+KP.PFLICHTEN.berufsschule = { titel: 'Für die Berufsschule freistellen',
+  grund: 'Auszubildende werden für den Unterricht in der Berufsschule freigestellt. Die Zeit dort zählt mit den Pausen als Arbeitszeit, und die Vergütung läuft weiter.',
+  frist: 'laufend', quelle: 'Berufsbildungsgesetz § 15', url: 'https://www.gesetze-im-internet.de/bbig_2005/__15.html' };
+KP.PFLICHTEN.erstuntersuchung = { titel: 'Ärztliche Untersuchung bei unter 18-Jährigen',
+  grund: 'Wer unter 18 ist, darf nur beschäftigt werden, wenn in den letzten 14 Monaten eine ärztliche Erstuntersuchung stattfand und die Bescheinigung dem Betrieb vorliegt. Ein Jahr nach dem Start folgt die Nachuntersuchung.',
+  frist: 'vor dem ersten Arbeitstag, Nachuntersuchung nach einem Jahr', quelle: 'Jugendarbeitsschutzgesetz § 32 und § 33', url: 'https://www.gesetze-im-internet.de/jarbschg/__32.html' };
+KP.PFLICHTEN.jugendzeit = { titel: 'Arbeitszeit für unter 18-Jährige',
+  grund: 'Jugendliche arbeiten höchstens 8 Stunden am Tag und 40 in der Woche, an 5 Tagen und nur zwischen 6 und 20 Uhr. Dazu kommen feste Pausen und mehr Urlaub als bei Erwachsenen.',
+  frist: 'ab dem ersten Tag', quelle: 'Jugendarbeitsschutzgesetz § 8, § 11, § 14, § 15 und § 19', url: 'https://www.gesetze-im-internet.de/jarbschg/__8.html' };
+KP.PFLICHTEN.praktikum = { titel: 'Mindestlohn im Praktikum',
+  grund: 'Praktikantinnen und Praktikanten haben Anspruch auf den Mindestlohn. Ausgenommen sind Pflichtpraktika und freiwillige Praktika bis zu drei Monaten, die der Orientierung dienen oder das Studium begleiten. Dauert ein freiwilliges Praktikum länger, gilt der Mindestlohn vom ersten Tag an.',
+  frist: 'vor Beginn klären', quelle: 'Mindestlohngesetz § 22', url: 'https://www.gesetze-im-internet.de/milog/__22.html' };
+KP.PFLICHTEN.uebernahme = { titel: 'Weiterarbeit nach der Ausbildung',
+  grund: 'Wird die Person nach dem Ende der Ausbildung weiter beschäftigt, ohne dass etwas vereinbart ist, entsteht ein unbefristetes Arbeitsverhältnis.',
+  frist: 'vor dem Ende der Ausbildung', quelle: 'Berufsbildungsgesetz § 24', url: 'https://www.gesetze-im-internet.de/bbig_2005/__24.html' };
+
 /* „Was bedeutet das?“: kurze Erklärungen für Begriffe, die neu sein könnten. */
 KP.WORTE = {
   kenjo: { titel: 'Kenjo', text: 'Kenjo ist unser Personalsystem. Dort liegen Verträge, Anschrift, Bankdaten und Urlaub. Kontor speichert davon nichts.', mehr: 'Steht an einem Schritt „in Kenjo erledigen“, dann machst du ihn dort und hakst ihn hier nur ab.' },
@@ -138,6 +173,9 @@ KP.WORTE = {
   postfach: { titel: 'Aufgehobenes Postfach', text: 'Die Mails einer Person, die geht, bleiben für eine begrenzte Zeit lesbar. Eine Person aus dem Team darf hineinschauen.', mehr: 'Die IT nennt das „freigegebenes Postfach“. Nach drei Monaten wird es geschlossen.' },
   pate: { titel: 'Pate oder Patin', text: 'Eine Kollegin oder ein Kollege begleitet die ersten Wochen und beantwortet Fragen, die man der Teamleitung nicht stellen mag.' },
   unterwegs: { titel: 'Unterwegs', text: 'Das Gerät ist verschickt und noch nicht angekommen. Sobald die Person es hat, klickst du in der Geräteliste auf „Ist angekommen“.' },
+  art: { titel: 'Beschäftigungsart und Kontor-Typ', text: 'Die Beschäftigungsart sagt, wie jemand bei uns arbeitet: Vollzeit, Teilzeit, als Werkstudent, in Ausbildung, im Praktikum, im Minijob, als Freelancer oder über einen Dienstleister im Ausland.', mehr: 'Kontor selbst kennt vier Typen: Mitarbeiter, Werkstudent, Freelancer und EOR. Jede Art gehört zu einem davon. Danach richten sich Lizenzen und Gruppen.' },
+  urlaub: { titel: 'So rechnet Kontor den Urlaub', text: 'Im Vertrag steht der Urlaub für eine 5-Tage-Woche. Arbeitet jemand an weniger Tagen, rechnen wir um: 30 Tage bei 5 Tagen sind 18 Tage bei 3 Tagen. Die freie Zeit in Wochen bleibt gleich.', mehr: 'Im Eintrittsjahr und im Austrittsjahr gibt es ein Zwölftel je vollem Monat. Ab einem halben Tag runden wir auf. Unter das gesetzliche Minimum von 4 Tagen je Arbeitstag pro Woche geht es nie.' },
+  jugend: { titel: 'Unter 18 Jahren', text: 'Für Jugendliche gilt der Jugendarbeitsschutz: höchstens 8 Stunden am Tag und 40 in der Woche, 5 Tage, zwischen 6 und 20 Uhr, mehr Urlaub.', mehr: 'Vor dem ersten Tag brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Kontor erkennt das am Geburtsdatum und plant die Schritte ein.' },
   rolle: { titel: 'Ansicht als', text: 'Hier im Prototyp schaltest du um, wie Kontor für die IT, das Hardware-Team, Lohn und Buchhaltung oder eine Teamleitung aussieht.', mehr: 'In Kontor gibt es den Umschalter nicht. Dort entscheidet die Anmeldung.' },
   unterweisung: { titel: 'Wie oft ist was fällig?', text: 'Die Einweisung in den Arbeitsschutz wiederholt sich jedes Jahr. Die Augenuntersuchung bieten wir nach dem ersten Jahr und danach alle drei Jahre an. Die Immatrikulation brauchen wir zu jedem Semester, den Arbeitsplan alle drei Monate.', mehr: 'Grundlagen und Quellen stehen in docs/RECHERCHE.md. Was im Einzelfall gilt, prüft die Personalabteilung.' }
 };
@@ -165,6 +203,14 @@ KP.vorlagenStandard = function () {
       T('eor', 'pre', 'Vertrag und Start mit dem Dienstleister abstimmen', 'Personal', -21, 'Outlook', 'eor', 'Arbeitgeber ist der Dienstleister im Ausland. Er macht Vertrag, Lohn und Anmeldung dort. Wir kümmern uns um Zugänge, Gerät und Einarbeitung.'),
       T('bestellen', 'pre', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Früh genug, damit es vor dem ersten Tag da ist. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
       T('aufenthalt', 'pre', 'Arbeitserlaubnis prüfen und Kopie ablegen', 'Personal', -14, 'Kenjo', 'erlaubnis', 'Ohne gültige Erlaubnis darf die Person nicht anfangen. Achte auf das Ablaufdatum und lege eine Kopie in Kenjo ab.', { pflicht: 'aufenthalt' }),
+      T('ihk', 'pre', 'Ausbildungsvertrag bei der Kammer eintragen lassen', 'Personal', -21, 'Kenjo', 'azubi', 'Gleich nach dem Vertragsschluss beantragen, bei der IHK oder der Handwerkskammer. Ohne Eintragung gibt es keine Zulassung zur Prüfung.', { pflicht: 'ihk' }),
+      T('ausbPlan', 'pre', 'Ausbildungsplan schreiben und dem Vertrag beilegen', 'Team', -21, 'Im Team', 'azubi', 'Der Plan zeigt, was die Person wann lernt. Die Kammer verlangt ihn zusammen mit dem Vertrag.', { pflicht: 'ausbildungsplan' }),
+      T('berufsschule', 'pre', 'Bei der Berufsschule anmelden', 'Personal', -14, 'Outlook', 'azubi', 'Die Schule nennt die Schultage. Für diese Zeit stellen wir frei, sie zählt als Arbeitszeit.', { pflicht: 'berufsschule' }),
+      T('erstuntersuchung', 'pre', 'Bescheinigung über die ärztliche Erstuntersuchung einholen', 'Personal', -14, 'Kenjo', 'jugend', 'Wer unter 18 ist, darf erst anfangen, wenn die Bescheinigung vorliegt. Sie darf höchstens 14 Monate alt sein.', { pflicht: 'erstuntersuchung' }),
+      T('jugendZeit', 'pre', 'Arbeitszeiten für unter 18 einplanen', 'Team', -7, 'Im Team', 'jugend', 'Höchstens 8 Std. am Tag und 40 in der Woche, an 5 Tagen, zwischen 6 und 20 Uhr. Pausen: 30 Minuten ab 4,5 Std., 60 Minuten ab 6 Std.', { pflicht: 'jugendzeit' }),
+      T('praktikumNachweis', 'pre', 'Nachweis für das Pflichtpraktikum ablegen', 'Personal', -14, 'Kenjo', 'pflichtpraktikum', 'Die Bescheinigung der Hochschule oder Schule zeigt, dass das Praktikum vorgeschrieben ist. Nur dann gilt der Mindestlohn nicht.', { pflicht: 'praktikum' }),
+      T('praktikumLohn', 'pre', 'Dauer und Vergütung des Praktikums prüfen', 'Personal', -14, 'Kenjo', 'praktikumFrei', 'Ein freiwilliges Praktikum ist nur bis zu drei Monaten vom Mindestlohn ausgenommen. Dauert es länger, gilt er vom ersten Tag an.', { pflicht: 'praktikum' }),
+      T('rvBefreiung', 'pre', 'Befreiung von der Rentenversicherung anbieten', 'Personal', -14, 'Kenjo', 'minijob', 'Im Minijob zahlt die Person einen eigenen Anteil zur Rente. Sie kann sich schriftlich befreien lassen. Der Antrag gehört zu den Lohnunterlagen.'),
       T('imma', 'pre', 'Immatrikulationsbescheinigung anfordern', 'Personal', -14, 'Kenjo', 'student', 'Ohne Bescheinigung gilt die günstige Regel für Werkstudenten nicht. Sie gehört zu den Lohnunterlagen.', { pflicht: 'imma' }),
       T('befristet', 'pre', 'Prüfen: Befristung auf Papier unterschrieben', 'Personal', -7, 'Kenjo', 'befristet', 'Fehlt die Unterschrift auf Papier am ersten Tag, gilt der Vertrag als unbefristet.', { pflicht: 'befristung', frist: 'befristung' }),
       T('konto', 'pre', 'Konto anlegen', 'IT', -7, 'Kontor', '', 'E-Mail-Adresse und Anmeldung für alle Programme.'),
@@ -183,10 +229,12 @@ KP.vorlagenStandard = function () {
       T('zeit', 'woche1', 'Zeiterfassung erklären', 'Team', 1, 'Time Tracking', 'intern', 'Beginn, Ende und Pausen werden erfasst. Am besten gleich am zweiten Tag zeigen.'),
       T('zuhause', 'woche1', 'Arbeitsplatz zuhause besprechen', 'Team', 3, 'Gespräch', 'zuhause', 'Tisch, Stuhl, Bildschirm, Licht: Die Einweisung gilt auch für zuhause.', { pflicht: 'arbeitsschutz' }),
       T('elstam', 'woche1', 'Für die Lohnsteuer anmelden', 'Lohn', 5, 'Kenjo', 'angestellt', 'Damit die erste Abrechnung mit der richtigen Steuerklasse läuft.', { pflicht: 'lohnsteuer' }),
-      T('svAn', 'woche1', 'Bei der Krankenkasse anmelden', 'Lohn', 7, 'Kenjo', 'angestellt', 'Die Meldung geht mit der ersten Abrechnung raus.', { pflicht: 'svAnmeldung', frist: 'svAnmeldung' }),
+      T('minijobAn', 'woche1', 'Bei der Minijob-Zentrale anmelden', 'Lohn', 7, 'Kenjo', 'minijob', 'Minijobs meldet die Lohnbuchhaltung bei der Minijob-Zentrale an, nicht bei der Krankenkasse.', { pflicht: 'svAnmeldung', frist: 'svAnmeldung' }),
+      T('svAn', 'woche1', 'Bei der Krankenkasse anmelden', 'Lohn', 7, 'Kenjo', 'kasse', 'Die Meldung geht mit der ersten Abrechnung raus.', { pflicht: 'svAnmeldung', frist: 'svAnmeldung' }),
       T('feedback7', 'woche1', 'Feedback nach der ersten Woche', 'Personal', 7, 'Gespräch', '', 'Was fehlt noch, was lief gut? Kleine Dinge lassen sich jetzt leicht beheben.'),
       T('feedback30', 'orient', 'Gespräch nach sechs Wochen', 'Personal', 42, 'Gespräch', '', 'Ein ausführliches Gespräch: Wie läuft die Einarbeitung, und wie war der Start?'),
       T('feedback90', 'orient', 'Gespräch nach zwölf Wochen', 'Personal', 84, 'Gespräch', '', 'Zwischenstand zu den Zielen aus dem Einarbeitungsplan.'),
+      T('nachuntersuchung', 'integ', 'An die ärztliche Nachuntersuchung erinnern', 'Personal', 300, 'Outlook', 'jugendNach', 'Ein Jahr nach dem Start muss die Bescheinigung über die Nachuntersuchung vorliegen, solange die Person unter 18 ist. Nach 14 Monaten ohne Bescheinigung dürfen wir sie nicht weiter beschäftigen.', { pflicht: 'erstuntersuchung' }),
       T('probezeit', 'integ', 'Probezeitgespräch führen und Einschätzung an Personal geben', 'Team', -42, 'Gespräch', 'probezeit', 'Sechs Wochen vor dem Ende ist noch Zeit, über offene Punkte zu sprechen.', { ab: 'probezeit' }),
       T('probeEnt', 'integ', 'Entscheidung zur Probezeit treffen und mitteilen', 'Personal', -21, 'Kenjo', 'probezeit', 'In der Probezeit gilt eine Kündigungsfrist von zwei Wochen. Wer früh entscheidet, lässt beiden Seiten Zeit.', { ab: 'probezeit' })
     ],
@@ -221,7 +269,15 @@ KP.vorlagenStandard = function () {
     Wechsel: [
       T('vertrag', 'vor', 'Änderung schriftlich festhalten', 'Personal', -14, 'Kenjo', '', 'Ein kurzer Zusatz zum Vertrag, von beiden unterschrieben. Reicht eine Anweisung, genügt eine Mitteilung.', { pflicht: 'aenderung', frist: 'aenderung' }),
       T('info', 'vor', 'Person und beide Teams informieren', 'Personal', -7, 'Outlook', '', 'Damit niemand vom Wechsel überrascht wird und die Übergabe geplant werden kann.'),
-      T('lohn', 'vor', 'Lohn und Buchhaltung Bescheid geben', 'Personal', -7, 'Outlook', '', 'Nötig, wenn sich Unternehmen, Kostenstelle, Stunden oder Gehalt ändern.'),
+      T('lohn', 'vor', 'Lohn und Buchhaltung Bescheid geben', 'Personal', -7, 'Outlook', '', 'Nötig, wenn sich Unternehmen, Kostenstelle, Beschäftigungsart, Stunden oder Gehalt ändern.'),
+      T('uebernahme', 'vor', 'Arbeitsvertrag für die Zeit nach der Ausbildung schließen', 'Personal', -14, 'Kenjo', 'xUebernahme', 'Arbeitet die Person nach der bestandenen Prüfung einfach weiter, gilt sie als unbefristet angestellt. Besser ist ein Vertrag, der vorher steht.', { pflicht: 'uebernahme' }),
+      T('kammerEnde', 'vor', 'Ende der Ausbildung an die Kammer melden', 'Personal', -7, 'Outlook', 'xUebernahme', 'Die Ausbildung endet mit dem Bestehen der Abschlussprüfung, auch wenn im Vertrag ein späteres Datum steht.'),
+      T('immaNeu', 'vor', 'Immatrikulationsbescheinigung anfordern', 'Personal', -7, 'Kenjo', 'xStudentNeu', 'Ohne Bescheinigung gilt die günstige Regel für Werkstudenten nicht.', { pflicht: 'imma' }),
+      T('urlaubNeu', 'tag', 'Urlaubsanspruch neu ausrechnen und mitteilen', 'Personal', 0, 'Kenjo', 'xArbeitszeit', 'Ändern sich die Arbeitstage, rechnet man jeden Abschnitt des Jahres einzeln. Urlaub, der schon erworben ist, wird nicht gekürzt.', { pflicht: 'urlaub' }),
+      T('zeitNeu', 'tag', 'Arbeitszeit im Time Tracking umstellen', 'Personal', 0, 'Time Tracking', 'xArbeitszeit', 'Damit Soll-Stunden und Arbeitstage ab dem Stichtag stimmen.'),
+      T('lohnArt', 'tag', 'Neue Beschäftigungsart in der Abrechnung umstellen', 'Lohn', 0, 'Kenjo', 'xArt', 'Mit der Art ändern sich oft Beiträge und Meldungen, zum Beispiel beim Wechsel vom Werkstudenten in die Teilzeit.'),
+      T('kasseUm', 'tag', 'Bei der Krankenkasse ummelden', 'Lohn', 7, 'Kenjo', 'xStudentEnde', 'Mit dem Ende des Werkstudentenstatus wird die Person voll versicherungspflichtig. Die Lohnbuchhaltung meldet um.', { pflicht: 'svAnmeldung' }),
+      T('minijobUm', 'tag', 'Bei der Minijob-Zentrale an- oder abmelden', 'Lohn', 7, 'Kenjo', 'xMinijob', 'Beginnt oder endet ein Minijob, wechselt die Stelle, bei der die Person gemeldet ist.', { pflicht: 'svAnmeldung' }),
       T('attribute', 'tag', 'Angaben in Kontor ändern', 'IT', 0, 'Kontor', '', 'Die IT stellt Team, Position und Büro um. Erst dann ändert sich das Stammdatenblatt.'),
       T('gruppen', 'tag', 'Gruppen und Kanäle anpassen', 'IT', 0, 'Kontor', '', 'Die Person kommt in die neuen Teams-Kanäle und Verteiler und verlässt die alten.'),
       T('ausstattung', 'tag', 'Ausstattung prüfen', 'Hardware', 0, 'Geräte', '', 'Braucht die Person im neuen Team ein anderes Gerät oder Zubehör?'),
@@ -238,28 +294,29 @@ KP.vorlagenStandard = function () {
 KP.beispieldaten = function () {
   var N = 'Nordlicht Software', L = KP.logik;
   var d = {
-    version: 6,
+    version: 7,
+    einstellungen: { vollzeit: 40, urlaub: 30 },
     mailVorlage: KP.MAIL_VORLAGE,
     naechste: { p: 40, v: 20, g: 20 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
     personen: [
       { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example' },
-      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', befristetBis: '2027-09-30', probezeit: 3, stunden: 16, planBis: '2027-03-27', immaBis: '', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
+      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', befristetBis: '2027-09-30', probezeit: 3, stunden: 16, tageZahl: 2, verteilung: 'fest', tage: [2, 4], planBis: '2027-03-27', immaBis: '', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
       { id: 3, vorname: 'Sara', nachname: 'Yilmaz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Marketing Managerin', chef: 6, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2023-04-01', probezeit: 0, stunden: 40, austritt: '2026-12-31', mobil: '+49 151 555 0103' },
       { id: 4, vorname: 'Jonas', nachname: 'Weber', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2024-09-01', probezeit: 0, stunden: 40, mobil: '+49 151 555 0104' },
       { id: 5, vorname: 'Paul', nachname: 'Neumann', typ: 'Mitarbeiter', unternehmen: N, team: 'Consulting', position: 'Teamleitung Consulting', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2021-02-01', probezeit: 0, stunden: 40 },
       { id: 6, vorname: 'Anna', nachname: 'Richter', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Teamleitung Marketing', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2020-06-01', probezeit: 0, stunden: 40 },
       { id: 7, vorname: 'Markus', nachname: 'Lehmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Teamleitung Sales', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2019-10-01', probezeit: 0, stunden: 40 },
       { id: 8, vorname: 'Julia', nachname: 'Fuchs', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Teamleitung Development', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2020-01-15', probezeit: 0, stunden: 40 },
-      { id: 9, vorname: 'Mia', nachname: 'Schuster', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudentin Entwicklung', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2025-10-01', probezeit: 0, stunden: 20, planBis: '2026-12-15', immaBis: '2027-03-31' },
-      { id: 10, vorname: 'Noah', nachname: 'Klein', typ: 'Werkstudent', unternehmen: N, team: 'Testing', position: 'Werkstudent Testing', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-03-01', probezeit: 0, stunden: 12, planBis: '2027-02-28', immaBis: '2026-09-30' },
+      { id: 9, vorname: 'Mia', nachname: 'Schuster', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudentin Entwicklung', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2025-10-01', probezeit: 0, stunden: 20, tageZahl: 3, verteilung: 'fest', tage: [1, 2, 3], planBis: '2026-12-15', immaBis: '2027-03-31' },
+      { id: 10, vorname: 'Noah', nachname: 'Klein', typ: 'Werkstudent', unternehmen: N, team: 'Testing', position: 'Werkstudent Testing', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-03-01', probezeit: 0, stunden: 12, tageZahl: 2, verteilung: 'frei', planBis: '2027-02-28', immaBis: '2026-09-30' },
       { id: 11, vorname: 'Lukas', nachname: 'Brandt', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-05-01', probezeit: 0, stunden: 40 },
       { id: 12, vorname: 'Elif', nachname: 'Demir', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-11-30', probezeit: 6, stunden: 40, mobil: '+49 151 555 0112', privatMail: 'elif.demir@beispiel.example' },
       { id: 13, vorname: 'Carla', nachname: 'Vogt', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Teamleitung Support', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2021-08-01', probezeit: 0, stunden: 40 },
       { id: 14, vorname: 'Nino', nachname: 'Beridze', typ: 'EOR', unternehmen: 'Nordlicht Software Georgia', team: 'Support Georgien', position: 'Support Agent', chef: 13, land: 'Georgia nonEU', modell: 'Office', buero: 'Tbilisi', eintritt: '2025-02-01', probezeit: 0, stunden: 40 },
       { id: 15, vorname: 'David', nachname: 'Krüger', typ: 'Mitarbeiter', unternehmen: N, team: 'Consulting', position: 'Consultant', chef: 5, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-06-22', probezeit: 6, stunden: 40 },
-      { id: 16, vorname: 'Hannah', nachname: 'Scholz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Content Managerin', chef: 6, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-10-05', probezeit: 6, stunden: 32 },
+      { id: 16, vorname: 'Hannah', nachname: 'Scholz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Content Managerin', chef: 6, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-10-05', probezeit: 6, stunden: 32, tageZahl: 4, verteilung: 'fest', tage: [1, 2, 3, 4] },
       { id: 17, vorname: 'Oliver', nachname: 'Sommer', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-03-01', probezeit: 0, stunden: 40, austritt: '2026-11-27' }
     ],
     vorgaenge: [

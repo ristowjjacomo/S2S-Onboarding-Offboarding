@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'none'">
 <link rel="icon" type="image/png" href="../assets/favicon.png">
-<title>Tests für logik.js</title>
+<title>Tests für logik.js und regeln.js</title>
 <style>
-  body { font-family: system-ui, "Segoe UI", sans-serif; margin: 32px auto; max-width: 860px; padding: 0 16px; color: #1b1e2c; line-height: 1.5; }
+  @font-face { font-family: Inter; font-weight: 400; src: url(../assets/fonts/inter-400.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 700; src: url(../assets/fonts/inter-700.woff2) format("woff2"); }
+  body { font-family: Inter, system-ui, "Segoe UI", sans-serif; margin: 32px auto; max-width: 860px; padding: 0 16px; color: #1b1e2c; line-height: 1.5; }
   h1 { font-size: 22px; margin-bottom: 4px; }
   #summe { font-weight: 700; padding: 10px 14px; border-radius: 10px; margin: 16px 0; }
   #summe.gruen { background: #e8f6ee; color: #176b3a; }
@@ -25,12 +27,13 @@
 </style>
 </head>
 <body>
-<h1>Tests für logik.js</h1>
-<p>Diese Seite prüft die Datumsrechnung, die Fälligkeiten und die Prüfregeln. Sie läuft direkt im Browser, ohne weitere Programme.</p>
+<h1>Tests für logik.js und regeln.js</h1>
+<p>Diese Seite prüft die Datumsrechnung, die Fälligkeiten, die Prüfregeln, die Urlaubsrechnung und die Prüfziffern. Sie läuft direkt im Browser, ohne weitere Programme.</p>
 <div id="summe">Die Tests laufen …</div>
 <div id="liste"></div>
 <script src="../js/daten.js"></script>
 <script src="../js/logik.js"></script>
+<script src="../js/regeln.js"></script>
 <script src="logik.test.js"></script>
 </body>
 </html>

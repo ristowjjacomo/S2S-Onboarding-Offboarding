@@ -11,7 +11,7 @@
 ## Etappenplan
 
 - [x] **Etappe 1 Sichtbare Mängel:** alles auf einer Höhe, Inter überall, freie Reihenfolge in allen Formularen. Neuer Test `tests/ablauf/formulare.py`, lokal 363 von 363 in vier Breiten.
-- [ ] **Etappe 2 Beschäftigungsarten und Arbeitszeit:** Arten, Stunden, Verteilung, Urlaub, Azubis, Jugendarbeitsschutz, Wechsel der Art
+- [x] **Etappe 2 Beschäftigungsarten und Arbeitszeit:** Arten, Stunden, Verteilung, Urlaub, Azubis, Jugendarbeitsschutz, Wechsel der Art. Neue Datei `js/regeln.js`, neuer Schritt „Arbeitszeit“, Seite „Einstellungen“. Logik-Tests 502 von 502, Formulare 586 von 586 in vier Breiten.
 - [ ] **Etappe 3 Stammdaten:** Fragebogen aus Sicht der neuen Person, Prüfziffern, Datenstufen, maskierte Anzeige
 - [ ] **Etappe 4 Entwürfe:** mehrere Entwürfe, „Gespeichert um“, Seite „Entwürfe“, weitermachen
 - [ ] **Etappe 5 Marktrecherche:** `docs/MARKT.md`

@@ -280,6 +280,21 @@ KP.logik = (function () {
     if (bed === 'zuhause') return (p.modell === 'Homeoffice' || p.modell === 'Hybrid') && p.typ !== 'Freelancer';
     if (bed === 'schrift') return (d.austrittArt === 'Kündigung' || d.austrittArt === 'Aufhebungsvertrag') && p.typ !== 'Freelancer' && p.typ !== 'EOR';
     if (bed === 'agentur') return d.austrittArt !== 'Ruhestand' && (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent');
+    /* Beschäftigungsart, Alter und die Folgen eines Wechsels. Die Regeln dazu stehen in regeln.js. */
+    var RG = window.KP.regeln, ar = RG ? RG.artVon(p) : '', fo = d.folgen || {};
+    if (bed === 'azubi') return ar === 'azubi';
+    if (bed === 'jugend') return !!RG && RG.unter18(p.geburt, v.datum);
+    if (bed === 'jugendNach') return !!RG && RG.unter18(p.geburt, plusMonate(v.datum, 12));
+    if (bed === 'minijob') return ar === 'minijob';
+    if (bed === 'kasse') return (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent') && ar !== 'minijob';
+    if (bed === 'pflichtpraktikum') return ar === 'praktikum' && p.praktikumArt === 'pflicht';
+    if (bed === 'praktikumFrei') return ar === 'praktikum' && p.praktikumArt !== 'pflicht';
+    if (bed === 'xArbeitszeit') return !!fo.arbeitszeit;
+    if (bed === 'xArt') return !!fo.art;
+    if (bed === 'xUebernahme') return !!fo.uebernahme;
+    if (bed === 'xStudentEnde') return !!fo.studentEnde;
+    if (bed === 'xStudentNeu') return !!fo.studentNeu;
+    if (bed === 'xMinijob') return !!fo.minijobNeu || !!fo.minijobEnde;
     return true;
   }
   /* Wann ist ein Schritt fällig?

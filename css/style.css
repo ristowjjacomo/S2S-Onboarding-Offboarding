@@ -1243,3 +1243,48 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
   .stufe.jetzt .stufe-text { overflow: hidden; }
   .stufe.jetzt .stufe-text small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ---------- Großer Lauf, Etappe 2: Arbeitszeit, Urlaub, Einstellungen ---------- */
+#stufe-titel:focus { outline: none; }
+.schnell { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip.klein { min-height: 32px; padding: 3px 11px; font-size: 13px; }
+.wahl.karten .wahl-knopf { align-content: start; justify-content: start; }
+.wahl.wochentage { display: flex; flex-wrap: wrap; gap: 8px; }
+.wahl-knopf.tag { min-width: 52px; align-items: center; }
+.jetag-reihe { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+.jetag-feld { display: grid; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.jetag-feld input { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--linie); border-radius: 11px; background: var(--flaeche); color: var(--text); font-weight: 400; }
+.jetag-feld input:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-weich); }
+.jetag.hat-fehler input { border-color: var(--err-linie); }
+.rechnung { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 16px 18px; margin-top: 20px; border-radius: 14px; background: var(--akzent-weich); border: 1px solid var(--akzent-linie); }
+.rechnung-zahl { display: grid; justify-items: center; min-width: 112px; padding-right: 18px; border-right: 1px solid var(--akzent-linie); text-align: center; }
+.rechnung-zahl strong { font-size: 34px; line-height: 1.1; font-weight: 700; color: var(--akzent-text); font-variant-numeric: tabular-nums; }
+.rechnung-zahl span { font-size: 12.5px; color: var(--akzent-text); max-width: 110px; }
+.rechnung-text p { margin: 0; font-size: 13.5px; }
+.rechnung-text p + p { margin-top: 6px; }
+.formular .meldung { margin-top: 16px; margin-bottom: 0; }
+.formular h2.abstand { margin-top: 32px; }
+.folgen { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.folgen li { display: flex; gap: 8px; align-items: flex-start; }
+.folgen .ic { color: var(--ok-text); flex: 0 0 auto; margin-top: 2px; }
+.raster.zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.raster.zwei .breit-karte { grid-column: 1 / -1; }
+.tabelle-rahmen { overflow-x: auto; margin-top: 12px; }
+.tabelle { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tabelle th, .tabelle td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linie); vertical-align: top; }
+.tabelle thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--leise); }
+.tabelle tbody th { font-weight: 550; }
+@media (max-width: 760px) {
+  .raster.zwei { grid-template-columns: 1fr; }
+  .rechnung { grid-template-columns: 1fr; }
+  .rechnung-zahl { border-right: 0; border-bottom: 1px solid var(--akzent-linie); padding: 0 0 12px; justify-items: start; text-align: left; }
+  .rechnung-zahl span { max-width: none; }
+}
+.wahl.wochentage { justify-content: flex-start; width: 100%; }
+.wahl.wochentage .wahl-knopf { flex: 0 0 auto; width: auto; }
+@media (max-width: 640px) {
+  .kopf .kopf-rechts .entwurf-marke .btn.klein { width: auto; }
+  .wahl.wochentage { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .wahl.wochentage .wahl-knopf { min-width: 0; padding-left: 0; padding-right: 0; }
+}
+.raster.zwei .karte > .wahl { margin-top: 14px; }

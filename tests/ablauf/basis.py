@@ -2,7 +2,7 @@
 import json, os, sys, time
 from cdp import CDP, JS
 
-K = 'kontor-personal-daten-v6'
+K = 'kontor-personal-daten-v7'
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8765/index.html'
 WURZEL = BASE.rsplit('/', 1)[0]
 erg = []

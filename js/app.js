@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = KP.logik, LISTEN = KP.LISTEN, HEUTE = KP.HEUTE;
-  var SPEICHER = 'kontor-personal-daten-v6', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
+  var SPEICHER = 'kontor-personal-daten-v7', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Kleine Helfer ---------- */
@@ -30,6 +30,7 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.010"/>',
     warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.010"/>',
     minus: '<path d="M6 12h12"/>',
+    regler: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     halb: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor" stroke="none"/>',
     entwurf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     plus: '<path d="M12 6v12M6 12h12"/>',
@@ -83,21 +84,27 @@
   function hole(key) { try { return window.localStorage.getItem(key); } catch (err) { return null; } }
   function lege(key, wert) { try { if (wert === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, wert); } catch (err) { /* ohne Speicher läuft es trotzdem */ } }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 6 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 7 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
   var d = laden();
+  var R = KP.regeln;
+  function vollzeit() { return (d.einstellungen && Number(d.einstellungen.vollzeit)) || 40; }
+  function urlaubStandard() { return (d.einstellungen && Number(d.einstellungen.urlaub)) || 30; }
+  function artText(p) { return R.artName(R.artVon(p, vollzeit())) || p.typ || ''; }
+  function tageVon(p) { return Number(p.tageZahl) || 5; }
 
   /* ---------- Zustand der Oberfläche ---------- */
   function leerE() {
-    return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40, erlaubnis: '',
+    return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', geburt: '', art: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40, erlaubnis: '',
+      tageZahl: 5, verteilung: 'frei', tage: [], jeTagAn: false, jeTag: {}, urlaub: 30, beruf: '', dauer: 36, schultage: [], praktikumArt: '',
       unternehmen: '', team: '', position: '', chef: 0, land: 'Germany', modell: '', buero: '',
       geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Dockingstation': false, 'Maus und Tastatur': true }, software: '',
       buddy: 0, startZeit: '09:00', notiz: '', doppeltOk: false };
   }
   function leerA() { return { step: 1, pid: 0, datum: '', austrittArt: '', postfach: 'shared', zugriff: 0, dateien: 0, notiz: true, rueckgabe: 'Büro', geraete: {} }; }
-  function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '' } }; }
+  function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '', art: '', stunden: 0, tageZahl: 0 } }; }
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
@@ -213,7 +220,7 @@
      Fehlt eine Pflichtangabe, ist das Feld ruhig markiert. Rot wird es erst bei einem falschen Format oder beim Anlegen. */
   var SANFT = {};
   function meldungen(id, o, sanft) {
-    return '<div class="feld-unten">' + (o.fehler ? '<p class="' + (sanft ? 'fehlt-text' : 'fehler') + '" id="' + id + '-f">' + icon(sanft ? 'info' : 'warn') + '<span>' + esc(o.fehler) + '</span></p>' : '') +
+    return '<div class="feld-unten">' + (o.schnell || '') + (o.fehler ? '<p class="' + (sanft ? 'fehlt-text' : 'fehler') + '" id="' + id + '-f">' + icon(sanft ? 'info' : 'warn') + '<span>' + esc(o.fehler) + '</span></p>' : '') +
       (o.hinweis ? '<p class="hinweis' + (o.achtung ? ' achtung' : '') + '" id="' + id + '-h">' + o.hinweis + '</p>' : '') + '</div>';
   }
   function feld(o) {
@@ -249,6 +256,16 @@
           '<span class="wahl-titel">' + esc(t) + '</span>' + (x.text ? '<span class="wahl-text">' + esc(x.text) + '</span>' : '') + '</button>';
       }).join('') + '</div></div>' + meldungen(id, o, sanft) + '</div>';
   }
+  /* Schnellauswahl: kleine Knöpfe, die einen Wert ins Feld setzen. */
+  function schnell(pfad, werte, aktiv, einheit, label) {
+    return '<div class="schnell" role="group" aria-label="' + esc(label) + '">' + werte.map(function (w) { return '<button type="button" class="chip klein' + (Number(aktiv) === w ? ' an' : '') + '" aria-pressed="' + (Number(aktiv) === w) + '" data-akt="setze" data-pfad="' + pfad + '" data-wert="' + w + '" data-typ="zahl">' + R.zahlText(w) + (einheit ? ' ' + einheit : '') + '</button>'; }).join('') + '</div>';
+  }
+  /* Wochentage zum An- und Abwählen. */
+  function tageWahl(o) {
+    var id = 'w-' + o.pfad.replace(/[^a-z0-9]/gi, '-'), sanft = !!(o.fehler && SANFT[o.pfad]), liste = o.wert || [];
+    return '<div class="feld f3 breit' + (o.fehler ? (sanft ? ' hat-fehlt' : ' hat-fehler') : '') + '"><div class="feld-kopf"><span class="feld-label" id="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : ' <span class="freiwillig">freiwillig</span>') + '</span></div>' +
+      '<div class="feld-mitte"><div class="wahl wochentage" role="group" aria-labelledby="' + id + '">' + R.WOCHENTAGE.map(function (t) { var an = liste.indexOf(t.k) >= 0; return '<button type="button" class="wahl-knopf tag' + (an ? ' an' : '') + '" aria-pressed="' + an + '" aria-label="' + t.name + '" data-akt="tagUm" data-pfad="' + o.pfad + '" data-wert="' + t.k + '"><span class="wahl-titel">' + t.kurz + '</span></button>'; }).join('') + '</div></div>' + meldungen(id, o, sanft) + '</div>';
+  }
   function dl(zeilen) {
     return '<dl class="angaben">' + zeilen.filter(function (z) { return z && z[1] !== undefined && z[1] !== ''; }).map(function (z) { return '<div><dt>' + esc(z[0]) + '</dt><dd>' + (z[2] ? z[1] : esc(z[1])) + '</dd></div>'; }).join('') + '</dl>';
   }
@@ -261,7 +278,7 @@
   function fLeer(art, k) {
     if (k === 'doppelt' || k === 'nichts') return true;
     var w = lese(ui, fPfad(art, k));
-    return w === '' || w === 0 || w === null || w === undefined || w === false || (typeof w === 'number' && isNaN(w));
+    return w === '' || w === 0 || w === null || w === undefined || w === false || (typeof w === 'number' && isNaN(w)) || (Array.isArray(w) && !w.length);
   }
   function fStufe(art, k) { var fe = FORM[art].felder; return Number(Object.keys(fe).filter(function (n) { return fe[n].indexOf(k) >= 0; })[0]) || 1; }
   /* Welche Meldung steht am Feld? Falsche Formate sofort nach dem Verlassen, fehlende Pflichtangaben erst, wenn der Schritt einmal verlassen wurde. */
@@ -408,9 +425,9 @@
   var NAV = [
     ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
     ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
-    ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check']
+    ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
   ];
-  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten' };
+  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
@@ -718,7 +735,7 @@
       if (v.art === 'Wechsel') {
         innen = '<section class="karte polster"><h2>Was sich ändert</h2>' + aenderungsListe((v.d.aenderungen || []).map(function (a) { return { feld: a[0], alt: a[1], neu: a[2] }; })) + dl(z) + '</section>';
       } else {
-        z.push(['Mitarbeitertyp', p.typ], ['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position], ['Vorgesetzte Person', p.chef ? L.name(d, p.chef) : 'keine'], ['Arbeitsmodell', p.modell + (p.buero ? ', Büro ' + p.buero : '')]);
+        z.push(['Beschäftigungsart', artText(p)], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std. an ' + tageVon(p) + (tageVon(p) === 1 ? ' Tag' : ' Tagen')], ['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position], ['Vorgesetzte Person', p.chef ? L.name(d, p.chef) : 'keine'], ['Arbeitsmodell', p.modell + (p.buero ? ', Büro ' + p.buero : '')]);
         if (v.art === 'Eintritt') {
           z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
             ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[v.d.erlaubnis] || ''], ['Vertrag', L.VERTRAG_STUFEN[L.vertragStand(v)]]);
@@ -773,7 +790,7 @@
         return '<li data-key="p' + p.id + '"><a class="zeile person-zeile" href="#/person/' + p.id + '">' + avatar(p) +
           '<span class="z-haupt"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position) + '</span></span>' +
           '<span class="z-zwei"><span>' + esc(p.team) + '</span><span class="z-klein">' + esc(p.unternehmen) + '</span></span>' +
-          '<span class="z-zwei"><span>' + esc(p.typ) + '</span><span class="z-klein">' + esc(p.modell + (p.buero ? ' · ' + p.buero : '')) + '</span></span>' +
+          '<span class="z-zwei"><span>' + esc(artText(p)) + '</span><span class="z-klein">' + esc(p.modell + (p.buero ? ' · ' + p.buero : '')) + '</span></span>' +
           '<span class="z-status">' + pille(st.t, st.k) + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
       }).join('') + '</ul>' : '<div class="karte">' + leer('personen', q ? 'Zu „' + esc(ui.pSuche) + '“ gibt es hier niemanden.' : 'Niemand passt zu dieser Auswahl.', q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pSuche" data-wert="">Suche leeren</button>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pFilter" data-wert="Alle">Alle Personen zeigen</button>') + '</div>');
   }
@@ -800,9 +817,12 @@
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
       (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel eingetragen hat. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
       '<div class="raster blatt">' +
-        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.adresse(p)], ['Mitarbeitertyp', p.typ], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
+        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.adresse(p)], ['Beschäftigungsart', artText(p) + ' (Kontor-Typ ' + p.typ + ')'], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
         '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', p.austritt ? L.de(p.austritt) : ''],
-          ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', p.stunden + ' Std.'],
+          ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std.' + (R.artVon(p, vollzeit()) === 'teilzeit' ? ', ' + R.prozent(p.stunden, vollzeit()) + ' % von Vollzeit' : '')], ['Arbeitstage', R.verteilungText({ tageZahl: tageVon(p), verteilung: p.verteilung, tage: p.tage })],
+          R.angestellt(R.artVon(p, vollzeit())) ? ['Urlaub im Jahr', R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + ', in ' + HEUTE.slice(0, 4) + ': ' + R.urlaubText(R.urlaubImJahr({ jahr: Number(HEUTE.slice(0, 4)), eintritt: p.eintritt, austritt: p.austritt || '', vertrag5: p.urlaub || urlaubStandard(), tageZahl: tageVon(p), geburt: p.geburt }).tage)] : null,
+          p.beruf ? ['Ausbildung', p.beruf + (p.ausbildungBis ? ', bis ' + L.de(p.ausbildungBis) : '')] : null, p.schultage && p.schultage.length ? ['Berufsschule', R.tageText(p.schultage)] : null,
+          R.unter18(p.geburt, HEUTE) ? ['Jugendarbeitsschutz', 'unter 18 bis ' + L.de(L.plusTage(R.achtzehnAm(p.geburt), -1))] : null,
           ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gilt bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard'], ['Immatrikulation', p.typ === 'Werkstudent' ? 'Bescheinigung ' + immaText(p) : '']]) + '</section>' +
         '<section class="karte polster kenjo"><h2>' + icon('schloss') + 'Bleibt in Kenjo</h2><p class="unter">Diese Daten speichert Kontor nicht. Sie bleiben dort, wo sie heute schon liegen.</p><ul class="kenjo-liste">' + LISTEN.kenjo.map(function (k) { return '<li>' + icon('schloss') + esc(k) + '</li>'; }).join('') + '</ul>' +
           '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button></section>' +
@@ -878,8 +898,8 @@
 
   /* ---------- Seite: Neuer Eintritt ---------- */
   var ERLAUBNIS = { nein: 'nicht nötig', ja: 'nötig, wird geprüft', offen: 'noch unklar, wird geprüft' };
-  var E_NAMEN = ['Person', 'Vertrag', 'Zuordnung', 'Ausstattung', 'Erster Tag', 'Prüfen'];
-  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil'], 2: ['typ', 'eintritt', 'stunden', 'befristetBis', 'erlaubnis'], 3: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero'], 4: ['software'], 5: ['buddy', 'notiz'], 6: [] };
+  var E_NAMEN = ['Person', 'Vertrag', 'Arbeitszeit', 'Zuordnung', 'Ausstattung', 'Erster Tag', 'Prüfen'];
+  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil', 'geburt'], 2: ['art', 'eintritt', 'beruf', 'dauer', 'praktikumArt', 'befristetBis', 'probezeit', 'erlaubnis'], 3: ['stunden', 'tageZahl', 'tage', 'jeTag', 'urlaub'], 4: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero'], 5: ['software'], 6: ['buddy', 'notiz'], 7: [] };
   function eDoppelt() {
     var e = ui.e;
     if (!L.sauber(e.vorname) || !L.sauber(e.nachname)) return null;
@@ -887,17 +907,30 @@
   }
   function eFehler() {
     var e = ui.e, mob = L.mobil(e.mobil, e.land), mail = L.sauber(e.privatMail), probeEnde = L.gueltig(e.eintritt) ? L.probezeitEnde(e.eintritt, e.probezeit) : '';
+    var u18 = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE), jahr = L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : Number(HEUTE.slice(0, 4));
+    var sp = R.stundenPruefung(e.art, e.stunden, { vollzeit: vollzeit(), unter18: u18, jahr: jahr });
+    var vp = R.verteilungPruefung({ stunden: e.stunden, tageZahl: e.tageZahl, verteilung: e.verteilung, tage: e.tage, jeTag: e.jeTagAn ? e.jeTag : null, unter18: u18 });
+    var alt = R.alter(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE);
     return {
+      geburt: !e.geburt ? (e.art === 'azubi' ? 'Bitte trage das Geburtsdatum ein. Für Auszubildende unter 18 gelten eigene Regeln.' : '') : (!L.gueltig(e.geburt) || alt === null ? 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.' : (alt < 15 ? 'Unter 15 Jahren dürfen wir niemanden beschäftigen. Bitte prüfe das Jahr.' : (alt > 80 ? 'Das Geburtsjahr liegt sehr weit zurück. Bitte prüfe es.' : ''))),
+      art: !e.art ? 'Bitte wähle die Beschäftigungsart.' : '',
+      beruf: e.art === 'azubi' ? (!L.sauber(e.beruf) ? 'Bitte trage den Ausbildungsberuf ein.' : zuLang(e.beruf, 80, 'Der Beruf')) : '',
+      dauer: e.art === 'azubi' && !(e.dauer >= 12 && e.dauer <= 48) ? 'Bitte wähle die Dauer der Ausbildung.' : '',
+      praktikumArt: e.art === 'praktikum' && !e.praktikumArt ? 'Bitte wähle, ob das Praktikum vorgeschrieben oder freiwillig ist. Davon hängt der Mindestlohn ab.' : '',
+      probezeit: e.art && !R.probezeitOk(e.art, e.probezeit) ? (e.art === 'azubi' ? 'In der Ausbildung dauert die Probezeit 1 bis 4 Monate. Bitte wähle eine davon.' : 'Bitte wähle eine Probezeit.') : '',
+      tageZahl: vp.feld === 'tageZahl' ? vp.text : '',
+      tage: vp.feld === 'tage' ? vp.text : '',
+      jeTag: vp.feld === 'jeTag' ? vp.text : '',
+      urlaub: !R.angestellt(e.art) ? '' : (!(e.urlaub >= 1) ? 'Bitte trage die Urlaubstage aus dem Vertrag ein.' : (e.urlaub < 20 ? 'Das Gesetz verlangt bei einer 5-Tage-Woche mindestens 20 Tage. Bitte trage 20 oder mehr ein.' : (e.urlaub > 60 ? 'Mehr als 60 Tage sind ungewöhnlich. Bitte prüfe die Zahl.' : (e.urlaub * 2 !== Math.round(e.urlaub * 2) ? 'Bitte trage ganze oder halbe Tage ein.' : '')))),
       vorname: nameFehler(e.vorname, 'Vornamen'),
       nachname: nameFehler(e.nachname, 'Nachnamen'),
       doppelt: eDoppelt() && !e.doppeltOk ? 'Bitte bestätige, dass es eine andere Person ist.' : '',
       privatMail: !mail ? 'Bitte trage die private E-Mail-Adresse ein. Dorthin geht die Willkommensmail.' : (!L.mailOk(mail) ? 'Die Adresse ist noch nicht vollständig. Sie braucht ein @ und eine Endung, zum Beispiel nora@beispiel.de.' : (FIRMA.test(mail) ? 'Das ist eine Firmenadresse. Bitte trage die private Adresse ein, denn das Firmenkonto gibt es am Anfang noch nicht.' : '')),
       mobil: mob.ok ? '' : MOBIL_FEHLER[mob.grund],
-      typ: !e.typ ? 'Bitte wähle den Mitarbeitertyp.' : '',
-      erlaubnis: (e.typ === 'Mitarbeiter' || e.typ === 'Werkstudent') && !e.erlaubnis ? 'Bitte wähle eine Antwort. „Weiß ich noch nicht“ ist auch in Ordnung.' : '',
+      erlaubnis: R.angestellt(e.art) && !e.erlaubnis ? 'Bitte wähle eine Antwort. „Weiß ich noch nicht“ ist auch in Ordnung.' : '',
       eintritt: !L.gueltig(e.eintritt) ? 'Bitte wähle den ersten Arbeitstag.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähle ein Datum ab heute.' : (zuWeit(e.eintritt) ? 'Der erste Tag liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : '')),
-      stunden: !(e.stunden >= 1) ? 'Bitte trage die Wochenstunden ein, mindestens 1.' : (e.stunden > 48 ? 'Mehr als 48 Std. pro Woche gehen nicht. Bitte trage höchstens 48 ein.' : (e.typ === 'Werkstudent' && e.stunden > 20 ? 'Werkstudenten arbeiten höchstens 20 Std. pro Woche. Bitte trage 20 oder weniger ein.' : (e.stunden * 2 !== Math.round(e.stunden * 2) ? 'Bitte trage volle oder halbe Stunden ein, zum Beispiel 38,5.' : ''))),
-      befristetBis: !e.befristet ? '' : (!L.gueltig(e.befristetBis) ? 'Bitte wähle, wann die Befristung endet.' : (L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Die Befristung muss nach dem ersten Tag enden. Bitte wähle ein späteres Datum.' : (probeEnde && e.befristetBis < probeEnde ? 'Die Befristung endet vor der Probezeit (' + L.de(probeEnde) + '). Bitte verlängere die Befristung oder verkürze die Probezeit.' : (e.befristetBis > L.plusMonate(HEUTE, 120) ? 'Das Ende liegt sehr weit in der Zukunft. Bitte prüfe das Jahr.' : '')))),
+      stunden: sp.ok ? '' : sp.text,
+      befristetBis: !e.befristet || e.art === 'azubi' ? '' : (!L.gueltig(e.befristetBis) ? (e.art === 'praktikum' ? 'Bitte wähle den letzten Tag des Praktikums.' : 'Bitte wähle, wann die Befristung endet.') : (L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Die Befristung muss nach dem ersten Tag enden. Bitte wähle ein späteres Datum.' : (probeEnde && e.befristetBis < probeEnde ? 'Die Befristung endet vor der Probezeit (' + L.de(probeEnde) + '). Bitte verlängere die Befristung oder verkürze die Probezeit.' : (e.befristetBis > L.plusMonate(HEUTE, 120) ? 'Das Ende liegt sehr weit in der Zukunft. Bitte prüfe das Jahr.' : '')))),
       unternehmen: !e.unternehmen ? 'Bitte wähle das Unternehmen.' : '',
       team: !e.team ? 'Bitte wähle das Team.' : '',
       position: zuLang(e.position, 80, 'Die Position'),
@@ -917,7 +950,7 @@
     e.vorname = L.sauber(e.vorname); e.nachname = L.sauber(e.nachname); e.privatMail = L.sauber(e.privatMail); e.position = L.sauber(e.position);
     if (mob.ok) e.mobil = mob.wert;
   }
-  function ePerson() { var e = ui.e; return { id: -1, vorname: e.vorname, nachname: e.nachname, typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position, chef: e.chef, land: e.land, modell: e.modell, buero: e.buero, eintritt: e.eintritt, probezeit: e.probezeit, stunden: e.stunden }; }
+  function ePerson() { var e = ui.e; return { id: -1, vorname: e.vorname, nachname: e.nachname, art: e.art, geburt: e.geburt, praktikumArt: e.praktikumArt, tageZahl: e.tageZahl, befristetBis: e.befristet ? e.befristetBis : '', typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position, chef: e.chef, land: e.land, modell: e.modell, buero: e.buero, eintritt: e.eintritt, probezeit: e.probezeit, stunden: e.stunden }; }
   function ePlan() {
     var e = ui.e;
     if (!L.gueltig(e.eintritt)) return [];
@@ -940,26 +973,55 @@
     var probeEnde = L.gueltig(e.eintritt) && e.probezeit ? L.de(L.probezeitEnde(e.eintritt, e.probezeit)) : '';
     var mob = L.mobil(e.mobil, e.land), bueros = L.buerosFuer(e.land), inhalt = '';
     if (e.step === 1) {
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer kommt?</h2><p class="unter">Nur das Nötigste. Geburtsdatum, Anschrift und Bankdaten bleiben in Kenjo.</p><div class="felder">' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer kommt?</h2><p class="unter">Nur das Nötigste. Anschrift, Steuer- und Bankdaten trägt die Person später selbst im Fragebogen ein.</p><div class="felder">' +
         feld({ label: 'Vorname', pfad: 'e.vorname', wert: e.vorname, pflicht: true, fehler: F.vorname, platz: 'z. B. Nora', hinweis: F.vorname ? '' : nameHinweis('e.vorname', e.vorname), mehr: ' autocomplete="off" maxlength="60"' }) +
         feld({ label: 'Nachname', pfad: 'e.nachname', wert: e.nachname, pflicht: true, fehler: F.nachname, platz: 'z. B. Lindqvist', hinweis: F.nachname ? '' : nameHinweis('e.nachname', e.nachname), mehr: ' autocomplete="off" maxlength="60"' }) +
         (doppelt ? '<div class="feld breit doppelt' + (F.doppelt ? ' hat-fehler' : '') + '"><div class="meldung warn">' + icon('warn') + '<span><strong>' + esc(doppelt.vorname + ' ' + doppelt.nachname) + ' gibt es schon.</strong> ' + esc(doppelt.position + ', Team ' + doppelt.team) + ', ' + esc(L.status(d, doppelt).t.toLowerCase()) + '. <a href="#/person/' + doppelt.id + '">Stammdatenblatt ansehen</a></span></div>' +
           '<div class="wahl"><button type="button" class="wahl-knopf' + (e.doppeltOk ? ' an' : '') + '" aria-pressed="' + !!e.doppeltOk + '" data-akt="umschalten" data-pfad="e.doppeltOk"><span class="wahl-titel">' + icon(e.doppeltOk ? 'haken' : 'plus') + 'Das ist eine andere Person mit demselben Namen</span></button></div>' +
           (F.doppelt ? '<p class="fehler">' + icon('warn') + esc(F.doppelt) + '</p>' : '') + '</div>' : '') +
         feld({ label: 'Private E-Mail-Adresse', pfad: 'e.privatMail', wert: e.privatMail, typ: 'email', pflicht: true, fehler: F.privatMail, platz: 'z. B. nora@beispiel.de', wofuer: 'Das Firmenkonto gibt es erst kurz vor dem Start. Bis dahin erreichen wir die Person nur privat. Dorthin geht auch die Willkommensmail.', mehr: ' autocomplete="off" maxlength="254" inputmode="email"' }) +
-        feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', fehler: F.mobil, platz: 'z. B. 0151 2345678', hinweis: !F.mobil && mob.ok && mob.wert && mob.wert !== L.sauber(e.mobil) ? 'Wir speichern sie mit Ländervorwahl: ' + esc(mob.wert) : '', wofuer: 'Für die sichere Anmeldung am ersten Tag. Die Bestätigung dafür kommt aufs Handy.', mehr: ' autocomplete="off" maxlength="24" inputmode="tel"' }) + '</div>';
+        feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', fehler: F.mobil, platz: 'z. B. 0151 2345678', hinweis: !F.mobil && mob.ok && mob.wert && mob.wert !== L.sauber(e.mobil) ? 'Wir speichern sie mit Ländervorwahl: ' + esc(mob.wert) : '', wofuer: 'Für die sichere Anmeldung am ersten Tag. Die Bestätigung dafür kommt aufs Handy.', mehr: ' autocomplete="off" maxlength="24" inputmode="tel"' }) +
+        feld({ label: 'Geburtsdatum', pfad: 'e.geburt', wert: e.geburt, typ: 'date', pflicht: e.art === 'azubi', fehler: F.geburt, mehr: ' max="' + HEUTE + '" min="1940-01-01"', hinweis: F.geburt ? '' : (R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE) ? 'Unter 18 am ersten Tag. Kontor plant die Schritte zum Jugendarbeitsschutz ein. ' + wort('jugend', 'Was heißt das?') : ''), achtung: true, wofuer: 'Wichtig bei Auszubildenden und allen, die unter 18 sein könnten. Dann gelten kürzere Arbeitszeiten und mehr Urlaub, und vor dem Start ist eine ärztliche Untersuchung nötig. Sonst kannst du das Feld leer lassen, die Person trägt es im Fragebogen ein.' }) + '</div>';
     } else if (e.step === 2) {
-      var dh = F.eintritt ? { hinweis: '' } : datumHinweis(e.eintritt, ep);
+      var dh = F.eintritt ? { hinweis: '' } : datumHinweis(e.eintritt, ep), ar = R.art(e.art), u18 = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE);
+      var ausbEnde = e.art === 'azubi' ? R.ausbildungsEnde(e.eintritt, e.dauer) : '', pm = e.art === 'praktikum' && e.praktikumArt ? R.praktikumMindestlohn(e.praktikumArt, e.eintritt, e.befristetBis) : null;
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Vertrag</h2><p class="unter">Aus diesen Angaben rechnet Kontor alle Termine im Zeitplan aus.</p><div class="felder">' +
-        wahl({ label: 'Mitarbeitertyp', pfad: 'e.typ', wert: e.typ, pflicht: true, karten: true, fehler: F.typ, optionen: LISTEN.typen.map(function (t) { return { w: t, t: t === 'Werkstudent' ? 'Werkstudent/in' : (t === 'Mitarbeiter' ? 'Mitarbeiter/in' : (t === 'Freelancer' ? 'Freelancer/in' : t)), text: LISTEN.typText[t] }; }) }) +
-        feld({ label: 'Erster Arbeitstag', pfad: 'e.eintritt', wert: e.eintritt, typ: 'date', pflicht: true, fehler: F.eintritt, mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN, achtung: dh.achtung, hinweis: dh.hinweis }) +
-        feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, platz: e.typ === 'Werkstudent' ? 'z. B. 16' : 'z. B. 40', mehr: ' min="1" max="' + (e.typ === 'Werkstudent' ? 20 : 48) + '" step="0.5" inputmode="decimal"', hinweis: F.stunden ? '' : (e.typ === 'Werkstudent' ? 'Höchstens 20 Std. pro Woche. In den Semesterferien sind vorübergehend mehr möglich, das trägst du dann im Arbeitsplan ein.' : 'Zwischen 1 und 48 Std. pro Woche.') }) +
-        wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] }) +
-        (e.befristet ? feld({ label: 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
-        (e.typ === 'Freelancer' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, optionen: [{ w: 0, t: 'Keine' }, { w: 3, t: '3 Monate' }, { w: 6, t: '6 Monate' }], hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : 'Länger als 6 Monate geht nicht.') + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
-        (e.typ === 'Mitarbeiter' || e.typ === 'Werkstudent' ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Nach der Staatsangehörigkeit fragen wir nicht. Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
-        '</div>' + (e.typ === 'Werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten.</span></div>' : '');
+        wahl({ label: 'Beschäftigungsart', pfad: 'e.art', wert: e.art, pflicht: true, karten: true, fehler: F.art, optionen: R.ARTEN.map(function (a) { return { w: a.k, t: a.name, text: a.text }; }), hinweis: (ar ? 'In Kontor läuft das als Typ „' + ar.typ + '“. Danach richten sich Lizenzen und Gruppen. ' : '') + wort('art', 'Was ist der Unterschied?') }) +
+        feld({ label: 'Erster Arbeitstag', pfad: 'e.eintritt', wert: e.eintritt, typ: 'date', pflicht: true, fehler: F.eintritt, breit: e.art !== 'azubi', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN, achtung: dh.achtung, hinweis: dh.hinweis }) +
+        (e.art === 'azubi' ? feld({ label: 'Ausbildungsberuf', pfad: 'e.beruf', wert: e.beruf, pflicht: true, fehler: F.beruf, platz: 'z. B. Fachinformatiker/in Anwendungsentwicklung', mehr: ' maxlength="80"' }) +
+          wahl({ label: 'Dauer der Ausbildung', pfad: 'e.dauer', wert: e.dauer, pflicht: true, fehler: F.dauer, optionen: [{ w: 24, t: '2 Jahre' }, { w: 30, t: '2,5 Jahre' }, { w: 36, t: '3 Jahre' }, { w: 42, t: '3,5 Jahre' }], hinweis: (ausbEnde ? 'Die Ausbildung endet laut Vertrag am ' + L.de(ausbEnde) + '. ' : '') + (L.gueltig(e.eintritt) ? 'Mindestvergütung im ersten Jahr bei Beginn ' + e.eintritt.slice(0, 4) + ': ' + R.mindestverguetung(e.eintritt.slice(0, 4), 1) + ' Euro im Monat.' : '') }) : '') +
+        (e.art === 'praktikum' ? wahl({ label: 'Art des Praktikums', pfad: 'e.praktikumArt', wert: e.praktikumArt, pflicht: true, karten: true, fehler: F.praktikumArt, optionen: [{ w: 'pflicht', t: 'Pflichtpraktikum', text: 'Von der Hochschule oder Schule vorgeschrieben' }, { w: 'freiwillig', t: 'Freiwilliges Praktikum', text: 'Zur Orientierung oder neben dem Studium' }], hinweis: pm ? esc(pm.text) : '' }) : '') +
+        (e.art === 'azubi' || e.art === 'praktikum' ? '' : wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] })) +
+        (e.befristet && e.art !== 'azubi' ? feld({ label: e.art === 'praktikum' ? 'Letzter Tag des Praktikums' : 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
+        (!e.art || e.art === 'freelancer' || e.art === 'eor' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, fehler: F.probezeit, optionen: R.probezeitWahl(e.art).map(function (m) { return { w: m, t: m ? m + (m === 1 ? ' Monat' : ' Monate') : 'Keine' }; }), hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : (e.art === 'azubi' ? 'In der Ausbildung sind 1 bis 4 Monate vorgeschrieben.' : 'Länger als 6 Monate geht nicht.')) + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
+        (R.angestellt(e.art) ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Nach der Staatsangehörigkeit fragen wir nicht. Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
+        '</div>' + (e.art === 'werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten. Die Immatrikulationsbescheinigung brauchen wir zu jedem Semester.</span></div>' : '') +
+        (e.art === 'azubi' ? '<div class="meldung info">' + icon('info') + '<span>Kontor plant für die Ausbildung drei Schritte ein: den Vertrag bei der Kammer eintragen lassen, den Ausbildungsplan beilegen und die Berufsschule anmelden.</span></div>' : '') +
+        (e.art === 'minijob' ? '<div class="meldung info">' + icon('info') + '<span>' + esc(R.stundenHinweis('minijob', e.stunden, { jahr: L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : 2026 })) + ' Die Anmeldung läuft über die Minijob-Zentrale.</span></div>' : '') +
+        (u18 ? '<div class="meldung warn">' + icon('warn') + '<span><strong>Unter 18 am ersten Tag.</strong> Es gilt der Jugendarbeitsschutz: höchstens 8 Std. am Tag und 40 in der Woche, an 5 Tagen, zwischen 6 und 20 Uhr. Vor dem Start brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Kontor plant die Schritte ein.</span></div>' : '');
     } else if (e.step === 3) {
+      var u18b = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE), mitUrlaub = R.angestellt(e.art), vz = vollzeit();
+      var jahrE = L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : Number(HEUTE.slice(0, 4));
+      var uJ = mitUrlaub && e.urlaub >= 1 && e.tageZahl >= 1 ? R.urlaubImJahr({ jahr: jahrE + 1, eintritt: L.gueltig(e.eintritt) ? e.eintritt : HEUTE, vertrag5: e.urlaub, tageZahl: e.tageZahl, geburt: e.geburt }) : null;
+      var uE = uJ && L.gueltig(e.eintritt) ? R.urlaubImJahr({ jahr: jahrE, eintritt: e.eintritt, austritt: e.befristet && L.gueltig(e.befristetBis) ? e.befristetBis : '', vertrag5: e.urlaub, tageZahl: e.tageZahl, geburt: e.geburt }) : null;
+      var vp3 = R.verteilungPruefung({ stunden: e.stunden, tageZahl: e.tageZahl, verteilung: 'frei', unter18: u18b });
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Arbeitszeit</h2><p class="unter">Stunden, Arbeitstage und Urlaub. Den Urlaubsanspruch rechnet Kontor gleich mit aus.</p><div class="felder">' +
+        feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, platz: 'z. B. ' + R.standardStunden(e.art, vz), mehr: ' min="1" max="48" step="0.5" inputmode="decimal"',
+          schnell: e.art ? schnell('e.stunden', R.stundenVorschlaege(e.art, vz), e.stunden, 'Std.', 'Wochenstunden schnell wählen') : '', hinweis: F.stunden ? '' : esc(e.art ? R.stundenHinweis(e.art, e.stunden, { vollzeit: vz, jahr: jahrE }) : 'Wähle zuerst im Schritt „Vertrag“ die Beschäftigungsart. Dann schlägt Kontor passende Stunden vor.') }) +
+        feld({ label: 'Arbeitstage pro Woche', pfad: 'e.tageZahl', wert: e.tageZahl || '', typ: 'number', zahl: true, pflicht: true, fehler: F.tageZahl, mehr: ' min="1" max="6" step="1" inputmode="numeric"', schnell: schnell('e.tageZahl', u18b ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6], e.tageZahl, '', 'Arbeitstage schnell wählen'),
+          hinweis: F.tageZahl ? '' : (e.stunden > 0 && e.tageZahl > 0 ? 'Im Schnitt ' + R.zahlText(e.stunden / e.tageZahl) + ' Std. am Tag.' + (vp3.achtStunden ? ' Über 8 Std. am Tag geht nur, wenn es sich über das halbe Jahr ausgleicht.' : '') : ''), achtung: !!vp3.achtStunden }) +
+        wahl({ label: 'Wie sind die Tage verteilt?', pfad: 'e.verteilung', wert: e.verteilung, karten: true, optionen: [{ w: 'fest', t: 'Feste Tage', text: 'Immer dieselben Wochentage' }, { w: 'frei', t: 'Frei verteilt', text: 'Die Tage wechseln, die Zahl bleibt' }] }) +
+        (e.verteilung === 'fest' ? tageWahl({ label: 'An welchen Tagen?', pfad: 'e.tage', wert: e.tage, pflicht: true, fehler: F.tage, hinweis: F.tage ? '' : (e.tage.length ? esc(R.verteilungText(e)) + '.' : '') }) +
+          '<div class="feld breit"><div class="wahl"><button type="button" class="wahl-knopf' + (e.jeTagAn ? ' an' : '') + '" aria-pressed="' + !!e.jeTagAn + '" data-akt="umschalten" data-pfad="e.jeTagAn"><span class="wahl-titel">' + icon(e.jeTagAn ? 'haken' : 'plus') + 'Stunden je Tag festlegen</span></button></div></div>' +
+          (e.jeTagAn ? '<div class="feld breit jetag' + (F.jeTag ? ' hat-fehler' : '') + '"><div class="jetag-reihe">' + R.WOCHENTAGE.filter(function (t) { return e.tage.indexOf(t.k) >= 0; }).map(function (t) { return '<label class="jetag-feld"><span>' + t.name + '</span><input type="number" data-feld="e.jeTag.' + t.k + '" data-typ="zahl" value="' + esc(e.jeTag[t.k] || '') + '" min="0.5" max="10" step="0.5" inputmode="decimal" placeholder="Std."' + (F.jeTag ? ' aria-invalid="true"' : '') + '></label>'; }).join('') + '</div>' +
+            (F.jeTag ? '<p class="fehler">' + icon('warn') + '<span>' + esc(F.jeTag) + '</span></p>' : '<p class="hinweis">Zusammen müssen die Tage ' + R.zahlText(e.stunden) + ' Std. ergeben.</p>') + '</div>' : '') : '') +
+        (e.art === 'azubi' ? tageWahl({ label: 'Berufsschultage', pfad: 'e.schultage', wert: e.schultage, hinweis: 'Wenn du sie schon kennst. Die Zeit in der Berufsschule zählt als Arbeitszeit.' }) : '') +
+        (mitUrlaub ? feld({ label: 'Urlaubstage im Jahr bei einer 5-Tage-Woche', pfad: 'e.urlaub', wert: e.urlaub || '', typ: 'number', zahl: true, pflicht: true, fehler: F.urlaub, breit: true, mehr: ' min="20" max="60" step="0.5" inputmode="decimal"', schnell: schnell('e.urlaub', [24, 25, 28, 30], e.urlaub, 'Tage', 'Urlaubstage schnell wählen'), hinweis: F.urlaub ? '' : 'So steht es im Vertrag. Kontor rechnet auf die Arbeitstage um. ' + wort('urlaub', 'Wie wird gerechnet?') }) : '') +
+        '</div>' + (uJ && !F.urlaub && !F.tageZahl ? '<div class="rechnung" id="urlaub-rechnung"><div class="rechnung-zahl"><strong>' + R.zahlText(uJ.jahresurlaub) + '</strong><span>Urlaubstage im vollen Jahr</span></div><div class="rechnung-text"><p>' +
+          (e.tageZahl === 5 ? 'Bei 5 Arbeitstagen gilt der Vertrag unverändert.' : R.zahlText(e.urlaub) + ' Tage bei 5 Tagen, umgerechnet auf ' + e.tageZahl + (e.tageZahl === 1 ? ' Arbeitstag' : ' Arbeitstage') + ' pro Woche.') + ' Gesetzliches Minimum: ' + R.zahlText(uJ.minimum) + ' Tage.' + (u18b ? ' Für unter 18-Jährige liegt es höher.' : '') + '</p>' +
+          (uE ? '<p><strong>Im Eintrittsjahr ' + jahrE + ': ' + R.urlaubText(uE.tage) + '.</strong> ' + esc(R.URLAUB_REGEL[uE.regel]) + (uE.monate ? ' Es sind ' + uE.monate + (uE.monate === 1 ? ' voller Monat.' : ' volle Monate.') : '') + '</p>' : '<p>Trag im Schritt „Vertrag“ den ersten Arbeitstag ein, dann rechnet Kontor auch das Eintrittsjahr aus.</p>') + '</div></div>' : '') +
+        (!mitUrlaub && e.art ? '<div class="meldung info">' + icon('info') + '<span>' + (e.art === 'freelancer' ? 'Freelancer haben keinen Urlaubsanspruch bei uns. Stunden und Tage sind nur ein Richtwert für die Planung.' : 'Urlaub und Arbeitszeit regelt der Dienstleister im Ausland. Die Angaben hier dienen der Planung im Team.') + '</span></div>' : '');
+    } else if (e.step === 4) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">Wohin gehört die Person? Daraus ergibt sich, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.</p><div class="felder">' +
         feld({ label: 'Unternehmen', pfad: 'e.unternehmen', wert: e.unternehmen, optionen: LISTEN.unternehmen, pflicht: true, fehler: F.unternehmen }) +
         feld({ label: 'Team', pfad: 'e.team', wert: e.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
@@ -969,14 +1031,14 @@
         wahl({ label: 'Arbeitsmodell', pfad: 'e.modell', wert: e.modell, pflicht: true, karten: true, fehler: F.modell, optionen: LISTEN.modelle.map(function (m) { return { w: m, t: m, text: LISTEN.modellText[m] }; }), hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(e.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
         ((e.modell === 'Hybrid' || e.modell === 'Office') && bueros.length ? feld({ label: 'Büro', pfad: 'e.buero', wert: e.buero, optionen: bueros, pflicht: true, fehler: F.buero, breit: true, hinweis: 'Zur Auswahl stehen die Büros in ' + esc(landT(e.land)) + '.' }) : '') +
         '</div>' + (e.modell === 'Homeoffice' ? '<div class="meldung info">' + icon('info') + '<span>Bei Homeoffice gibt es kein Büro. Das Gerät schicken wir nach Hause.</span></div>' : '');
-    } else if (e.step === 4) {
+    } else if (e.step === 5) {
       var lieferung = e.geraet === 'Kein Gerät' ? 'Kein Gerät nötig. Die Schritte für die Hardware fallen im Zeitplan weg.' : (e.modell === 'Homeoffice' ? 'Das Gerät geht rechtzeitig nach Hause. Die Anschrift kommt aus Kenjo.' : 'Das Gerät liegt am ersten Tag im Büro' + (e.buero ? ' ' + e.buero : '') + ' bereit.');
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Ausstattung</h2><p class="unter">Was soll am ersten Tag bereitstehen? Das Übliche ist schon ausgewählt.</p><div class="felder">' +
         wahl({ label: 'Gerät', pfad: 'e.geraet', wert: e.geraet, optionen: LISTEN.geraeteWahl }) +
         '<div class="feld breit"><span class="feld-label" id="w-zub">Zubehör <span class="freiwillig">antippen zum An- und Abwählen</span></span><div class="wahl" role="group" aria-labelledby="w-zub">' + LISTEN.zubehoer.map(function (z) { var an = !!e.zubehoer[z]; return '<button type="button" class="wahl-knopf' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="e.zubehoer.' + z + '"><span class="wahl-titel">' + icon(an ? 'haken' : 'plus') + z + '</span></button>'; }).join('') + '</div></div>' +
         feld({ label: 'Besondere Programme oder Zugänge', pfad: 'e.software', wert: e.software, mehrzeilig: true, breit: true, fehler: F.software, platz: 'z. B. Figma, Zugang zum CRM', hinweis: 'Outlook, Teams, Word und Excel sind immer dabei. Trage hier nur ein, was darüber hinausgeht.', mehr: ' maxlength="300"' }) +
         '</div><div class="meldung info">' + icon('geraet') + '<span>' + lieferung + '</span></div>';
-    } else if (e.step === 5) {
+    } else if (e.step === 6) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Erster Tag</h2><p class="unter">Damit die Person gut ankommt.</p><div class="felder">' +
         wahl({ label: 'Beginn', pfad: 'e.startZeit', wert: e.startZeit, optionen: LISTEN.startZeiten.map(function (z) { return { w: z, t: z + ' Uhr' }; }) }) +
         feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: intern, leer: 'Noch offen', breit: true, fehler: F.buddy, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen. ' + wort('pate', 'Wozu ist das gut?') }) +
@@ -984,14 +1046,15 @@
     } else {
       var frei = L.gueltig(e.eintritt) ? freiText(e.eintritt, ep) : '';
       var bloecke = [
-        ['Person', 1, [fehltWert('Name', e.vorname && e.nachname ? (e.vorname + ' ' + e.nachname).trim() : ''), fehltWert('Private E-Mail-Adresse', e.privatMail), ['Mobilnummer', e.mobil || 'keine']]],
-        ['Vertrag', 2, [fehltWert('Mitarbeitertyp', e.typ), fehltWert('Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''), ['Befristung', e.befristet ? (L.gueltig(e.befristetBis) ? 'bis ' + L.de(e.befristetBis) : 'befristet, das Ende fehlt noch') : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate' + (probeEnde ? ', bis ' + probeEnde : '') : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[e.erlaubnis] || ''], fehltWert('Wochenstunden', e.stunden ? String(e.stunden).replace('.', ',') + ' Std.' : '')]],
-        ['Zuordnung', 3, [fehltWert('Unternehmen', e.unternehmen), fehltWert('Team', e.team), ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], fehltWert('Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : ''))]],
-        ['Ausstattung', 4, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
-        ['Erster Tag', 5, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
+        ['Person', 1, [fehltWert('Name', e.vorname && e.nachname ? (e.vorname + ' ' + e.nachname).trim() : ''), fehltWert('Private E-Mail-Adresse', e.privatMail), ['Mobilnummer', e.mobil || 'keine'], e.geburt || e.art === 'azubi' ? fehltWert('Geburtsdatum', L.gueltig(e.geburt) ? L.de(e.geburt) + (R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE) ? ', unter 18 am ersten Tag' : '') : '') : null]],
+        ['Vertrag', 2, [fehltWert('Beschäftigungsart', R.artName(e.art) + (e.art ? ' (Kontor-Typ ' + e.typ + ')' : '')), e.art === 'azubi' ? fehltWert('Ausbildungsberuf', e.beruf) : null, e.art === 'azubi' ? ['Dauer', (e.dauer / 12 + ' Jahre').replace('.', ',') + (L.gueltig(e.eintritt) ? ', bis ' + L.de(R.ausbildungsEnde(e.eintritt, e.dauer)) : '')] : null, e.art === 'praktikum' ? fehltWert('Art des Praktikums', e.praktikumArt === 'pflicht' ? 'Pflichtpraktikum' : (e.praktikumArt ? 'freiwillig' : '')) : null, fehltWert('Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''), ['Befristung', e.befristet ? (L.gueltig(e.befristetBis) ? 'bis ' + L.de(e.befristetBis) : 'befristet, das Ende fehlt noch') : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate' + (probeEnde ? ', bis ' + probeEnde : '') : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[e.erlaubnis] || '']]],
+        ['Arbeitszeit', 3, [fehltWert('Wochenstunden', e.stunden ? R.zahlText(e.stunden) + ' Std.' + (e.art === 'teilzeit' ? ', ' + R.prozent(e.stunden, vollzeit()) + ' %' : '') : ''), fehltWert('Arbeitstage', R.verteilungText(e)), R.angestellt(e.art) ? fehltWert('Urlaub', e.urlaub >= 20 && e.tageZahl >= 1 ? R.urlaubText(R.urlaubJahr(e.urlaub, e.tageZahl)) + ' im Jahr' + (L.gueltig(e.eintritt) ? ', im Eintrittsjahr ' + R.urlaubText(R.urlaubImJahr({ jahr: Number(e.eintritt.slice(0, 4)), eintritt: e.eintritt, austritt: e.befristet && L.gueltig(e.befristetBis) ? e.befristetBis : '', vertrag5: e.urlaub, tageZahl: e.tageZahl, geburt: e.geburt }).tage) : '') : '') : null, e.art === 'azubi' && e.schultage.length ? ['Berufsschule', R.tageText(e.schultage)] : null]],
+        ['Zuordnung', 4, [fehltWert('Unternehmen', e.unternehmen), fehltWert('Team', e.team), ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], fehltWert('Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : ''))]],
+        ['Ausstattung', 5, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
+        ['Erster Tag', 6, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
       ];
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Mit „Ändern“ springst du in den Schritt. Angelegt wird erst, wenn du unten bestätigst.</p>' + fehlKasten('e', 'Den Rest kannst du schon ansehen. Anlegen geht, sobald alles da ist.') +
-        (frei ? '<div class="meldung warn">' + icon('warn') + '<span>Der erste Tag ist der ' + L.de(e.eintritt) + '. ' + frei + ' Wenn das ein Versehen ist, ändere das Datum unter „Vertrag“.</span></div>' : '') +
+        (frei ? '<div class="meldung warn">' + icon('warn') + '<span>Der erste Tag ist der ' + L.de(e.eintritt) + '. ' + frei + ' Wenn das ein Versehen ist, ändere das Datum im Schritt „Vertrag“.</span></div>' : '') +
         '<div class="pruefen">' + bloecke.map(function (b) {
           return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3><button type="button" class="btn still klein" data-akt="eStufe" data-nr="' + b[1] + '" aria-label="' + b[0] + ' ändern">' + icon('stift') + 'Ändern</button></div>' + dl(b[2]) + '</div>';
         }).join('') + '</div><h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + (plan.length ? miniPlan(plan) : '<p class="hinweis">Der Zeitplan erscheint, sobald der erste Arbeitstag feststeht.</p>');
@@ -1004,9 +1067,9 @@
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Das richtet die IT daraus ein</h2></div>' +
         '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + esc(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
         (fa.vergeben ? '<p class="hinweis achtung">' + esc(fa.basis) + ' ist schon vergeben. Deshalb schlagen wir diese Adresse vor.</p>' : '') +
-        '<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du in Schritt 3 Unternehmen und Team gewählt hast.</p>') +
-        '<h3>Programme <small>Lizenz, vergibt die IT</small> ' + wort('lizenz') + '</h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du in Schritt 2 den Mitarbeitertyp gewählt hast.</p>') +
-        '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Geburtsdatum, Anschrift, Steuer- und Bankdaten bleiben in Kenjo.</span></div></aside></div>';
+        '<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du im Schritt „Zuordnung“ Unternehmen und Team gewählt hast.</p>') +
+        '<h3>Programme <small>Lizenz, vergibt die IT</small> ' + wort('lizenz') + '</h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du im Schritt „Vertrag“ die Beschäftigungsart gewählt hast.</p>') +
+        '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Anschrift, Steuer- und Bankdaten kommen über den Fragebogen und liegen in Kenjo.</span></div></aside></div>';
   }
 
   /* ---------- Seite: Austritt ---------- */
@@ -1091,11 +1154,13 @@
   }
 
   /* ---------- Seite: Wechsel ---------- */
-  var X_FELDER = [['unternehmen', 'Unternehmen'], ['team', 'Team'], ['position', 'Position'], ['chef', 'Vorgesetzte Person'], ['modell', 'Arbeitsmodell'], ['buero', 'Büro']];
-  var X_REIHE = ['pid', 'datum', 'position', 'chef', 'modell', 'buero', 'nichts'];
-  var E_LABEL = { vorname: 'Vorname', nachname: 'Nachname', doppelt: 'Gleicher Name', privatMail: 'Private E-Mail-Adresse', mobil: 'Mobilnummer', typ: 'Mitarbeitertyp', eintritt: 'Erster Arbeitstag', stunden: 'Wochenstunden', befristetBis: 'Befristet bis', erlaubnis: 'Arbeitserlaubnis', unternehmen: 'Unternehmen', team: 'Team', position: 'Position', chef: 'Vorgesetzte Person', land: 'Land', modell: 'Arbeitsmodell', buero: 'Büro', software: 'Besondere Programme', buddy: 'Pate oder Patin', notiz: 'Notiz' };
+  var X_FELDER = [['unternehmen', 'Unternehmen'], ['team', 'Team'], ['position', 'Position'], ['chef', 'Vorgesetzte Person'], ['modell', 'Arbeitsmodell'], ['buero', 'Büro'], ['art', 'Beschäftigungsart'], ['stunden', 'Wochenstunden'], ['tageZahl', 'Arbeitstage pro Woche']];
+  var X_REIHE = ['pid', 'datum', 'position', 'chef', 'modell', 'buero', 'stunden', 'tageZahl', 'nichts'];
+  /* Der heutige Wert einer Person. Art und Arbeitstage leiten wir ab, wenn sie noch nicht gespeichert sind. */
+  function xHeute(p, k) { return k === 'art' ? R.artVon(p, vollzeit()) : (k === 'tageZahl' ? tageVon(p) : (k === 'stunden' ? Number(p.stunden) || 0 : (p[k] || (k === 'chef' ? 0 : '')))); }
+  var E_LABEL = { vorname: 'Vorname', nachname: 'Nachname', doppelt: 'Gleicher Name', privatMail: 'Private E-Mail-Adresse', mobil: 'Mobilnummer', geburt: 'Geburtsdatum', art: 'Beschäftigungsart', beruf: 'Ausbildungsberuf', dauer: 'Dauer der Ausbildung', praktikumArt: 'Art des Praktikums', probezeit: 'Probezeit', tageZahl: 'Arbeitstage pro Woche', tage: 'Feste Arbeitstage', jeTag: 'Stunden je Tag', urlaub: 'Urlaubstage', eintritt: 'Erster Arbeitstag', stunden: 'Wochenstunden', befristetBis: 'Befristet bis', erlaubnis: 'Arbeitserlaubnis', unternehmen: 'Unternehmen', team: 'Team', position: 'Position', chef: 'Vorgesetzte Person', land: 'Land', modell: 'Arbeitsmodell', buero: 'Büro', software: 'Besondere Programme', buddy: 'Pate oder Patin', notiz: 'Notiz' };
   var A_LABEL = { pid: 'Person', datum: 'Letzter Arbeitstag', austrittArt: 'Art des Austritts', zugriff: 'Wer die Mails weiter liest', dateien: 'Wer die Dateien bekommt' };
-  var X_LABEL = { pid: 'Person', datum: 'Gilt ab', position: 'Position', chef: 'Vorgesetzte Person', modell: 'Arbeitsmodell', buero: 'Büro', nichts: 'Neue Werte' };
+  var X_LABEL = { pid: 'Person', datum: 'Gilt ab', position: 'Position', chef: 'Vorgesetzte Person', modell: 'Arbeitsmodell', buero: 'Büro', stunden: 'Wochenstunden', tageZahl: 'Arbeitstage pro Woche', nichts: 'Neue Werte' };
   var FORM = {
     e: { namen: E_NAMEN, felder: E_FELDER, fehler: function () { return eFehler(); }, label: E_LABEL },
     a: { namen: A_NAMEN, felder: A_FELDER, fehler: function () { return aFehler(); }, label: A_LABEL },
@@ -1104,8 +1169,8 @@
   function xAenderungen() {
     var x = ui.x, p = L.person(d, x.pid);
     if (!p) return [];
-    var zeige = function (k, w) { return k === 'chef' ? (Number(w) ? L.name(d, w) : 'keine') : (w || (k === 'buero' ? 'kein Büro' : 'nicht angegeben')); };
-    return X_FELDER.filter(function (f) { return String(p[f[0]] || '') !== String(x.neu[f[0]] || ''); }).map(function (f) { return { k: f[0], feld: f[1], alt: zeige(f[0], p[f[0]]), neu: zeige(f[0], x.neu[f[0]]) }; });
+    var zeige = function (k, w) { return k === 'chef' ? (Number(w) ? L.name(d, w) : 'keine') : (k === 'art' ? R.artName(w) : (k === 'stunden' ? R.zahlText(Number(w)) + ' Std.' : (k === 'tageZahl' ? w + (Number(w) === 1 ? ' Tag' : ' Tage') : (w || (k === 'buero' ? 'kein Büro' : 'nicht angegeben'))))); };
+    return X_FELDER.filter(function (f) { return String(xHeute(p, f[0]) || '') !== String(x.neu[f[0]] || ''); }).map(function (f) { return { k: f[0], feld: f[1], alt: zeige(f[0], xHeute(p, f[0])), neu: zeige(f[0], x.neu[f[0]]) }; });
   }
   function xFehler() {
     var x = ui.x, p = L.person(d, x.pid), sp = sperre(p, 'Wechsel');
@@ -1116,8 +1181,20 @@
       chef: p && !sp ? werFehler(Number(x.neu.chef), p.id) : '',
       modell: p && !sp ? modellFehler(p.land, x.neu.modell) : '',
       buero: p && !sp ? bueroFehler(p.land, x.neu.modell, x.neu.buero) : '',
+      stunden: p && !sp ? R.stundenPruefung(x.neu.art, x.neu.stunden, { vollzeit: vollzeit(), unter18: R.unter18(p.geburt, L.gueltig(x.datum) ? x.datum : HEUTE), jahr: L.gueltig(x.datum) ? Number(x.datum.slice(0, 4)) : 2026 }).text : '',
+      tageZahl: p && !sp ? (function () { var r = R.verteilungPruefung({ stunden: x.neu.stunden, tageZahl: x.neu.tageZahl, verteilung: 'frei', unter18: R.unter18(p.geburt, L.gueltig(x.datum) ? x.datum : HEUTE) }); return r.ok ? '' : r.text; })() : '',
       nichts: p && !sp && xAenderungen().length === 0 ? 'Du hast noch nichts geändert. Wähle unter „Neue Werte“ mindestens einen neuen Wert.' : ''
     };
+  }
+  function xFolgenText(p) {
+    var x = ui.x, fo = R.wechselFolgen({ art: xHeute(p, 'art'), stunden: xHeute(p, 'stunden'), tageZahl: xHeute(p, 'tageZahl') }, { art: x.neu.art, stunden: Number(x.neu.stunden), tageZahl: Number(x.neu.tageZahl) }), z = [];
+    if (fo.uebernahme) z.push('Übernahme nach der Ausbildung: Kontor plant den neuen Arbeitsvertrag und die Meldung an die Kammer ein.');
+    if (fo.studentEnde) z.push('Der Werkstudentenstatus endet. Die Lohnbuchhaltung meldet bei der Krankenkasse um.');
+    if (fo.studentNeu) z.push('Als Werkstudent brauchen wir die Immatrikulationsbescheinigung und einen Arbeitsplan.');
+    if (fo.minijobNeu || fo.minijobEnde) z.push('Die Meldung bei der Minijob-Zentrale ändert sich.');
+    if (fo.arbeitszeit) z.push('Urlaub und Soll-Stunden werden ab dem Stichtag neu gerechnet. Schon erworbener Urlaub bleibt.');
+    if (fo.typNeu) z.push('Der Kontor-Typ wechselt zu „' + R.kontorTyp(x.neu.art) + '“. Lizenzen und Gruppen ziehen mit.');
+    return z.length ? '<h3>Das plant Kontor dazu ein</h3><ul class="folgen">' + z.map(function (t) { return '<li>' + icon('haken') + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '';
   }
   function sWechsel() {
     var x = ui.x, p = L.person(d, x.pid), sp = sperre(p, 'Wechsel'), aend = sp ? [] : xAenderungen(), alleF = xFehler(), F = zeigeFehler('x', alleF);
@@ -1128,7 +1205,7 @@
     var chefHinweis = F.chef ? '' : (teamNeu && chefGleich ? (p.chef ? 'Neues Team: Bleibt ' + esc(L.name(d, p.chef)) + ' die vorgesetzte Person? Sonst ändere es hier.' : 'Neues Team: Gibt es jetzt eine vorgesetzte Person?') : (p ? teamHinweis(Number(x.neu.chef), x.neu.team) : ''));
     var dh = F.datum || !L.gueltig(x.datum) ? { hinweis: '' } : (L.tage(x.datum) < 0 ? { hinweis: 'Das war ' + L.relativ(x.datum) + '. Alle Schritte sind dann sofort fällig.', achtung: true } : datumHinweis(x.datum, p ? Object.assign({}, p, x.neu) : null));
     var bueros = p ? L.buerosFuer(p.land) : [];
-    return kopf('Wechsel melden', 'Neues Team, neue Position oder anderes Büro. Ändere nur, was sich ändert.', entwurfMarke('x')) +
+    return kopf('Wechsel melden', 'Neues Team, neue Position, anderes Büro, andere Stunden oder eine neue Beschäftigungsart. Ändere nur, was sich ändert.', entwurfMarke('x')) +
       '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="x">' +
         (ui.xVersuch.alle ? fehlKasten('x', 'Melden geht, sobald alles da ist.') : '') +
         '<h2>Wer wechselt, und ab wann?</h2><div class="felder">' +
@@ -1140,13 +1217,37 @@
           feld({ label: 'Position', pfad: 'x.neu.position', wert: x.neu.position, fehler: F.position, platz: 'z. B. Junior Consultant', mehr: ' maxlength="80"' }) +
           feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: personOptionen(function (q) { return (istIntern(q) && q.id !== p.id) || q.id === Number(x.neu.chef); }), leer: 'Keine', fehler: F.chef, hinweis: chefHinweis, achtung: !!chefHinweis }) +
           feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true, fehler: F.modell, hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(p.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
-          (x.neu.modell !== 'Homeoffice' && bueros.length ? feld({ label: 'Büro', pfad: 'x.neu.buero', wert: x.neu.buero, optionen: bueros.indexOf(x.neu.buero) < 0 && x.neu.buero ? bueros.concat([x.neu.buero]) : bueros, pflicht: true, fehler: F.buero, hinweis: 'Zur Auswahl stehen die Büros in ' + esc(landT(p.land)) + '.' }) : '') + '</div>'
+          (x.neu.modell !== 'Homeoffice' && bueros.length ? feld({ label: 'Büro', pfad: 'x.neu.buero', wert: x.neu.buero, optionen: bueros.indexOf(x.neu.buero) < 0 && x.neu.buero ? bueros.concat([x.neu.buero]) : bueros, pflicht: true, fehler: F.buero, hinweis: 'Zur Auswahl stehen die Büros in ' + esc(landT(p.land)) + '.' }) : '') + '</div>' +
+          '<h2 class="abstand">Beschäftigung und Arbeitszeit</h2><p class="unter">Zum Beispiel: Werkstudent wird Teilzeit, eine Ausbildung endet mit der Übernahme, oder Vollzeit wird 32 Stunden.</p><div class="felder">' +
+          feld({ label: 'Beschäftigungsart', pfad: 'x.neu.art', wert: x.neu.art, optionen: R.ARTEN.map(function (a) { return { w: a.k, t: a.name }; }), leer: false, pflicht: true, breit: true, hinweis: x.neu.art !== xHeute(p, 'art') ? 'Heute: ' + esc(R.artName(xHeute(p, 'art'))) + '. In Kontor läuft die neue Art als Typ „' + R.kontorTyp(x.neu.art) + '“.' : '' }) +
+          feld({ label: 'Wochenstunden', pfad: 'x.neu.stunden', wert: x.neu.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" step="0.5" inputmode="decimal"', schnell: schnell('x.neu.stunden', R.stundenVorschlaege(x.neu.art, vollzeit()), x.neu.stunden, 'Std.', 'Wochenstunden schnell wählen'), hinweis: F.stunden ? '' : esc(R.stundenHinweis(x.neu.art, x.neu.stunden, { vollzeit: vollzeit(), jahr: L.gueltig(x.datum) ? Number(x.datum.slice(0, 4)) : 2026 })) }) +
+          feld({ label: 'Arbeitstage pro Woche', pfad: 'x.neu.tageZahl', wert: x.neu.tageZahl || '', typ: 'number', zahl: true, pflicht: true, fehler: F.tageZahl, mehr: ' min="1" max="6" step="1" inputmode="numeric"', schnell: schnell('x.neu.tageZahl', [1, 2, 3, 4, 5, 6], x.neu.tageZahl, '', 'Arbeitstage schnell wählen'),
+            hinweis: F.tageZahl ? '' : (R.angestellt(x.neu.art) && x.neu.tageZahl >= 1 ? 'Urlaub im vollen Jahr: ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), x.neu.tageZahl)) + (Number(x.neu.tageZahl) !== tageVon(p) ? ', bisher ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + '.' : '.') : '') }) + '</div>'
           : '<div class="leer klein">' + icon('wechsel') + '<p>' + (sp ? 'Für diese Person kannst du gerade keinen Wechsel melden. Wähle oben jemand anderen.' : 'Wähle zuerst oben die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.') + '</p></div>') +
         formFuss('x', 'Wechsel melden') + '</form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Was sich ändert</h2></div>' +
         (aend.length ? aenderungsListe(aend) : '<p class="hinweis">' + (p && !sp ? 'Noch nichts geändert. Sobald du links einen Wert änderst, siehst du hier alt und neu.' : 'Hier siehst du alt und neu nebeneinander, sobald du eine Person gewählt hast.') + '</p>') +
-        (p && !sp ? '<h3>Gehört heute zu</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gehört danach zu</h3>' + marken(gNeu, gAlt, 'rein') +
+        (p && !sp ? xFolgenText(p) + '<h3>Gehört heute zu</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gehört danach zu</h3>' + marken(gNeu, gAlt, 'rein') +
           '<div class="vorschau-fuss">' + icon('info') + '<span>Teams-Kanäle und Verteiler stellen sich um, sobald die IT den Wechsel eingetragen hat. Du musst nichts einzeln bestellen.</span></div>' : '') + '</aside></div>';
+  }
+
+  /* ---------- Seite: Einstellungen ---------- */
+  function sEinstellungen() {
+    var vz = vollzeit(), ur = urlaubStandard(), g26 = R.groessen(2026), g27 = R.groessen(2027), eur = function (n) { return String(n.toFixed(2)).replace('.', ',') + ' Euro'; };
+    var wahlReihe = function (key, werte, aktiv, einheit, label) { return '<div class="wahl" role="group" aria-label="' + label + '">' + werte.map(function (w) { return '<button type="button" class="wahl-knopf' + (w === aktiv ? ' an' : '') + '" aria-pressed="' + (w === aktiv) + '" data-akt="einstellung" data-key="' + key + '" data-wert="' + w + '"><span class="wahl-titel">' + R.zahlText(w) + ' ' + einheit + '</span></button>'; }).join('') + '</div>'; };
+    return kopf('Einstellungen', 'Werte, mit denen Kontor rechnet. Sie gelten für neue Einträge.') +
+      '<div class="raster zwei"><section class="karte polster"><h2>Vollzeit</h2><p class="unter">So viele Stunden pro Woche sind bei uns Vollzeit. Darunter ist es Teilzeit, und Kontor zeigt den Anteil in Prozent.</p>' + wahlReihe('vollzeit', [35, 37.5, 38, 38.5, 39, 40], vz, 'Std.', 'Vollzeit-Stunden') + '</section>' +
+      '<section class="karte polster"><h2>Urlaub</h2><p class="unter">Mit so vielen Urlaubstagen bei einer 5-Tage-Woche startet ein neuer Vertrag. Im Formular lässt sich das je Person ändern.</p>' + wahlReihe('urlaub', [24, 25, 26, 28, 30], ur, 'Tage', 'Urlaubstage') +
+        '<p class="hinweis">Bei 3 Arbeitstagen pro Woche sind das ' + R.urlaubText(R.urlaubJahr(ur, 3)) + ', bei 4 Arbeitstagen ' + R.urlaubText(R.urlaubJahr(ur, 4)) + '. ' + wort('urlaub', 'Wie wird gerechnet?') + '</p></section>' +
+      '<section class="karte polster breit-karte"><h2>Werte aus dem Gesetz</h2><p class="unter">Diese Zahlen ändern sich zum Jahreswechsel. Kontor nimmt je Vertrag das Jahr des Starts. Stand der Recherche: 02.12.2026.</p>' +
+        '<div class="tabelle-rahmen"><table class="tabelle"><thead><tr><th scope="col">Wert</th><th scope="col">2026</th><th scope="col">2027</th></tr></thead><tbody>' +
+        '<tr><th scope="row">Mindestlohn je Stunde</th><td>' + eur(g26.mindestlohn) + '</td><td>' + eur(g27.mindestlohn) + '</td></tr>' +
+        '<tr><th scope="row">Verdienstgrenze im Minijob je Monat</th><td>' + g26.minijob + ' Euro</td><td>' + g27.minijob + ' Euro</td></tr>' +
+        '<tr><th scope="row">Minijob: höchstens Stunden pro Woche mit Mindestlohn</th><td>' + R.zahlText(R.minijobMaxStunden(2026)) + ' Std.</td><td>' + R.zahlText(R.minijobMaxStunden(2027)) + ' Std.</td></tr>' +
+        '<tr><th scope="row">Mindestvergütung in der Ausbildung, 1. bis 4. Jahr</th><td>' + g26.azubi.join(', ') + ' Euro</td><td>' + g27.azubi.join(', ') + ' Euro</td></tr>' +
+        '<tr><th scope="row">Gesetzlicher Mindesturlaub bei 5 Arbeitstagen</th><td>20 Tage</td><td>20 Tage</td></tr>' +
+        '<tr><th scope="row">Werkstudenten in der Vorlesungszeit</th><td>höchstens 20 Std.</td><td>höchstens 20 Std.</td></tr>' +
+        '</tbody></table></div><p class="hinweis">Quellen und Paragrafen stehen in der Recherche. Das ist keine Rechtsberatung, die Personalabteilung prüft die Werte.</p></section></div>';
   }
 
   /* ---------- Seite: Geräte ---------- */
@@ -1286,7 +1387,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten };
+  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
   var zeichnet = false, zeichneNochmal = false;
@@ -1359,8 +1460,16 @@
   /* ---------- Was nach einer Eingabe mitgezogen wird ---------- */
   function nachSetzen(pfad, wert) {
     var e = ui.e, a = ui.a, x = ui.x, p;
-    if (pfad === 'e.typ') { e.stunden = wert === 'Werkstudent' ? 16 : 40; e.probezeit = wert === 'Freelancer' ? 0 : (wert === 'Werkstudent' ? 3 : 6); }
-    if (pfad === 'e.typ' && wert === 'Werkstudent' && e.stunden > 20) e.stunden = 16;
+    if (pfad === 'e.art') {
+      var ea = R.art(wert);
+      e.typ = ea ? ea.typ : ''; e.stunden = R.standardStunden(wert, vollzeit()); e.probezeit = ea ? ea.probe : 6;
+      e.tageZahl = wert === 'werkstudent' || wert === 'minijob' ? 2 : 5; e.verteilung = 'frei'; e.tage = []; e.jeTag = {}; e.jeTagAn = false; e.urlaub = urlaubStandard();
+      e.befristet = wert === 'praktikum' ? true : (wert === 'azubi' ? false : e.befristet);
+      if (wert !== 'praktikum') e.praktikumArt = '';
+    }
+    if (pfad === 'e.tageZahl' && e.verteilung === 'fest' && e.tage.length !== wert) { e.tage = R.tageVorschlag(wert); e.jeTag = {}; }
+    if (pfad === 'e.verteilung' && wert === 'fest' && !e.tage.length) e.tage = R.tageVorschlag(e.tageZahl);
+    if (pfad === 'x.neu.art') { var xs = R.stundenPruefung(wert, x.neu.stunden, { vollzeit: vollzeit() }); if (!xs.ok) x.neu.stunden = R.standardStunden(wert, vollzeit()); if (x.neu.stunden / (x.neu.tageZahl || 5) > 10) x.neu.tageZahl = 5; }
     if (pfad === 'e.vorname' || pfad === 'e.nachname') e.doppeltOk = false;
     if (pfad === 'e.modell' && wert === 'Homeoffice') e.buero = '';
     /* Land und Büro gehören zusammen: Passt das Büro nicht mehr, wird es geleert. Gibt es nur eins, ist es gleich gewählt. */
@@ -1375,7 +1484,7 @@
       a.zugriff = p && p.chef ? p.chef : 0; a.dateien = a.zugriff; a.geraete = {};
       if (p) d.geraete.forEach(function (g) { if (g.pid === p.id) a.geraete[g.id] = true; });
     }
-    if (pfad === 'x.pid') { p = L.person(d, wert); x.neu = p ? { unternehmen: p.unternehmen, team: p.team, position: p.position, chef: p.chef || 0, modell: p.modell, buero: p.buero } : leerX().neu; }
+    if (pfad === 'x.pid') { p = L.person(d, wert); x.neu = p ? { unternehmen: p.unternehmen, team: p.team, position: p.position, chef: p.chef || 0, modell: p.modell, buero: p.buero, art: R.artVon(p, vollzeit()), stunden: Number(p.stunden) || 0, tageZahl: tageVon(p) } : leerX().neu; }
     if (pfad === 'x.neu.modell' && wert === 'Homeoffice') x.neu.buero = '';
     if (pfad === 'x.neu.modell' && wert !== 'Homeoffice' && !x.neu.buero) { var xp = L.person(d, x.pid), xb = xp ? L.buerosFuer(xp.land) : []; if (xb.length === 1) x.neu.buero = xb[0]; }
     if (pfad === 'vTab' || pfad === 'clTab') ui.vWer = 'Alle';
@@ -1487,6 +1596,16 @@
     },
     /* Eintritt */
     eStufe: function (el) { geheStufe('e', Number(el.dataset.nr)); },
+    tagUm: function (el) {
+      var pfad = el.dataset.pfad, liste = (lese(ui, pfad) || []).slice(), w = Number(el.dataset.wert), i = liste.indexOf(w);
+      if (i >= 0) liste.splice(i, 1); else liste.push(w);
+      liste.sort(); setze(ui, pfad, liste); ui.beruehrt[pfad] = true; zeichne();
+    },
+    einstellung: function (el) {
+      var k = el.dataset.key, w = Number(el.dataset.wert), vorher = merke();
+      d.einstellungen = d.einstellungen || { vollzeit: 40, urlaub: 30 }; d.einstellungen[k] = w; speichern(); zeichne();
+      toast(k === 'vollzeit' ? 'Vollzeit sind jetzt ' + R.zahlText(w) + ' Std. pro Woche. Das gilt für neue Einträge.' : 'Neue Verträge starten jetzt mit ' + R.zahlText(w) + ' Urlaubstagen.', 'ok', zurueckAuf(vorher));
+    },
     wofuer: function (el) { ui.wofuer = ui.wofuer === el.dataset.id ? '' : el.dataset.id; zeichne(); var k = $('ansicht').querySelector('.wofuer-knopf[data-id="' + el.dataset.id + '"]'); if (k) k.focus({ preventScroll: true }); },
     zuFeld: function (el) { var art = el.dataset.art, k = el.dataset.key; if (ui[art].step !== undefined) ui[art].step = fStufe(art, k); zeichne(); fokusFeld(art, k); },
     spaeter: function () { speichereEntwurf(); ui.darfWeg = true; geheZu(SEITEN.entwuerfe ? '#/entwuerfe' : '#/uebersicht'); toast('Dein Entwurf ist gespeichert. Du machst weiter, wann es passt.', 'ok'); },
@@ -1500,7 +1619,7 @@
     eWeiter: function () {
       var e = ui.e;
       eSauber();
-      if (e.step < 6) { geheStufe('e', e.step + 1); return; }
+      if (e.step < 7) { geheStufe('e', e.step + 1); return; }
       if (fehlListe('e').length) { ui.eVersuch.alle = true; zeichne(); zeigeFehlKasten(); return; }
       var name = e.vorname + ' ' + e.nachname, plan = ePlan(), fa = L.freieAdresse(d, e.vorname, e.nachname), mob = L.mobil(e.mobil, e.land);
       frage({ titel: 'Eintritt anlegen?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Eintritt anlegen',
@@ -1508,10 +1627,16 @@
           '<p class="modal-danach">IT, Hardware, Lohn und Team sehen danach ihre Schritte. Deine eigenen stehen auf der Übersicht.</p>',
         ok: function () {
           var vorher = merke(), pid = d.naechste.p++, vid = d.naechste.v++;
-          var p = { id: pid, vorname: e.vorname, nachname: e.nachname, typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position || e.typ, chef: e.chef, land: e.land, modell: e.modell, buero: e.modell === 'Homeoffice' ? '' : e.buero, eintritt: e.eintritt, probezeit: e.typ === 'Freelancer' ? 0 : e.probezeit, stunden: e.stunden, mobil: mob.wert, privatMail: e.privatMail };
+          var p = { id: pid, vorname: e.vorname, nachname: e.nachname, typ: e.typ, unternehmen: e.unternehmen, team: e.team, position: e.position || (e.art === 'azubi' && e.beruf ? 'Auszubildende/r ' + L.sauber(e.beruf) : R.artName(e.art)), chef: e.chef, land: e.land, modell: e.modell, buero: e.modell === 'Homeoffice' ? '' : e.buero, eintritt: e.eintritt, probezeit: e.art === 'freelancer' || e.art === 'eor' ? 0 : e.probezeit, stunden: e.stunden, mobil: mob.wert, privatMail: e.privatMail,
+            art: e.art, tageZahl: e.tageZahl, verteilung: e.verteilung, tage: e.verteilung === 'fest' ? e.tage.slice().sort() : [] };
+          if (e.verteilung === 'fest' && e.jeTagAn) p.jeTag = e.jeTag;
+          if (R.angestellt(e.art)) p.urlaub = e.urlaub;
+          if (e.geburt) p.geburt = e.geburt;
+          if (e.art === 'azubi') { p.beruf = L.sauber(e.beruf); p.ausbildungBis = R.ausbildungsEnde(e.eintritt, e.dauer); p.schultage = e.schultage.slice().sort(); }
+          if (e.art === 'praktikum') p.praktikumArt = e.praktikumArt;
           if (fa.vergeben) p.mail = fa.adresse;
           if (e.typ === 'Werkstudent') p.planBis = L.planEnde(e.eintritt);
-          if (e.befristet) p.befristetBis = e.befristetBis;
+          if (e.befristet && e.art !== 'azubi') p.befristetBis = e.befristetBis;
           d.personen.push(p);
           d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim(), erlaubnis: e.erlaubnis || 'nein' }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
           if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Zu bestellen' });
@@ -1560,8 +1685,11 @@
           '<p class="modal-danach">Das Stammdatenblatt ändert sich erst, wenn die IT den Wechsel eingetragen hat. Teams-Kanäle und Verteiler stellen sich dann mit um.</p>',
         ok: function () {
           var vorher = merke(), vid = d.naechste.v++, alt = {}, neu = {};
-          aend.forEach(function (a) { alt[a.k] = p[a.k] || (a.k === 'chef' ? 0 : ''); neu[a.k] = a.k === 'chef' ? Number(x.neu.chef) : x.neu[a.k]; });
-          d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet: ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', '), 'Personal']] });
+          aend.forEach(function (a) { alt[a.k] = a.k === 'art' ? (p.art || '') : (a.k === 'tageZahl' ? (p.tageZahl || 0) : (p[a.k] || (a.k === 'chef' || a.k === 'stunden' ? 0 : ''))); neu[a.k] = a.k === 'chef' || a.k === 'stunden' || a.k === 'tageZahl' ? Number(x.neu[a.k]) : x.neu[a.k]; });
+          var folgen = R.wechselFolgen({ art: xHeute(p, 'art'), stunden: xHeute(p, 'stunden'), tageZahl: xHeute(p, 'tageZahl') }, { art: x.neu.art, stunden: Number(x.neu.stunden), tageZahl: Number(x.neu.tageZahl) });
+          if (folgen.art) { alt.typ = p.typ; neu.typ = R.kontorTyp(x.neu.art); if (folgen.studentNeu) { alt.planBis = p.planBis || ''; neu.planBis = L.planEnde(x.datum); } }
+          if (folgen.tage && p.verteilung === 'fest') { alt.verteilung = 'fest'; alt.tage = p.tage || []; neu.verteilung = 'frei'; neu.tage = []; }
+          d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu, folgen: folgen }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet: ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', '), 'Personal']] });
           ui.x = leerX(); ui.xVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
           toast('Der Wechsel von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
         } });
