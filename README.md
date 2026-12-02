@@ -1,6 +1,6 @@
 # Kontor Personal · Klick-Prototyp für Eintritt, Austritt und Wechsel
 
-**Bericht vom 02.12.2026, 21:10 Uhr**
+**Bericht vom 02.12.2026, 22:55 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 **Galerie mit allen Seiten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/docs/screenshots/
@@ -13,13 +13,15 @@ Der ausführliche Bericht zum letzten Lauf steht in [`BERICHT.md`](BERICHT.md), 
 
 ## Aktueller Stand
 
-Der Prototyp ist bereit für die Abnahme mit der Personalabteilung.
+Der große Lauf „Von vorne bis hinten“ läuft. Drei von zehn Etappen sind fertig und gepusht, der Rest folgt. Die Bilder in diesem Bericht und in der Galerie zeigen noch den Stand davor.
 
 - **Übersicht:** Begrüßung, die eine Sache, die heute ansteht, und alle laufenden Vorgänge als Karten mit Avatar, Phase und Fortschritt.
 - **Vorgänge und Zeitplan:** Schritte nach Phasen, erledigte Phasen eingeklappt, Filter nach Zuständigkeit und „Nur Pflichtschritte“, Pflicht-Markierung mit Grund und Quelle, Fristen aus dem Gesetz.
 - **Kalender:** Monat und Woche mit allen Fälligkeiten, ersten und letzten Tagen.
-- **Formulare:** Neuer Eintritt, Austritt melden, Wechsel melden. Jede Eingabe wird geprüft, vor dem Anlegen kommt eine Rückfrage.
-- **Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung. Er existiert nur im Prototyp.
+- **Formulare:** Neuer Eintritt, Austritt melden, Wechsel melden. Die Reihenfolge ist frei, jede Eingabe wird gespeichert und geprüft, vor dem Anlegen kommt eine Rückfrage.
+- **Beschäftigungsarten:** Vollzeit, Teilzeit, Werkstudent, Azubi, Praktikum, Minijob, Freelancer und EOR, mit Stunden, Arbeitstagen und Urlaubsrechnung.
+- **Fragebogen:** Die neue Person trägt Anschrift, Steuer, Versicherung und Bank selbst ein. Personal prüft und gibt frei. Geschützte Angaben stehen verdeckt da.
+- **Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung und die neue Person. Er existiert nur im Prototyp.
 - **Geräte:** Liste mit dem Weg eines Geräts, verknüpft mit den Zeitplänen, auch beim Versand nach Hause.
 - **Jedes Jahr:** Arbeitsschutz, Augenuntersuchung, Immatrikulation und Arbeitsplan mit Fälligkeit je Person.
 - **Hilfe:** kurze Tour, Erklärungen direkt an den Begriffen, „Rückgängig“ nach jedem Klick.
@@ -28,17 +30,13 @@ Der Prototyp ist bereit für die Abnahme mit der Personalabteilung.
 
 ## Neu in dieser Sitzung
 
-Der große Lauf „Fertiges Produkt“ in sieben Etappen:
+Zwischenstand des großen Laufs, Etappen 1 bis 3 von 10:
 
-1. **Gestaltung:** warmer Papierton, ruhige Flächen statt Rahmen, größere Schrift, eigene Zeichnungen für leere Zustände, Avatare, Startseite als Tagesüberblick, eigenes dunkles Design. [Vorher](docs/screenshots/vorher/01-uebersicht-hell.png) und [nachher](docs/screenshots/01-uebersicht-hell.png).
-2. **Übersichtlichkeit:** Phasen einklappen, Filter „Nur Pflichtschritte“, [Kalender](docs/screenshots/17-kalender-monat-hell.png), [Druckansicht](docs/screenshots/23-druckansicht-hell.png).
-3. **Rollen:** [Ansicht als Teamleitung](docs/screenshots/28-rolle-teamleitung-hell.png), IT, Hardware, Lohn und Buchhaltung.
-4. **Fehlende Abläufe:** Versand mit Status „Unterwegs“, Frage nach der Arbeitserlaubnis statt nach der Staatsangehörigkeit, [Willkommensmail mit Vorschau](docs/screenshots/21-willkommensmail-hell.png), Stand des Vertrags, Bereich [„Jedes Jahr“](docs/screenshots/19-jedes-jahr-hell.png).
-5. **Sprache und Hilfe:** 17 Erklärungen „Was bedeutet das?“, neue Tour, klarere Fehlermeldungen.
-6. **Qualität:** 281 Logik-Tests, Prüfung in Firefox, WebKit, iPhone und Android, Barrierefreiheit mit axe-core, 62 neue Bilder mit [Galerie](docs/screenshots/index.html).
-7. **Bericht:** [`BERICHT.md`](BERICHT.md).
+1. **Sichtbare Mängel:** Felder einer Zeile stehen auf gleicher Höhe, Erklärungen öffnen als kleines Fenster, Inter gilt überall. Alle Formulare lassen sich in freier Reihenfolge ausfüllen, nur das Anlegen ist gesperrt, solange etwas fehlt.
+2. **Beschäftigungsarten und Arbeitszeit:** acht Arten, neuer Schritt „Arbeitszeit“, Urlaub anteilig nach Arbeitstagen, Azubis und Jugendarbeitsschutz, Wechsel der Art und der Stunden, Seite „Einstellungen“. Die Regeln liegen in `js/regeln.js`.
+3. **Fragebogen:** neue Ansicht „Neue Person (Fragebogen)“, Prüfziffern für Steuer-ID, Sozialversicherungsnummer und IBAN, Speicherort an jedem Feld, Prüfen und Freigeben im Stammdatenblatt, verdeckte Anzeige mit Vermerk im Verlauf.
 
-Dazu die Ergänzung zum Nachweisgesetz in der Recherche und der Hinweis zum Datenschutz beim Postfach im Formular „Austritt melden“.
+Einzelheiten, eigene Entscheidungen und offene Fragen stehen in [`BERICHT.md`](BERICHT.md).
 
 ## Was die Recherche ergeben hat
 
@@ -53,37 +51,32 @@ Die Recherche ist nicht juristisch geprüft.
 
 ## Getestet
 
-| Prüfung | Lokal | Live |
-|---|---|---|
-| Logik-Tests | 281 von 281 | 281 von 281 |
-| Abläufe (drei Prüfungen, zusammen 268 Punkte) | 268 von 268 | 267 von 268 |
-| Chrome 158 | 51 von 51 | 50 von 51 |
-| Firefox 159 | 51 von 51 | 50 von 51 |
-| WebKit 27.2 (Safari-Engine) | 51 von 51 | 51 von 51 |
-| iPhone 14, emuliert | 43 von 43 | 43 von 43 |
-| Pixel 7, emuliert | 42 von 42 | 41 von 42 |
-| axe-core, ernste Befunde | 0 | 0 |
+Stand dieses Zwischenberichts, lokal in Chrome bei 360, 768, 1024 und 1440 Pixel:
 
-Der eine fehlende Punkt live heißt immer „Keine fremden Anfragen“. Auf dem Testrechner öffnet ein Schutzprogramm die verschlüsselte Verbindung von Chrome und Firefox und fügt ein eigenes Skript in die Seite ein. WebKit bekommt die Seite unverändert und meldet keine fremde Anfrage, lokal gilt das für alle Browser. Die Einzelheiten stehen in `BERICHT.md`.
+| Prüfung | Ergebnis |
+|---|---|
+| Logik-Tests | 597 von 597 |
+| Formulare (`tests/ablauf/formulare.py`) | 586 von 586 |
+| Fragebogen (`tests/ablauf/fragebogen.py`) | 264 von 264 |
 
-Nicht geprüft: echtes Safari, echte Handys, Vorleseprogramm, Papierausdruck.
+Noch nicht wiederholt nach diesen Änderungen: die Prüfung der Live-Seite, Firefox, WebKit, iPhone und Android, axe-core. Das folgt in Etappe 9. Im vorigen Lauf waren diese Prüfungen grün, bis auf den Punkt „Keine fremden Anfragen“ live in Chrome und Firefox: Dort fügt ein Schutzprogramm auf dem Testrechner ein eigenes Skript ein, WebKit zeigte die Seite ohne fremde Anfragen.
 
 Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/tests/logik.test.html).
 
 ## Offen
 
-- Die Ablauf- und Browser-Tests liegen nur lokal, nicht im Repo.
+- Etappen 4 bis 10: Entwürfe, Marktrecherche, Gestaltung im S2S-Look, Rechte und Kontor-Dokumente, Durchgang mit Testpersonen, alle Browser, Abschlussbericht.
+- Bilder und Galerie zeigen noch den Stand vor diesem Lauf.
 - Rollen sind eine Ansicht und kein Schutz. In Kontor regelt das die Anmeldung.
-- Willkommensmail und Erinnerungen sind nur angedeutet, es wird nichts versendet.
-- Die Fristen im Bereich „Jedes Jahr“ und die Pflicht-Markierungen muss die Personalabteilung bestätigen.
+- Die Angaben aus dem Fragebogen liegen im Prototyp im Browser. In Kontor gehören sie nach Kenjo.
+- Willkommensmail, Fragebogen-Link und Erinnerungen sind nur angedeutet, es wird nichts versendet.
 - Der Kalender zeigt Feiertage nur für Bayern.
 
 ## Nächste Schritte
 
-1. Abnahme mit der Personalabteilung anhand der Live-Seite und der Galerie.
-2. Die acht Entscheidungen in `BERICHT.md` treffen.
-3. Ein Durchgang auf einem echten iPhone und mit einem Vorleseprogramm.
-4. Danach der Einbau in Kontor.
+1. Den großen Lauf mit Etappe 4 fortsetzen.
+2. Die drei Entscheidungen in `BERICHT.md` treffen.
+3. Nach Etappe 10: Abnahme mit der Personalabteilung, danach der Einbau in Kontor.
 
 ## Aufbau
 
@@ -93,9 +86,11 @@ assets/                      Logo, Favicon und die Schrift Inter (fonts/)
 css/style.css                Gestaltung, hell und dunkel über Farbvariablen, Druck-CSS
 js/daten.js                  Beispieldaten, Listen, Checklisten, Mailvorlage, Erklärungen, das feste „Heute“
 js/logik.js                  Datum, Feiertage, Fälligkeiten, Prüfregeln, Kalender, Rollen
+js/regeln.js                 Beschäftigungsarten, Stunden, Urlaub, Prüfziffern, Fragebogen
 js/thema.js                  setzt das gemerkte Farbschema, bevor die Seite gezeichnet wird
 js/app.js                    Oberfläche, Klicks, Seitenwechsel über die Adresse
-tests/logik.test.html        Tests für logik.js, läuft im Browser
+tests/logik.test.html        Tests für logik.js und regeln.js, läuft im Browser
+tests/ablauf/                Ablauf-Tests für Formulare und Fragebogen (Python, steuert Chrome)
 docs/RECHERCHE.md            Phasen, Pflichten und Fristen mit Quellen
 docs/screenshots/            Bilder aller Seiten, hell und dunkel
 docs/screenshots/index.html  Galerie zum Durchblättern
@@ -106,6 +101,7 @@ Kein Build-Schritt und keine Abhängigkeiten.
 
 ## Verlauf
 
+- **02.12.2026, 22:55 Uhr:** Großer Lauf „Von vorne bis hinten“, Etappen 1 bis 3: Ausrichtung und freie Reihenfolge, Beschäftigungsarten mit Arbeitszeit und Urlaub, Fragebogen der neuen Person.
 - **02.12.2026, 21:10 Uhr:** Großer Lauf „Fertiges Produkt“. Neue Gestaltung, Kalender, Druckansicht, Rollen, Versand, Arbeitserlaubnis, Willkommensmail, Vertragsstatus, „Jedes Jahr“, Erklärungen, Tests in fünf Browsern.
 - **02.12.2026, 19:15 Uhr:** Fachliche Tiefe. Recherche mit Quellen, erweiterte Checklisten, Phasen, Pflicht-Markierung, Fristen aus dem Gesetz, erfundene Unternehmensnamen.
 - **02.12.2026, 18:40 Uhr:** Qualitätslauf. Eingaben geprüft, Feiertage und Werktage, Rückfragen mit Zusammenfassung, Schrift lokal, Tests für die Logik.

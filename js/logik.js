@@ -334,7 +334,7 @@ KP.logik = (function () {
   }
   /* ---------- Rollen ---------- */
   /* Im Prototyp lässt sich die Ansicht umschalten. In Kontor regelt das später die Anmeldung. */
-  var ROLLEN = ['Personal', 'IT', 'Hardware', 'Lohn', 'Teamleitung'];
+  var ROLLEN = ['Personal', 'IT', 'Hardware', 'Lohn', 'Teamleitung', 'Neu'];
   function sicht(d) { var s = (d && d.sicht) || {}; return { rolle: ROLLEN.indexOf(s.rolle) >= 0 ? s.rolle : 'Personal', pid: Number(s.pid) || 0 }; }
   /* Wer führt gerade ein Team? Alle, die bei jemandem als vorgesetzte Person stehen. */
   function leitungen(d) {
@@ -344,8 +344,8 @@ KP.logik = (function () {
   /* Gehört der Vorgang zum Team dieser Leitung? Beim Wechsel zählt auch die neue Leitung. */
   function imTeam(v, p, pid) { return !!pid && !!p && (p.chef === pid || (!!v && v.art === 'Wechsel' && !!v.d && !!v.d.neu && Number(v.d.neu.chef) === pid)); }
   /* Eine Teamleitung sieht nur ihr Team. Alle anderen Rollen sehen jeden Vorgang. */
-  function darfSehen(d, v, p) { var s = sicht(d); return s.rolle !== 'Teamleitung' || imTeam(v, p || person(d, v.pid), s.pid); }
-  function darfPerson(d, p) { var s = sicht(d); return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid)); }
+  function darfSehen(d, v, p) { var s = sicht(d); if (s.rolle === 'Neu') return false; return s.rolle !== 'Teamleitung' || imTeam(v, p || person(d, v.pid), s.pid); }
+  function darfPerson(d, p) { var s = sicht(d); if (s.rolle === 'Neu') return !!p && p.id === s.pid; return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid)); }
   /* Darf die Rolle diesen Schritt abhaken? Personal hakt auch für das Team ab, alle anderen nur das Eigene. */
   function eigenFuer(d, wer, v, p) {
     var s = sicht(d);

@@ -10,6 +10,7 @@
     if (!ok) rot.push(name + ': erwartet ' + b + ', bekommen ' + a);
     aktuell.zeilen.push({ ok: ok, text: name + (ok ? '' : ' · erwartet ' + b + ', bekommen ' + a) });
   }
+  function wahr(name, ist) { gleich(name, !!ist, true); }
   var BY = { land: 'Germany', modell: 'Hybrid', buero: 'Fürth' }, MV = { land: 'Germany', modell: 'Office', buero: 'Wismar' };
 
   gruppe('Tage und Monate addieren');
@@ -150,8 +151,8 @@
   gruppe('Zeitplan und Zähler mit den Beispieldaten');
   var v2 = d.vorgaenge[1], v5 = d.vorgaenge[4], v6 = d.vorgaenge[5];
   var a2 = L.aufgaben(d, v2, null, H);
-  gleich('Eintritt Werkstudent im Homeoffice hat 29 Schritte', a2.length, 29);
-  gleich('Eintritt im Büro ohne Studium hat 25 Schritte', L.aufgaben(d, v5, null, H).length, 25);
+  gleich('Eintritt Werkstudent im Homeoffice hat 30 Schritte', a2.length, 30);
+  gleich('Eintritt im Büro ohne Studium hat 26 Schritte', L.aufgaben(d, v5, null, H).length, 26);
   gleich('Der Zeitplan ist nach Datum sortiert', a2.every(function (t, i) { return i === 0 || a2[i - 1].faellig <= t.faellig; }), true);
   gleich('Kein Schritt vor oder nach dem Stichtag liegt auf einem freien Tag', a2.filter(function (t) { return t.soll !== v2.datum && L.freierTag(t.faellig, 'BY'); }).length, 0);
   gleich('Ein abgeschlossener Vorgang hat nichts Offenes', L.stand(d, v6, H).offen, 0);
@@ -296,7 +297,7 @@
   gruppe('Rollen');
   gleich('Ohne Angabe gilt die Ansicht Personal', L.sicht({}), { rolle: 'Personal', pid: 0 });
   gleich('Eine unbekannte Rolle fällt auf Personal zurück', L.sicht({ sicht: { rolle: 'Chefin', pid: 3 } }).rolle, 'Personal');
-  gleich('Fünf Rollen, Personal zuerst', L.ROLLEN, ['Personal', 'IT', 'Hardware', 'Lohn', 'Teamleitung']);
+  gleich('Sechs Rollen, Personal zuerst', L.ROLLEN, ['Personal', 'IT', 'Hardware', 'Lohn', 'Teamleitung', 'Neu']);
   var dR = function (rolle, pid) { var k = {}; Object.keys(d).forEach(function (x) { k[x] = d[x]; }); k.sicht = { rolle: rolle, pid: pid }; return k; };
   var pT = { id: 90, chef: 8 }, pA = { id: 91, chef: 5 }, vE = { art: 'Eintritt', d: {} };
   gleich('Personal hakt das Eigene und die Schritte fürs Team ab', ['Personal', 'Team', 'IT', 'Hardware', 'Lohn'].map(function (w) { return L.eigenFuer(dR('Personal', 0), w, vE, pT); }), [true, true, false, false, false]);
@@ -632,6 +633,119 @@
   wf = R.wechselFolgen({ art: 'vollzeit', stunden: 40, tageZahl: 5 }, { art: 'vollzeit', stunden: 40, tageZahl: 5 });
   gleich('Nichts geändert', [wf.art, wf.arbeitszeit, wf.typNeu], [false, false, false]);
   gleich('Teilzeit wird Minijob', R.wechselFolgen({ art: 'teilzeit', stunden: 20 }, { art: 'minijob', stunden: 10 }).minijobNeu, true);
+
+  gruppe('Fragebogen: welche Felder es gibt');
+  var cV = { art: 'vollzeit', eintritt: '2027-01-05', heute: H }, cW = { art: 'werkstudent', eintritt: '2027-01-05', heute: H };
+  gleich('Angestellte brauchen einen Fragebogen', ['vollzeit', 'teilzeit', 'werkstudent', 'azubi', 'praktikum', 'minijob'].map(R.fbNoetig), [true, true, true, true, true, true]);
+  gleich('Freelancer und EOR brauchen keinen', [R.fbNoetig('freelancer'), R.fbNoetig('eor')], [false, false]);
+  gleich('Vorname ist Pflicht', R.fbSicht('vorname', {}, cV), 2);
+  gleich('Notfallkontakt, Kinder und Schwerbehinderung sind freiwillig', ['notfallName', 'notfallTel', 'kinder', 'schwerbehindert', 'geburtsname', 'mobil'].map(function (k) { return R.fbSicht(k, {}, cV); }), [1, 1, 1, 1, 1, 1]);
+  gleich('Hochschule nur bei Studierenden', [R.fbSicht('hochschule', {}, cV), R.fbSicht('hochschule', {}, cW), R.fbSicht('immaBis', {}, cW)], [0, 2, 2]);
+  gleich('Pflichtpraktikum fragt nach der Hochschule', R.fbSicht('hochschule', {}, { art: 'praktikum', praktikumArt: 'pflicht' }), 2);
+  gleich('Freiwilliges Praktikum fragt nicht danach', R.fbSicht('hochschule', {}, { art: 'praktikum', praktikumArt: 'frei' }), 0);
+  gleich('Erziehungsberechtigte nur unter 18', [R.fbSicht('vertreter', { geburt: '2010-03-01' }, cV), R.fbSicht('vertreter', { geburt: '1998-03-14' }, cV)], [2, 0]);
+  gleich('18 am ersten Tag: keine Erziehungsberechtigten', R.fbSicht('vertreter', { geburt: '2009-01-05' }, cV), 0);
+  gleich('Einen Tag vor dem 18. Geburtstag: doch', R.fbSicht('vertreter', { geburt: '2009-01-06' }, cV), 2);
+  gleich('Ohne Nummer entfällt das Feld', [R.fbSicht('svNummer', { svKeine: true }, cV), R.fbSicht('svNummer', {}, cV)], [0, 2]);
+  gleich('Text zum Nebenjob nur bei Ja', [R.fbSicht('weitereText', { weitere: 'ja' }, cV), R.fbSicht('weitereText', { weitere: 'nein' }, cV)], [2, 0]);
+  gleich('Urlaub beim alten Arbeitgeber nur bei Ja', [R.fbSicht('vorUrlaub', { vorjob: 'ja' }, cV), R.fbSicht('vorBescheinigung', { vorjob: 'nein' }, cV)], [2, 0]);
+  gleich('BIC bei deutscher IBAN freiwillig, im Ausland Pflicht', [R.fbSicht('bic', { iban: 'DE50100000000000000001' }, cV), R.fbSicht('bic', { iban: 'AT611904300234573201' }, cV), R.fbSicht('bic', {}, cV)], [1, 2, 1]);
+  gleich('Unbekanntes Feld gibt es nicht', R.fbSicht('schuhgroesse', {}, cV), 0);
+
+  gruppe('Fragebogen: Prüfung');
+  var voll = function (o) { var w = R.fragebogenLeer(), b = { vorname: 'Nora', nachname: 'Lindqvist', geburt: '1998-03-14', geburtsort: 'Musterstadt', geburtsland: 'Deutschland', geschlecht: 'w', staat: 'deutsch', strasse: 'Beispielweg 1', plz: '18055', ort: 'Rostock', privatMail: 'nora@beispiel.example', steuerId: '01234567888', hauptjob: 'haupt', svNummer: '12140398L514', kassenart: 'gesetzlich', kasse: 'Beispiel-Krankenkasse', weitere: 'nein', inhaber: 'Nora Lindqvist', iban: 'DE50100000000000000001', vorjob: 'nein', erlaubnis: 'nein' }; Object.keys(b).forEach(function (k) { w[k] = b[k]; }); Object.keys(o || {}).forEach(function (k) { w[k] = o[k]; }); return w; };
+  var fe = function (o, c) { return R.fragebogenFehler(voll(o), c || cV); };
+  gleich('Die Beispielnummer besteht die Prüfung', R.svNummer('12140398L514').ok, true);
+  gleich('Ein vollständiger Fragebogen hat keine Fehler', Object.keys(fe()), []);
+  gleich('Ein leerer Fragebogen nennt jede Pflichtangabe', Object.keys(R.fragebogenFehler(R.fragebogenLeer(), cV)).length, 21);
+  gleich('Leerer Fragebogen für Studierende: zwei mehr', Object.keys(R.fragebogenFehler(R.fragebogenLeer(), cW)).length, 23);
+  wahr('Straße ohne Hausnummer fällt auf', !!fe({ strasse: 'Beispielweg' }).strasse);
+  wahr('Deutsche Postleitzahl braucht 5 Ziffern', !!fe({ plz: '1805' }).plz);
+  gleich('Postleitzahl in Österreich darf 4 Ziffern haben', fe({ plz: '1010', wohnland: 'Österreich' }).plz, undefined);
+  wahr('Postleitzahl mit Sonderzeichen fällt auf', !!fe({ plz: '10#10', wohnland: 'Österreich' }).plz);
+  wahr('Unvollständige Mailadresse fällt auf', !!fe({ privatMail: 'nora@' }).privatMail);
+  wahr('Mobilnummer ohne Vorwahl fällt auf', !!fe({ mobil: '12' }).mobil);
+  gleich('Leere Mobilnummer ist in Ordnung', fe({ mobil: '' }).mobil, undefined);
+  wahr('Notfallkontakt ohne Telefon fällt auf', !!fe({ notfallName: 'Petra Lindqvist' }).notfallTel);
+  gleich('Notfallkontakt mit Telefon ist in Ordnung', fe({ notfallName: 'Petra Lindqvist', notfallTel: '+49 30 5550100' }).notfallTel, undefined);
+  wahr('Steuer-ID mit falscher Prüfziffer fällt auf', !!fe({ steuerId: '01234567889' }).steuerId);
+  wahr('Sozialversicherungsnummer mit falscher Prüfziffer fällt auf', !!fe({ svNummer: '12140398L515' }).svNummer);
+  gleich('Ohne Nummer gibt es keinen Fehler dazu', fe({ svNummer: '', svKeine: true }).svNummer, undefined);
+  wahr('IBAN mit falscher Prüfsumme fällt auf', !!fe({ iban: 'DE51100000000000000001' }).iban);
+  wahr('BIC mit falscher Länge fällt auf', !!fe({ bic: 'MARKDEF' }).bic);
+  gleich('BIC mit 8 Zeichen ist in Ordnung', fe({ bic: 'MARKDEFF' }).bic, undefined);
+  wahr('Konto im Ausland ohne BIC fällt auf', !!fe({ iban: 'AT611904300234573201' }).bic);
+  wahr('Kinder: keine Kommazahl', !!fe({ kinder: 1.5 }).kinder);
+  gleich('Kinder: 0 ist in Ordnung', fe({ kinder: 0 }).kinder, undefined);
+  wahr('Geburtsdatum unter 15 fällt auf', !!fe({ geburt: '2013-06-01' }).geburt);
+  wahr('Unter 18 ohne Erziehungsberechtigte fällt auf', !!fe({ geburt: '2010-03-01' }).vertreter);
+  gleich('Unter 18 mit Erziehungsberechtigten ist in Ordnung', fe({ geburt: '2010-03-01', vertreter: 'Petra Lindqvist', svNummer: '', svKeine: true }).vertreter, undefined);
+  wahr('Nebenjob ohne Text fällt auf', !!fe({ weitere: 'ja' }).weitereText);
+  wahr('Alter Arbeitgeber ohne Urlaubstage fällt auf', !!fe({ vorjob: 'ja' }).vorUrlaub);
+  gleich('0 Urlaubstage sind eine gültige Antwort', fe({ vorjob: 'ja', vorUrlaub: 0, vorBescheinigung: 'da' }).vorUrlaub, undefined);
+  wahr('Viertel Urlaubstage gibt es nicht', !!fe({ vorjob: 'ja', vorUrlaub: 2.25, vorBescheinigung: 'da' }).vorUrlaub);
+  wahr('Abgelaufene Immatrikulation fällt auf', !!fe({ hochschule: 'Hochschule Beispiel', immaBis: '2026-09-30' }, cW).immaBis);
+  gleich('Laufende Immatrikulation ist in Ordnung', fe({ hochschule: 'Hochschule Beispiel', immaBis: '2027-03-31' }, cW).immaBis, undefined);
+  wahr('Zu langer Name fällt auf', !!fe({ vorname: new Array(70).join('a') }).vorname);
+
+  gruppe('Fragebogen: Hinweise, Fortschritt und Stand');
+  gleich('Testnummer bei der Steuer-ID gibt einen Hinweis', !!R.fragebogenHinweise(voll()).steuerId, true);
+  gleich('Nummer passt zum Geburtsdatum: kein Hinweis', R.fragebogenHinweise(voll()).svNummer, undefined);
+  wahr('Anderes Geburtsdatum in der Nummer gibt einen Hinweis', /Geburtsdatum/.test(R.fragebogenHinweise(voll({ geburt: '1998-03-15' })).svNummer || ''));
+  wahr('Anderer Anfangsbuchstabe gibt einen Hinweis', /Buchstabe/.test(R.fragebogenHinweise(voll({ nachname: 'Meyer' })).svNummer || ''));
+  gleich('Der Geburtsname zählt vor dem Nachnamen', R.fragebogenHinweise(voll({ nachname: 'Meyer', geburtsname: 'Lindqvist' })).svNummer, undefined);
+  wahr('BIC wird aus der IBAN vorgeschlagen', /MARKDEF1100/.test(R.fragebogenHinweise(voll()).bic || ''));
+  gleich('Mit BIC kein Vorschlag mehr', R.fragebogenHinweise(voll({ bic: 'MARKDEF1100' })).bic, undefined);
+  var foL = R.fragebogenFortschritt(R.fragebogenLeer(), cV), foV = R.fragebogenFortschritt(voll(), cV);
+  gleich('Leer: nicht fertig, 1 von 22 Pflichtangaben da', [foL.fertig, foL.gesamt, foL.fehlt.length, foL.prozent], [false, 22, 21, 5]);
+  gleich('Vollständig: 100 Prozent und fertig', [foV.fertig, foV.prozent, foV.fehlt.length], [true, 100, 0]);
+  var foH = R.fragebogenFortschritt(voll({ steuerId: '', iban: '' }), cV);
+  gleich('Zwei fehlen: 91 Prozent', [foH.fehlt.length, foH.prozent, foH.fertig], [2, 91, false]);
+  gleich('Falsche freiwillige Angabe sperrt, zählt aber nicht in die Prozent', (function () { var f = R.fragebogenFortschritt(voll({ kinder: 1.5 }), cV); return [f.fertig, f.prozent, f.fehlt]; })(), [false, 100, ['kinder']]);
+  gleich('Stand: kein Fragebogen', R.fragebogenStand(null), 'keiner');
+  gleich('Stand: noch nicht gesendet', R.fragebogenStand({ werte: {} }), 'offen');
+  gleich('Stand: gesendet', R.fragebogenStand({ gesendet: H }), 'gesendet');
+  gleich('Stand: teilweise', R.fragebogenStand({ gesendet: H, angefangen: true }), 'teilweise');
+  gleich('Stand: vollständig', R.fragebogenStand({ gesendet: H, angefangen: true, eingereicht: H }), 'vollstaendig');
+  gleich('Stand: zurückgegeben', R.fragebogenStand({ gesendet: H, angefangen: true, zurueck: H }), 'zurueck');
+  gleich('Stand: geprüft schlägt alles', R.fragebogenStand({ gesendet: H, eingereicht: H, geprueft: H, zurueck: H }), 'geprueft');
+  gleich('Jeder Stand hat einen Namen', Object.keys(R.FB_STAND).length, 7);
+  var vb = R.fragebogenVorbelegt({ vorname: 'Nora', nachname: 'Lindqvist', privatMail: 'nora@beispiel.example', geburt: '1998-03-14' }, 'offen');
+  gleich('Vorbelegt: was Personal schon weiß', [vb.vorname, vb.nachname, vb.privatMail, vb.geburt, vb.erlaubnis, vb.inhaber, vb.steuerId], ['Nora', 'Lindqvist', 'nora@beispiel.example', '1998-03-14', 'offen', 'Nora Lindqvist', '']);
+  gleich('Vorbelegt ohne Person bleibt leer', R.fragebogenVorbelegt().vorname, '');
+
+  gruppe('Fragebogen: Anzeige und Maske');
+  gleich('IBAN verdeckt', R.fragebogenAnzeige('iban', voll(), false), R.maske('DE50100000000000000001', 'iban'));
+  wahr('Verdeckte IBAN zeigt nur die letzten vier Stellen', /0001$/.test(R.fragebogenAnzeige('iban', voll(), false)) && R.fragebogenAnzeige('iban', voll(), false).indexOf('1000') < 0);
+  gleich('IBAN offen in Viererblöcken', R.fragebogenAnzeige('iban', voll(), true), 'DE50 1000 0000 0000 0000 01');
+  wahr('Steuer-ID verdeckt zeigt nur drei Ziffern', R.fragebogenAnzeige('steuerId', voll(), false).replace(/[^0-9]/g, '') === '888');
+  wahr('Sozialversicherungsnummer verdeckt zeigt nur das Ende', R.fragebogenAnzeige('svNummer', voll(), false).replace(/[^0-9A-Z]/g, '') === '514');
+  gleich('Kinder verdeckt ohne Zahl', R.fragebogenAnzeige('kinder', voll({ kinder: 2 }), false), '••••••');
+  gleich('Kinder offen', R.fragebogenAnzeige('kinder', voll({ kinder: 2 }), true), '2');
+  gleich('0 Kinder ist eine Angabe', R.fragebogenAnzeige('kinder', voll({ kinder: 0 }), true), '0');
+  gleich('Leere Angabe bleibt leer', R.fragebogenAnzeige('kinder', voll(), false), '');
+  gleich('Ohne Nummer steht das da', R.fragebogenAnzeige('svNummer', voll({ svNummer: '', svKeine: true }), false), 'hat noch keine');
+  gleich('Datum deutsch', R.fragebogenAnzeige('geburt', voll(), false), '14.03.1998');
+  gleich('Auswahl mit Text', R.fragebogenAnzeige('geschlecht', voll(), false), 'Weiblich');
+  gleich('Nicht geschützte Angabe offen', R.fragebogenAnzeige('kasse', voll(), false), 'Beispiel-Krankenkasse');
+  var FBF = KP.FRAGEBOGEN.felder, FBS = KP.FRAGEBOGEN.schritte, alleFelder = [].concat.apply([], FBS.map(function (x) { return x.felder; }));
+  gleich('Jedes Feld steht in genau einem Schritt', alleFelder.slice().sort(), Object.keys(FBF).sort());
+  gleich('Jedes Feld nennt einen bekannten Speicherort', Object.keys(FBF).filter(function (k) { return !KP.DATENORT[FBF[k].ort]; }), []);
+  gleich('Geschützte Felder liegen alle in Kenjo', Object.keys(FBF).filter(function (k) { return FBF[k].sensibel && FBF[k].ort !== 'kenjoS'; }), []);
+  gleich('Steuer, Sozialversicherung, Bank, Kinder und Gesundheit sind geschützt', ['steuerId', 'svNummer', 'iban', 'kinder', 'schwerbehindert'].filter(function (k) { return !FBF[k].sensibel; }), []);
+  gleich('Jedes Feld des leeren Fragebogens ist beschrieben', Object.keys(R.fragebogenLeer()).filter(function (k) { return k !== 'step' && !FBF[k]; }), []);
+  gleich('Sechs Schritte, der letzte ohne Felder', [FBS.length, FBS[5].felder.length], [6, 0]);
+  var dFB = KP.beispieldaten().fragebogen;
+  gleich('Beispiel 1 wartet auf Prüfung und ist vollständig', [R.fragebogenStand(dFB[1]), R.fragebogenFortschritt(dFB[1].werte, cV).fertig], ['vollstaendig', true]);
+  gleich('Beispiel 2 ist teilweise ausgefüllt', [R.fragebogenStand(dFB[2]), R.fragebogenFortschritt(dFB[2].werte, { art: 'werkstudent', eintritt: '2026-12-28', heute: H }).fertig], ['teilweise', false]);
+  gleich('Beispiel 12 ist geprüft und fehlerfrei', [R.fragebogenStand(dFB[12]), Object.keys(R.fragebogenFehler(dFB[12].werte, { art: 'vollzeit', eintritt: '2026-11-30', heute: H }))], ['geprueft', []]);
+  gleich('Alle Beispiel-Steuer-IDs sind Testnummern', [1, 12].map(function (i) { return R.steuerId(dFB[i].werte.steuerId).test; }), [true, true]);
+  gleich('Die Beispielnummern passen zu Geburtsdatum und Name', [1, 12].map(function (i) { return R.fragebogenHinweise(dFB[i].werte).svNummer; }), [undefined, undefined]);
+
+  gruppe('Rolle: neue Person');
+  gleich('Die neue Person behält ihre Nummer', L.sicht({ sicht: { rolle: 'Neu', pid: 2 } }), { rolle: 'Neu', pid: 2 });
+  gleich('Sie sieht keinen Vorgang', d.vorgaenge.filter(function (v) { return L.darfSehen(dR('Neu', 2), v); }).length, 0);
+  gleich('Sie sieht nur sich selbst', d.personen.filter(function (p) { return L.darfPerson(dR('Neu', 2), p); }).map(function (p) { return p.id; }), [2]);
 
   /* Ausgabe */
   var html = gruppen.map(function (g) {

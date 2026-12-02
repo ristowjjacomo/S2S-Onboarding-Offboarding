@@ -30,6 +30,8 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.010"/>',
     warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.010"/>',
     minus: '<path d="M6 12h12"/>',
+    auge: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    ablage: '<path d="M4 7h16v12H4z"/><path d="M4 7l2-3h12l2 3M9 12h6"/>',
     regler: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     halb: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor" stroke="none"/>',
     entwurf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
@@ -84,7 +86,7 @@
   function hole(key) { try { return window.localStorage.getItem(key); } catch (err) { return null; } }
   function lege(key, wert) { try { if (wert === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, wert); } catch (err) { /* ohne Speicher läuft es trotzdem */ } }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 7 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) return x; } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 7 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; return x; } } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -108,12 +110,12 @@
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
-      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, beruehrt: {}, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
+      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, f: R.fragebogenLeer(), fVersuch: {}, fbOffen: {}, fZeit: '', beruehrt: {}, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
   var route = { seite: 'uebersicht', id: '', q: new URLSearchParams('') };
   /* Angefangene Formulare bleiben als Entwürfe liegen. Es gibt mehrere nebeneinander, und sie überstehen das Neuladen. */
-  var F_LEER = { e: leerE, a: leerA, x: leerX };
+  var F_LEER = { e: leerE, a: leerA, x: leerX, f: function () { return R.fragebogenLeer(); } };
   var EN = { akt: { e: '', a: '', x: '' }, zeit: {}, seit: {} };
   function uhr() { var t = new Date(); return ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
   function leseEntwuerfe() {
@@ -170,16 +172,26 @@
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
   /* Rollen: Was heißt die Rolle, was darf sie sehen, was steht in der Seitenleiste. */
-  var ROLLE_NAME = { Personal: 'Personal', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung', Teamleitung: 'Teamleitung' };
+  var ROLLE_NAME = { Personal: 'Personal', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung', Teamleitung: 'Teamleitung', Neu: 'Neue Person (Fragebogen)' };
   var ROLLE_TEXT = {
     Personal: 'Du planst und behältst den Überblick. Konten, Programme und Zugänge richtet die IT ein.',
     IT: 'Du richtest Konten, Programme und Zugänge ein. Geplant und gemeldet wird in der Personalabteilung.',
     Hardware: 'Du bestellst Geräte, richtest sie ein und nimmst sie am Ende zurück.',
     Lohn: 'Du meldest an und ab und stellst die Papiere aus.',
-    Teamleitung: 'Du siehst dein Team: wer kommt, wer geht und was bei dir liegt.' };
-  var ROLLE_SEITEN = { IT: 'uebersicht vorgaenge vorgang kalender personen person geraete', Hardware: 'uebersicht vorgaenge vorgang kalender personen person geraete', Lohn: 'uebersicht vorgaenge vorgang kalender personen person', Teamleitung: 'uebersicht vorgaenge vorgang kalender personen person' };
+    Teamleitung: 'Du siehst dein Team: wer kommt, wer geht und was bei dir liegt.',
+    Neu: 'Du füllst deinen Fragebogen aus. Mehr siehst du vor deinem ersten Tag nicht.' };
+  var ROLLE_SEITEN = { IT: 'uebersicht vorgaenge vorgang kalender personen person geraete', Hardware: 'uebersicht vorgaenge vorgang kalender personen person geraete', Lohn: 'uebersicht vorgaenge vorgang kalender personen person', Teamleitung: 'uebersicht vorgaenge vorgang kalender personen person', Neu: 'fragebogen' };
   function rolle() { return L.sicht(d); }
   function istPersonal() { return rolle().rolle === 'Personal'; }
+  /* Steuer, Sozialversicherung, Bank und Gesundheit sehen nur Personal und Lohn. */
+  function darfSensibel() { var r = rolle().rolle; return r === 'Personal' || r === 'Lohn'; }
+  function navDarf(seite) { return seite === 'fragebogen' ? rolle().rolle === 'Neu' : darfSeite(seite); }
+  function fbRec(pid) { return (d.fragebogen || {})[pid]; }
+  function fbPersonen() { return d.personen.filter(function (p) { return !!fbRec(p.id); }).sort(nachName); }
+  function fbCtx(p) { return { art: R.artVon(p, vollzeit()), eintritt: p.eintritt, heute: HEUTE, praktikumArt: p.praktikumArt }; }
+  function fbPid() { var si = rolle(); return si.rolle === 'Neu' ? si.pid : Number(route.id) || 0; }
+  function fbVorgang(pid) { return d.vorgaenge.filter(function (v) { return v.pid === pid && v.art === 'Eintritt'; })[0]; }
+  function fbNotiz(pid, text, wer) { var v = fbVorgang(pid); if (v) v.verlauf.push([HEUTE, text, wer || ROLLE_NAME[rolle().rolle]]); }
   function darfSeite(seite) { var r = rolle().rolle; return r === 'Personal' || (ROLLE_SEITEN[r] || '').split(' ').indexOf(seite) >= 0; }
   /* „Du“ steht dort, wo die eigene Rolle dran ist. */
   function werKurz(wer, eigen) { var r = rolle().rolle; return (r === 'Teamleitung' ? wer === 'Team' && eigen !== false : wer === r) ? 'Du' : WER[wer]; }
@@ -423,17 +435,17 @@
 
   /* ---------- Rahmen: Menü, Suche, Thema ---------- */
   var NAV = [
-    ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
+    ['fragebogen', 'Mein Fragebogen', 'entwurf'], ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
     ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
   ];
-  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen' };
+  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
     var zz = L.zahlen(d), meine = zz.ueber + zz.heute, offen = zz.offen;
     var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen, 'offene Vorgänge'] };
-    var sichtbar = NAV.filter(function (n, i) { return n[0] === '-' ? NAV.slice(i + 1).some(function (m, j, rest) { return m[0] !== '-' && darfSeite(m[0]) && !rest.slice(0, j).some(function (x) { return x[0] === '-'; }); }) : darfSeite(n[0]); });
+    var sichtbar = NAV.filter(function (n, i) { return n[0] === '-' ? NAV.slice(i + 1).some(function (m, j, rest) { return m[0] !== '-' && navDarf(m[0]) && !rest.slice(0, j).some(function (x) { return x[0] === '-'; }); }) : navDarf(n[0]); });
     var html = sichtbar.map(function (n) {
       if (n[0] === '-') return '<div class="nav-gruppe">' + n[1] + '</div>';
       var z = zahl[n[0]];
@@ -450,12 +462,13 @@
   }
   /* Der Umschalter „Ansicht als“. Er wird nur neu gebaut, wenn sich etwas ändert, damit der Fokus bleibt. */
   function zeichneSicht() {
-    var si = rolle(), le = L.leitungen(d), sig = si.rolle + '|' + si.pid + '|' + le.map(function (p) { return p.id; }).join(',');
+    var si = rolle(), le = L.leitungen(d), neue = fbPersonen(), sig = si.rolle + '|' + si.pid + '|' + le.map(function (p) { return p.id; }).join(',') + '|' + neue.map(function (p) { return p.id; }).join(',');
     if (ui.sichtSig === sig) return;
     ui.sichtSig = sig;
     $('sicht').innerHTML = '<div class="sicht-innen"><span class="sicht-marke">Nur im Prototyp</span><label for="sichtRolle">Ansicht als</label>' +
       '<select id="sichtRolle">' + L.ROLLEN.map(function (r) { return '<option value="' + r + '"' + (r === si.rolle ? ' selected' : '') + '>' + ROLLE_NAME[r] + '</option>'; }).join('') + '</select>' +
       (si.rolle === 'Teamleitung' ? '<label class="unsichtbar" for="sichtPid">Welche Teamleitung?</label><select id="sichtPid">' + le.map(function (p) { return '<option value="' + p.id + '"' + (p.id === si.pid ? ' selected' : '') + '>' + esc(p.vorname + ' ' + p.nachname + ' · ' + p.team) + '</option>'; }).join('') + '</select>' : '') +
+      (si.rolle === 'Neu' ? '<label class="unsichtbar" for="sichtNeu">Welche neue Person?</label><select id="sichtNeu">' + neue.map(function (p) { return '<option value="' + p.id + '"' + (p.id === si.pid ? ' selected' : '') + '>' + esc(p.vorname + ' ' + p.nachname) + '</option>'; }).join('') + '</select>' : '') +
       '<span class="sicht-text">In Kontor gibt es diesen Umschalter nicht. Dort entscheidet deine Anmeldung, was du siehst und abhaken darfst. ' + wort('rolle', 'Mehr dazu') + '</span></div>';
     $('rolleBox').innerHTML = '<strong>Deine Rolle: ' + ROLLE_NAME[si.rolle] + '</strong>' + ROLLE_TEXT[si.rolle];
     document.body.classList.toggle('andere-rolle', si.rolle !== 'Personal');
@@ -470,10 +483,17 @@
       }).sort(function (a, b) { return b[0] - a[0]; })[0];
       pid = beste ? beste[1] : 0;
     }
-    d.sicht = { rolle: r, pid: r === 'Teamleitung' ? pid : 0 }; speichern();
+    if (r === 'Neu') {
+      /* Vorschlag: jemand, dessen Fragebogen gerade offen ist. */
+      var neue = fbPersonen();
+      if (!neue.some(function (p) { return p.id === pid; })) pid = (neue.filter(function (p) { var st = R.fragebogenStand(fbRec(p.id)); return st === 'gesendet' || st === 'teilweise' || st === 'zurueck'; })[0] || neue[0] || { id: 0 }).id;
+    }
+    d.sicht = { rolle: r, pid: r === 'Teamleitung' || r === 'Neu' ? pid : 0 }; speichern(); ui.fVersuch = {}; ui.fbOffen = {};
     ui.vWer = 'Alle'; ui.hFilter = 'alle'; ui.demo = false; ui.gehalten = {};
-    var si = rolle(), wer = si.rolle === 'Teamleitung' ? L.name(d, si.pid) + ', Teamleitung' : ROLLE_NAME[si.rolle];
-    if (!darfSeite(route.seite) || route.seite === 'vorgang' || route.seite === 'person') { if (route.seite === 'uebersicht') zeichne(true); else geheZu('#/uebersicht'); } else zeichne(true);
+    var si = rolle(), wer = si.rolle === 'Teamleitung' ? L.name(d, si.pid) + ', Teamleitung' : (si.rolle === 'Neu' ? L.name(d, si.pid) + ', neu bei uns' : ROLLE_NAME[si.rolle]);
+    if (si.rolle === 'Neu') { if (route.seite === 'fragebogen' && !route.id) zeichne(true); else geheZu('#/fragebogen'); }
+    else if (route.seite === 'fragebogen' && !route.id) geheZu('#/uebersicht');
+    else if (!darfSeite(route.seite) || route.seite === 'vorgang' || route.seite === 'person') { if (route.seite === 'uebersicht') zeichne(true); else geheZu('#/uebersicht'); } else zeichne(true);
     toast('Du siehst Kontor jetzt als ' + wer + '.', 'info');
     /* Wer mit der Tastatur umschaltet, bleibt am Umschalter. */
     if (feld) { ui.fokusNach = feld; if ($(feld)) $(feld).focus({ preventScroll: true }); }
@@ -527,6 +547,11 @@
   /* ---------- Seite: Übersicht ---------- */
   function gruss() { var h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : (h < 18 ? 'Hallo' : 'Guten Abend'); }
   function topf(t) { var n = L.tage(t.faellig); return n < 0 ? 'ueber' : (n === 0 ? 'heute' : (n <= 7 ? 'woche' : 'spaeter')); }
+  function fbHinweis() {
+    var wartet = fbPersonen().filter(function (p) { return R.fragebogenStand(fbRec(p.id)) === 'vollstaendig'; });
+    if (!wartet.length) return '';
+    return '<div class="meldung info" id="fb-hinweis">' + icon('entwurf') + '<span>' + (wartet.length === 1 ? 'Der Fragebogen von ' + esc(wartet[0].vorname + ' ' + wartet[0].nachname) + ' wartet auf deine Prüfung. <a href="#/person/' + wartet[0].id + '">Jetzt prüfen</a>' : wartet.length + ' Fragebögen warten auf deine Prüfung: ' + wartet.map(function (p) { return '<a href="#/person/' + p.id + '">' + esc(p.vorname + ' ' + p.nachname) + '</a>'; }).join(', ')) + '</span></div>';
+  }
   function sUebersicht() {
     var alle = alleAufgaben();
     var nachDatum = function (a, b) { return a.t.faellig < b.t.faellig ? -1 : a.t.faellig > b.t.faellig ? 1 : 0; };
@@ -576,7 +601,7 @@
     /* Zuerst, was bald ansteht. Was schon war, kommt danach. */
     var reihe = kommend.filter(function (v) { return v.datum >= HEUTE; }).concat(kommend.filter(function (v) { return v.datum < HEUTE; }).reverse());
 
-    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' +
+    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? fbHinweis() : '') +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
         (erster ? '' : '<div class="heute-bild">' + bild('pflanze') + '</div>') +
@@ -739,6 +764,7 @@
         if (v.art === 'Eintritt') {
           z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
             ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[v.d.erlaubnis] || ''], ['Vertrag', L.VERTRAG_STUFEN[L.vertragStand(v)]]);
+          if (fbRec(p.id)) z.push(['Fragebogen', '<a href="#/person/' + p.id + '">' + esc(R.FB_STAND[R.fragebogenStand(fbRec(p.id))]) + '</a>', true]);
           if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gilt bis ' + L.de(p.planBis)]);
           z.push(['Notiz für IT und Team', v.d.notiz || '']);
         } else {
@@ -816,7 +842,7 @@
         '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + esc(L.adresse(p)) + '</p></div></div>' +
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
       (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel eingetragen hat. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
-      '<div class="raster blatt">' +
+      '<div class="raster blatt">' + fbKarte(p) +
         '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.adresse(p)], ['Beschäftigungsart', artText(p) + ' (Kontor-Typ ' + p.typ + ')'], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
         '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', p.austritt ? L.de(p.austritt) : ''],
           ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std.' + (R.artVon(p, vollzeit()) === 'teilzeit' ? ', ' + R.prozent(p.stunden, vollzeit()) + ' % von Vollzeit' : '')], ['Arbeitstage', R.verteilungText({ tageZahl: tageVon(p), verteilung: p.verteilung, tage: p.tage })],
@@ -824,8 +850,8 @@
           p.beruf ? ['Ausbildung', p.beruf + (p.ausbildungBis ? ', bis ' + L.de(p.ausbildungBis) : '')] : null, p.schultage && p.schultage.length ? ['Berufsschule', R.tageText(p.schultage)] : null,
           R.unter18(p.geburt, HEUTE) ? ['Jugendarbeitsschutz', 'unter 18 bis ' + L.de(L.plusTage(R.achtzehnAm(p.geburt), -1))] : null,
           ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gilt bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard'], ['Immatrikulation', p.typ === 'Werkstudent' ? 'Bescheinigung ' + immaText(p) : '']]) + '</section>' +
-        '<section class="karte polster kenjo"><h2>' + icon('schloss') + 'Bleibt in Kenjo</h2><p class="unter">Diese Daten speichert Kontor nicht. Sie bleiben dort, wo sie heute schon liegen.</p><ul class="kenjo-liste">' + LISTEN.kenjo.map(function (k) { return '<li>' + icon('schloss') + esc(k) + '</li>'; }).join('') + '</ul>' +
-          '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button></section>' +
+        (fbRec(p.id) ? '' : '<section class="karte polster kenjo"><h2>' + icon('schloss') + 'Bleibt in Kenjo</h2><p class="unter">Diese Daten speichert Kontor nicht. Sie bleiben dort, wo sie heute schon liegen.</p><ul class="kenjo-liste">' + LISTEN.kenjo.map(function (k) { return '<li>' + icon('schloss') + esc(k) + '</li>'; }).join('') + '</ul>' +
+          '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button></section>') +
         '<section class="karte polster"><h2>Zuordnung</h2>' + dl([['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position || 'nicht angegeben'], ['Vorgesetzte Person', p.chef ? '<a href="#/person/' + p.chef + '">' + esc(L.name(d, p.chef)) + '</a>' : 'keine', !!p.chef], ['Land', landT(p.land)], ['Arbeitsmodell', p.modell], ['Büro', p.buero || 'kein Büro (Homeoffice)']]) +
           '<p class="hinweis">Etwas ändert sich? Dann oben „Wechsel melden“. Gruppen und Kanäle ziehen dann mit um.</p></section>' +
         '<section class="karte polster"><h2>Gehört automatisch zu</h2><p class="unter">Das ergibt sich aus der Zuordnung. Du musst nichts auswählen.</p><h3>Gruppen und Teams-Kanäle</h3>' + gruppenMarken(gruppen) +
@@ -994,7 +1020,7 @@
         (e.art === 'azubi' || e.art === 'praktikum' ? '' : wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] })) +
         (e.befristet && e.art !== 'azubi' ? feld({ label: e.art === 'praktikum' ? 'Letzter Tag des Praktikums' : 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
         (!e.art || e.art === 'freelancer' || e.art === 'eor' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, fehler: F.probezeit, optionen: R.probezeitWahl(e.art).map(function (m) { return { w: m, t: m ? m + (m === 1 ? ' Monat' : ' Monate') : 'Keine' }; }), hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : (e.art === 'azubi' ? 'In der Ausbildung sind 1 bis 4 Monate vorgeschrieben.' : 'Länger als 6 Monate geht nicht.')) + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
-        (R.angestellt(e.art) ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Nach der Staatsangehörigkeit fragen wir nicht. Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
+        (R.angestellt(e.art) ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
         '</div>' + (e.art === 'werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten. Die Immatrikulationsbescheinigung brauchen wir zu jedem Semester.</span></div>' : '') +
         (e.art === 'azubi' ? '<div class="meldung info">' + icon('info') + '<span>Kontor plant für die Ausbildung drei Schritte ein: den Vertrag bei der Kammer eintragen lassen, den Ausbildungsplan beilegen und die Berufsschule anmelden.</span></div>' : '') +
         (e.art === 'minijob' ? '<div class="meldung info">' + icon('info') + '<span>' + esc(R.stundenHinweis('minijob', e.stunden, { jahr: L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : 2026 })) + ' Die Anmeldung läuft über die Minijob-Zentrale.</span></div>' : '') +
@@ -1164,7 +1190,9 @@
   var FORM = {
     e: { namen: E_NAMEN, felder: E_FELDER, fehler: function () { return eFehler(); }, label: E_LABEL },
     a: { namen: A_NAMEN, felder: A_FELDER, fehler: function () { return aFehler(); }, label: A_LABEL },
-    x: { namen: ['Wechsel'], felder: { 1: X_REIHE }, fehler: function () { return xFehler(); }, label: X_LABEL }
+    x: { namen: ['Wechsel'], felder: { 1: X_REIHE }, fehler: function () { return xFehler(); }, label: X_LABEL },
+    f: { namen: KP.FRAGEBOGEN.schritte.map(function (x) { return x.name; }), felder: (function () { var o = {}; KP.FRAGEBOGEN.schritte.forEach(function (x, i) { o[i + 1] = x.felder; }); return o; })(),
+      fehler: function () { var p = L.person(d, ui.fPid); return p ? R.fragebogenFehler(ui.f, fbCtx(p)) : {}; }, label: (function () { var o = {}; Object.keys(KP.FRAGEBOGEN.felder).forEach(function (k) { o[k] = KP.FRAGEBOGEN.felder[k].label; }); return o; })() }
   };
   function xAenderungen() {
     var x = ui.x, p = L.person(d, x.pid);
@@ -1229,6 +1257,84 @@
         (aend.length ? aenderungsListe(aend) : '<p class="hinweis">' + (p && !sp ? 'Noch nichts geändert. Sobald du links einen Wert änderst, siehst du hier alt und neu.' : 'Hier siehst du alt und neu nebeneinander, sobald du eine Person gewählt hast.') + '</p>') +
         (p && !sp ? xFolgenText(p) + '<h3>Gehört heute zu</h3>' + marken(gAlt, gNeu, 'raus') + '<h3>Gehört danach zu</h3>' + marken(gNeu, gAlt, 'rein') +
           '<div class="vorschau-fuss">' + icon('info') + '<span>Teams-Kanäle und Verteiler stellen sich um, sobald die IT den Wechsel eingetragen hat. Du musst nichts einzeln bestellen.</span></div>' : '') + '</aside></div>';
+  }
+
+  /* ---------- Seite: Fragebogen der neuen Person ---------- */
+  function ortMarke(k) {
+    var f = KP.FRAGEBOGEN.felder[k], o = KP.DATENORT[f.ort];
+    return '<span class="ort-marke o-' + f.ort + '" title="' + esc(o.text) + '">' + icon(f.ort === 'kenjoS' ? 'schloss' : 'ablage') + '<span class="unsichtbar">Speicherort: </span>' + o.name + '</span>';
+  }
+  function fbFeld(k, F, H, c, gesperrt) {
+    var f = KP.FRAGEBOGEN.felder[k], w = ui.f, sicht = R.fbSicht(k, w, c), pfad = 'f.' + k;
+    if (!sicht) return '';
+    var o = { label: k === 'kasse' && w.kassenart === 'privat' ? 'Krankenversicherung' : f.label, pfad: pfad, wert: w[k] === undefined || w[k] === null ? '' : w[k], pflicht: sicht === 2, fehler: F[k], hinweis: F[k] ? '' : esc(H[k] || '') || f.hinweis || '', platz: f.platz, typ: f.typ === 'zahl' ? 'number' : f.typ, zahl: f.typ === 'zahl', mehr: f.mehr, wofuer: f.wofuer, breit: f.breit, ort: ortMarke(k), gesperrt: gesperrt, mehrzeilig: f.mehrzeilig, achtung: !!H[k] && k !== 'bic' };
+    if (f.typ === 'schalter') return '<div class="feld breit schalter-feld"><div class="wahl"><button type="button" class="wahl-knopf' + (w[k] ? ' an' : '') + '" aria-pressed="' + !!w[k] + '" data-akt="umschalten" data-pfad="' + pfad + '"' + (gesperrt ? ' disabled' : '') + '><span class="wahl-titel">' + icon(w[k] ? 'haken' : 'plus') + esc(f.label) + '</span></button></div>' + (w[k] ? '<p class="hinweis">' + esc(f.hinweis) + '</p>' : '') + '</div>';
+    if (f.typ === 'wahl') { o.optionen = f.optionen; o.schmal = f.schmal; if (f.frei) o.label = f.label + ' (freiwillig)'; return wahl(o); }
+    if (f.typ === 'liste') { o.optionen = f.optionen; o.leer = false; o.typ = undefined; }
+    if (k === 'bic') { var b = R.bicVorschlag(w.iban); if (b && L.sauber(w.bic).toUpperCase() !== b.bic && !gesperrt) o.schnell = '<div class="schnell"><button type="button" class="chip klein" data-akt="setze" data-pfad="f.bic" data-wert="' + b.bic + '">' + icon('haken') + b.bic + ' übernehmen</button></div>'; }
+    if (k === 'geburt') o.mehr = (f.mehr || '') + ' max="' + HEUTE + '"';
+    return feld(o);
+  }
+  function fbUebersicht(p, w, c, offenAlle, mitKnopf) {
+    return KP.FRAGEBOGEN.schritte.filter(function (x) { return x.felder.length; }).map(function (x, i) {
+      var zeilen = x.felder.filter(function (k) { return (R.fbSicht(k, w, c) || (k === 'svNummer' && w.svKeine)) && k !== 'svKeine'; }).map(function (k) {
+        var f = KP.FRAGEBOGEN.felder[k], auf = offenAlle || !!ui.fbOffen[p.id + ':' + k], wert = R.fragebogenAnzeige(k, w, auf), leerW = wert === '';
+        var knopf = mitKnopf === true && f.sensibel && !leerW && !(k === 'svNummer' && w.svKeine) ? (auf ? '<button type="button" class="btn still klein" data-akt="fbVerdecken" data-pid="' + p.id + '" data-key="' + k + '">' + icon('schloss') + 'Verdecken</button>' : '<button type="button" class="btn still klein" data-akt="fbZeige" data-pid="' + p.id + '" data-key="' + k + '" aria-label="' + esc(f.label) + ' anzeigen">' + icon('auge') + 'Anzeigen</button>') : '';
+        return '<tr' + (leerW && R.fbSicht(k, w, c) === 2 ? ' class="fehlt"' : '') + '><th scope="row">' + esc(k === 'kasse' && w.kassenart === 'privat' ? 'Krankenversicherung' : f.label) + '</th><td><span class="fb-wert' + (f.sensibel && !auf && !leerW && !(k === 'svNummer' && w.svKeine) ? ' verdeckt' : '') + '">' + (leerW ? (R.fbSicht(k, w, c) === 2 ? '<span class="fehlt-wert">fehlt noch</span>' : '<span class="leise">keine Angabe</span>') : esc(wert)) + '</span>' + knopf + '</td><td class="fb-ort">' + ortMarke(k) + '</td></tr>';
+      }).join('');
+      return '<h3 class="fb-gruppe">' + esc(x.name) + (mitKnopf === 'form' ? ' <button type="button" class="btn still klein" data-akt="fStufe" data-nr="' + (i + 1) + '">' + icon('stift') + 'Ändern</button>' : '') + '</h3><div class="tabelle-rahmen"><table class="tabelle fb-tabelle"><tbody>' + zeilen + '</tbody></table></div>';
+    }).join('');
+  }
+  function fbBalken(fo, fertigText) { return '<div class="fb-fortschritt"><div class="fb-fortschritt-kopf"><strong>' + fo.prozent + ' %</strong><span>' + (fo.fertig ? (fertigText || 'Alles da. Du kannst absenden.') : fehlWort(fo.fehlt.length)) + '</span></div><span class="balken gross" role="img" aria-label="' + fo.prozent + ' Prozent der Pflichtangaben sind da"><span class="' + (fo.fertig ? 'voll' : '') + '" style="width:' + fo.prozent + '%"></span></span></div>'; }
+  function sFragebogen() {
+    var si = rolle(), neu = si.rolle === 'Neu', pid = fbPid(), p = L.person(d, pid), rec = fbRec(pid);
+    if (!p || !rec) {
+      return kopf(neu ? 'Dein Fragebogen' : 'Fragebogen', neu ? 'Für dich liegt gerade kein Fragebogen bereit.' : 'Zu dieser Person gibt es keinen Fragebogen.') + '<div class="karte">' + leer('entwurf', neu ? 'Die Personalabteilung schickt dir den Link, sobald dein Vertrag steht.' : 'Einen Fragebogen gibt es für alle, die bei uns angestellt sind. Du findest ihn im Stammdatenblatt der Person.', neu ? '<button type="button" class="btn sekundaer" data-akt="sichtPersonal">Als Personal ansehen</button>' : '<a class="btn primaer" href="#/personen">Zu den Personen</a>') + '</div>';
+    }
+    ui.f = rec.werte; ui.fPid = pid;
+    var w = ui.f, c = fbCtx(p), stand = R.fragebogenStand(rec), fo = R.fragebogenFortschritt(w, c), schritte = KP.FRAGEBOGEN.schritte, step = Math.min(Math.max(w.step || 1, 1), schritte.length);
+    w.step = step;
+    var zurueckLink = neu ? '' : '<a class="zurueck" href="#/person/' + p.id + '">' + icon('zurueck') + 'Stammdatenblatt von ' + esc(p.vorname + ' ' + p.nachname) + '</a>';
+    if (neu && !rec.gesendet) return kopf('Hallo ' + esc(p.vorname), 'Dein Fragebogen ist noch nicht freigeschaltet.') + '<div class="karte">' + leer('entwurf', 'Die Personalabteilung schickt dir den Link, sobald dein Vertrag steht. Du musst jetzt nichts tun.', '<button type="button" class="btn sekundaer" data-akt="sichtPersonal">Als Personal ansehen</button>') + '</div>';
+    if ((neu && (rec.eingereicht || rec.geprueft)) || (!neu && rec.geprueft)) {
+      return zurueckLink + kopf(neu ? 'Danke, ' + esc(p.vorname) + '. Deine Angaben sind da.' : 'Fragebogen von ' + esc(p.vorname + ' ' + p.nachname), rec.geprueft ? 'Geprüft am ' + L.de(rec.geprueft) + '. Die Angaben liegen jetzt in Kenjo.' : 'Abgeschickt am ' + L.de(rec.eingereicht) + '. Die Personalabteilung sieht sie durch und meldet sich, falls etwas fehlt.', pille(R.FB_STAND[stand], rec.geprueft ? 'erledigt' : 'akzent')) +
+        '<section class="karte polster fb-fertig"><div class="meldung ok">' + icon('haken') + '<span>' + (neu ? 'Du musst nichts weiter tun. Ändert sich etwas, zum Beispiel deine Bankverbindung, sag der Personalabteilung Bescheid.' : 'Nach der Freigabe ändert man die Angaben in Kenjo. Nimm die Freigabe im Stammdatenblatt zurück, wenn hier noch etwas falsch ist.') + '</span></div>' + fbUebersicht(p, w, c, false, neu ? false : true) + '</section>';
+    }
+    var F = zeigeFehler('f', R.fragebogenFehler(w, c)), H = R.fragebogenHinweise(w), sch = schritte[step - 1], letzter = step === schritte.length, inhalt;
+    if (!letzter) {
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">' + esc(sch.name) + '</h2><p class="unter">' + esc(sch.text) + '</p>' +
+        (step === 3 ? '<div class="meldung info">' + icon('schloss') + '<span>Diese Angaben sind besonders geschützt. Sie liegen später in Kenjo, und nur Personal und Lohnbuchhaltung dürfen sie sehen. ' + wort('datenort', 'Mehr dazu') + '</span></div>' : '') +
+        '<div class="felder">' + sch.felder.map(function (k) { return fbFeld(k, F, H, c, false); }).join('') + '</div>' +
+        (step === 1 && R.unter18(w.geburt, c.eintritt) ? '<div class="meldung info">' + icon('info') + '<span>Du bist an deinem ersten Tag unter 18. Dann gelten kürzere Arbeitszeiten und mehr Urlaub, und wir brauchen vor dem Start die Bescheinigung über die ärztliche Erstuntersuchung.</span></div>' : '') +
+        (step === 5 && !R.fbSicht('hochschule', w, c) ? '' : '');
+    } else {
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">' + (fo.fertig ? 'Alles da. Bitte sieh noch einmal drüber.' : 'Fast geschafft') + '</h2><p class="unter">' + (neu ? 'Mit dem Absenden gehen deine Angaben an die Personalabteilung. Danach liegen sie in Kenjo.' : 'Mit dem Absenden gilt der Fragebogen als ausgefüllt. Danach prüfst du ihn und gibst ihn frei.') + '</p>' +
+        fehlKasten('f', 'Absenden geht, sobald alles da ist.') + fbUebersicht(p, w, c, true, 'form') +
+        '<p class="hinweis fb-legende">' + icon('schloss') + ' Besonders geschützte Angaben sehen später nur Personal und Lohnbuchhaltung. ' + wort('datenort', 'Wo liegt was?') + '</p>';
+    }
+    var fehlt = letzter ? fehlListe('f').length : 0;
+    var fuss = '<div class="form-fuss">' + (step > 1 ? '<button type="button" class="btn sekundaer" data-akt="fZurueck">' + icon('zurueck') + 'Zurück</button>' : '') +
+      '<button type="button" class="btn still" data-akt="fSpaeter">' + icon('uhr') + 'Später weitermachen</button>' +
+      '<span class="form-stand">' + (ui.fZeit ? '<span class="gespeichert">' + icon('haken') + 'Gespeichert um ' + ui.fZeit + '</span>' : 'Schritt ' + step + ' von ' + schritte.length) + '</span>' +
+      '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + 'Absenden' : 'Weiter' + icon('pfeil')) + '</button></div>';
+    return zurueckLink + kopf(neu ? 'Hallo ' + esc(p.vorname) + ', schön, dass du kommst' : 'Fragebogen für ' + esc(p.vorname + ' ' + p.nachname), neu ? 'Ein paar Angaben für deinen Start am ' + L.lang(p.eintritt) + '. Die Reihenfolge ist frei, und alles wird sofort gespeichert. Du kannst jederzeit aufhören und später weitermachen.' : 'Du trägst die Angaben ein, die du auf Papier bekommen hast. Die Reihenfolge ist frei, und alles wird sofort gespeichert.', pille(R.FB_STAND[stand], stand === 'zurueck' ? 'bald' : 'akzent')) +
+      (rec.zurueck && neu ? '<div class="meldung warn">' + icon('warn') + '<span>Die Personalabteilung hat den Fragebogen am ' + L.de(rec.zurueck) + ' zurückgegeben. Bitte sieh deine Angaben noch einmal durch und sende ihn dann wieder ab.</span></div>' : '') +
+      fbBalken(fo) + schritteLeiste('f') +
+      '<form class="karte polster formular fb-form" novalidate data-form="f"><div class="einblenden" data-key="f' + step + '">' + inhalt + '</div>' + fuss + '</form>';
+  }
+  /* Die Karte im Stammdatenblatt: Stand, Prüfung und Freigabe. */
+  function fbKarte(p) {
+    var rec = fbRec(p.id), r = rolle().rolle;
+    if (!rec) return '';
+    if (!darfSensibel()) return '<section class="karte polster kenjo breit"><h2>' + icon('schloss') + 'Persönliche Angaben</h2><p class="unter">Anschrift, Steuer, Sozialversicherung und Bank liegen in Kenjo. Für deine Rolle sind sie nicht sichtbar, und du brauchst sie für deine Schritte nicht.</p></section>';
+    var c = fbCtx(p), w = rec.werte, stand = R.fragebogenStand(rec), fo = R.fragebogenFortschritt(w, c), pers = r === 'Personal', knoepfe = '', satz;
+    if (stand === 'offen') { satz = 'Noch nicht gesendet. Die Person bekommt einen Link an ihre private Adresse.'; knoepfe = '<button type="button" class="btn primaer" data-akt="fbSenden" data-pid="' + p.id + '">' + icon('mail') + 'Fragebogen senden</button><a class="btn sekundaer" href="#/fragebogen/' + p.id + '">' + icon('stift') + 'Selbst eintragen</a>'; }
+    else if (stand === 'gesendet' || stand === 'teilweise' || stand === 'zurueck') { satz = (stand === 'gesendet' ? 'Gesendet am ' + L.de(rec.gesendet) + '. Die Person hat noch nicht angefangen.' : (stand === 'zurueck' ? 'Am ' + L.de(rec.zurueck) + ' zur Korrektur zurückgegeben.' : 'Die Person ist dabei. ' + fehlWort(fo.fehlt.length) + '.')); knoepfe = '<button type="button" class="btn sekundaer" data-akt="fbErinnern" data-pid="' + p.id + '">' + icon('glocke') + 'Erinnern</button><a class="btn sekundaer" href="#/fragebogen/' + p.id + '">' + icon('stift') + 'Selbst eintragen</a>'; }
+    else if (stand === 'vollstaendig') { satz = 'Abgeschickt am ' + L.de(rec.eingereicht) + '. Sieh die Angaben durch und gib sie frei.'; knoepfe = '<button type="button" class="btn primaer" data-akt="fbFreigeben" data-pid="' + p.id + '">' + icon('haken') + 'Geprüft, freigeben</button><button type="button" class="btn sekundaer" data-akt="fbZurueck" data-pid="' + p.id + '">' + icon('zurueck') + 'Zur Korrektur zurückgeben</button><a class="btn still" href="#/fragebogen/' + p.id + '">' + icon('stift') + 'Selbst ändern</a>'; }
+    else { satz = 'Geprüft und freigegeben am ' + L.de(rec.geprueft) + '. Die Angaben liegen in Kenjo.'; knoepfe = '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button>'; }
+    return '<section class="karte polster fb-karte breit" id="fragebogen"><div class="fb-karte-kopf"><div><h2>Fragebogen und persönliche Angaben ' + wort('fragebogen') + '</h2><p class="unter">' + esc(satz) + '</p></div>' + pille(R.FB_STAND[stand], stand === 'geprueft' ? 'erledigt' : (stand === 'vollstaendig' ? 'akzent' : (stand === 'zurueck' ? 'bald' : 'geplant'))) + '</div>' +
+      (stand === 'geprueft' ? '' : fbBalken(fo, 'Alle Pflichtangaben sind da.')) + (pers ? '<div class="fb-knoepfe">' + knoepfe + '</div>' : '') +
+      '<details class="fb-details"' + (stand === 'vollstaendig' || ui.fbAuf === p.id ? ' open' : '') + '><summary>' + icon('pfeil') + 'Angaben ansehen</summary><p class="hinweis">' + icon('schloss') + ' Geschützte Angaben sind verdeckt. Ein Klick auf „Anzeigen“ deckt sie nach einer Rückfrage auf, und Kontor vermerkt das im Verlauf. Alle Werte hier sind erfunden.</p>' + fbUebersicht(p, w, c, false, true) + '</details></section>';
   }
 
   /* ---------- Seite: Einstellungen ---------- */
@@ -1387,7 +1493,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen };
+  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
   var zeichnet = false, zeichneNochmal = false;
@@ -1399,6 +1505,7 @@
   }
   function zeichneJetzt(neu) {
     if (FORMULARE[route.seite]) speichereEntwurf();
+    if (rolle().rolle === 'Neu' && (route.seite !== 'fragebogen' || route.id)) { location.hash = '#/fragebogen'; return; }
     var html = darfSeite(route.seite) ? (SEITEN[route.seite] || sUebersicht)() : sGesperrt();
     var ziel = $('ansicht');
     if (neu) { ziel.innerHTML = '<div class="seiteninhalt einblenden">' + html + '</div>'; }
@@ -1460,6 +1567,11 @@
   /* ---------- Was nach einer Eingabe mitgezogen wird ---------- */
   function nachSetzen(pfad, wert) {
     var e = ui.e, a = ui.a, x = ui.x, p;
+    if (pfad.indexOf('f.') === 0) {
+      var rec = fbRec(ui.fPid);
+      if (rec) { rec.angefangen = true; ui.fZeit = uhr(); if (pfad === 'f.svKeine' && wert) { rec.werte.svNummer = ''; } speichern(); }
+      return;
+    }
     if (pfad === 'e.art') {
       var ea = R.art(wert);
       e.typ = ea ? ea.typ : ''; e.stunden = R.standardStunden(wert, vollzeit()); e.probezeit = ea ? ea.probe : 6;
@@ -1556,7 +1668,7 @@
     kalHeute: function () { ui.kTag = HEUTE; ui.kNur = 'alle'; zeichne(); },
     drucken: function () { window.print(); },
     sichtPersonal: function () { setzeSicht('Personal', 0); },
-    umschalten: function (el) { setze(ui, el.dataset.pfad, !lese(ui, el.dataset.pfad)); zeichne(); },
+    umschalten: function (el) { var neu = !lese(ui, el.dataset.pfad); setze(ui, el.dataset.pfad, neu); nachSetzen(el.dataset.pfad, neu); zeichne(); },
     hFilter: function (el) { ui.hFilter = ui.hFilter === el.dataset.wert ? 'alle' : el.dataset.wert; zeichne(); AKT.rolleZu({ dataset: { ziel: 'aufgaben' } }); },
     rolleZu: function (el) { var z = $(el.dataset.ziel); if (z) { z.scrollIntoView({ behavior: 'smooth', block: 'start' }); z.classList.remove('aufblitzen'); void z.offsetWidth; z.classList.add('aufblitzen'); } },
     planVerlaengern: function (el) {
@@ -1596,6 +1708,67 @@
     },
     /* Eintritt */
     eStufe: function (el) { geheStufe('e', Number(el.dataset.nr)); },
+    fStufe: function (el) { geheStufe('f', Number(el.dataset.nr)); speichern(); },
+    fZurueck: function () { if (ui.f.step > 1) { geheStufe('f', ui.f.step - 1); speichern(); } },
+    fSpaeter: function () {
+      speichern();
+      if (rolle().rolle === 'Neu') toast('Alles ist gespeichert. Mit deinem Link machst du weiter, wann es passt.', 'ok');
+      else { geheZu('#/person/' + ui.fPid); toast('Der Stand ist gespeichert. Du machst im Stammdatenblatt weiter.', 'ok'); }
+    },
+    fWeiter: function () {
+      var w = ui.f, pid = ui.fPid, rec = fbRec(pid), p = L.person(d, pid), neu = rolle().rolle === 'Neu', von = KP.FRAGEBOGEN.schritte.length;
+      if (!rec || !p) return;
+      if (w.step < von) { geheStufe('f', w.step + 1); speichern(); return; }
+      if (fehlListe('f').length) { ui.fVersuch.alle = true; zeichne(); zeigeFehlKasten(); return; }
+      frage({ titel: 'Fragebogen absenden?', text: neu ? 'Deine Angaben gehen an die Personalabteilung. Danach kannst du sie hier nicht mehr ändern.' : 'Der Fragebogen von ' + p.vorname + ' ' + p.nachname + ' gilt dann als ausgefüllt. Du prüfst ihn im Stammdatenblatt und gibst ihn frei.', okLabel: 'Absenden', ok: function () {
+        if (rec.eingereicht) return;
+        rec.eingereicht = HEUTE; rec.zurueck = ''; rec.angefangen = true; rec.quelle = neu ? 'person' : 'papier'; if (!rec.gesendet && !neu) rec.gesendet = HEUTE;
+        fbNotiz(pid, neu ? 'Fragebogen ausgefüllt' : 'Fragebogen vom Papier eingetragen', neu ? 'Neue Person' : 'Personal');
+        ui.fVersuch = {}; ui.fZeit = ''; speichern();
+        if (neu) { zeichne(true); window.scrollTo(0, 0); toast('Danke. Deine Angaben sind bei der Personalabteilung.', 'ok'); }
+        else { ui.fbAuf = pid; geheZu('#/person/' + pid); toast('Eingetragen. Jetzt kannst du prüfen und freigeben.', 'ok'); }
+      } });
+    },
+    fbSenden: function (el) {
+      var pid = Number(el.dataset.pid), p = L.person(d, pid), rec = fbRec(pid); if (!p || !rec || !istPersonal()) return;
+      if (!p.privatMail) { toast('Für ' + p.vorname + ' fehlt die private E-Mail-Adresse. Trag die Angaben selbst ein oder ergänze die Adresse.', 'warn'); return; }
+      frage({ titel: 'Fragebogen senden?', text: p.vorname + ' bekommt einen Link, der nur einmal gilt und nach 14 Tagen abläuft.', okLabel: 'Link senden',
+        inhalt: dl([['An', p.privatMail], ['Darin', 'Anschrift, Steuer, Sozialversicherung, Bank'], ['Dazu', 'Infoblatt zum Datenschutz']]) + '<p class="modal-danach">Im Prototyp geht keine Mail raus. Sieh dir den Fragebogen oben über „Ansicht als: Neue Person“ an.</p>',
+        ok: function () {
+          var vorher = merke(), v = fbVorgang(pid);
+          rec.gesendet = HEUTE; fbNotiz(pid, 'Fragebogen gesendet', 'Personal'); if (v) { setzeSchritt(v, 'unterlagen', true); ui.gehalten[v.id + '-unterlagen'] = true; }
+          speichern(); zeichne(); toast('Der Link ist unterwegs zu ' + p.vorname + '.', 'ok', zurueckAuf(vorher));
+        } });
+    },
+    fbErinnern: function (el) { var p = L.person(d, Number(el.dataset.pid)); if (!p || !istPersonal()) return; fbNotiz(p.id, 'An den Fragebogen erinnert', 'Personal'); speichern(); toast(p.vorname + ' hat eine Erinnerung bekommen (im Prototyp nur angedeutet).', 'ok'); },
+    fbFreigeben: function (el) {
+      var pid = Number(el.dataset.pid), p = L.person(d, pid), rec = fbRec(pid); if (!p || !rec || !istPersonal() || !rec.eingereicht) return;
+      var fo = R.fragebogenFortschritt(rec.werte, fbCtx(p));
+      if (!fo.fertig) { toast('Es fehlen noch Angaben. Gib den Fragebogen zurück oder trag sie selbst ein.', 'warn'); return; }
+      frage({ titel: 'Angaben freigeben?', text: 'Du bestätigst, dass du die Angaben von ' + p.vorname + ' ' + p.nachname + ' durchgesehen hast.', okLabel: 'Freigeben',
+        inhalt: '<p class="modal-danach">Danach liegen sie in Kenjo, und die Lohnbuchhaltung kann anmelden. Geburtsdatum und Mobilnummer übernimmt Kontor ins Stammdatenblatt.</p>',
+        ok: function () {
+          var vorher = merke(), v = fbVorgang(pid), w = rec.werte, mob = L.mobil(w.mobil, p.land);
+          rec.geprueft = HEUTE; p.geburt = w.geburt; if (mob.ok && mob.wert) p.mobil = mob.wert; if (w.privatMail) p.privatMail = L.sauber(w.privatMail); if (w.immaBis) p.immaBis = w.immaBis;
+          fbNotiz(pid, 'Fragebogen geprüft und freigegeben', 'Personal'); if (v) { setzeSchritt(v, 'unterlagen', true); setzeSchritt(v, 'fbPruefen', true); }
+          ui.fbOffen = {}; speichern(); zeichne(); toast('Freigegeben. Die Angaben von ' + p.vorname + ' liegen jetzt in Kenjo.', 'ok', zurueckAuf(vorher));
+        } });
+    },
+    fbZurueck: function (el) {
+      var pid = Number(el.dataset.pid), p = L.person(d, pid), rec = fbRec(pid); if (!p || !rec || !istPersonal()) return;
+      frage({ titel: 'Zur Korrektur zurückgeben?', text: p.vorname + ' kann den Fragebogen dann wieder bearbeiten und noch einmal absenden.', okLabel: 'Zurückgeben', ok: function () {
+        var vorher = merke(); rec.eingereicht = ''; rec.zurueck = HEUTE; fbNotiz(pid, 'Fragebogen zur Korrektur zurückgegeben', 'Personal'); speichern(); zeichne();
+        toast(p.vorname + ' kann den Fragebogen wieder bearbeiten.', 'ok', zurueckAuf(vorher));
+      } });
+    },
+    fbZeige: function (el) {
+      var pid = Number(el.dataset.pid), k = el.dataset.key, p = L.person(d, pid), f = KP.FRAGEBOGEN.felder[k]; if (!p || !f || !darfSensibel()) return;
+      frage({ titel: f.label + ' anzeigen?', text: 'Du siehst gleich die Angabe von ' + p.vorname + ' ' + p.nachname + ' im Klartext. Kontor vermerkt im Verlauf, dass du sie angesehen hast.', okLabel: 'Anzeigen', ok: function () {
+        ui.fbOffen[pid + ':' + k] = true; ui.fbAuf = pid; fbNotiz(pid, 'Angesehen: ' + f.label); speichern(); zeichne();
+        var b = $('ansicht').querySelector('[data-akt="fbVerdecken"][data-key="' + k + '"]'); if (b) b.focus({ preventScroll: true });
+      } });
+    },
+    fbVerdecken: function (el) { delete ui.fbOffen[el.dataset.pid + ':' + el.dataset.key]; zeichne(); var b = $('ansicht').querySelector('[data-akt="fbZeige"][data-key="' + el.dataset.key + '"]'); if (b) b.focus({ preventScroll: true }); },
     tagUm: function (el) {
       var pfad = el.dataset.pfad, liste = (lese(ui, pfad) || []).slice(), w = Number(el.dataset.wert), i = liste.indexOf(w);
       if (i >= 0) liste.splice(i, 1); else liste.push(w);
@@ -1638,6 +1811,7 @@
           if (e.typ === 'Werkstudent') p.planBis = L.planEnde(e.eintritt);
           if (e.befristet && e.art !== 'azubi') p.befristetBis = e.befristetBis;
           d.personen.push(p);
+          if (R.fbNoetig(e.art)) { d.fragebogen = d.fragebogen || {}; d.fragebogen[pid] = { werte: R.fragebogenVorbelegt(p, e.erlaubnis) }; }
           d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim(), erlaubnis: e.erlaubnis || 'nein' }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
           if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Zu bestellen' });
           ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
@@ -2013,11 +2187,12 @@
   document.addEventListener('change', function (ev) {
     if (ev.target.id === 'sichtRolle') setzeSicht(ev.target.value, rolle().pid, 'sichtRolle');
     if (ev.target.id === 'sichtPid') setzeSicht('Teamleitung', Number(ev.target.value), 'sichtPid');
+    if (ev.target.id === 'sichtNeu') setzeSicht('Neu', Number(ev.target.value), 'sichtNeu');
   });
   document.addEventListener('submit', function (ev) {
     var f = ev.target.dataset.form; if (!f) return;
     ev.preventDefault();
-    ({ e: AKT.eWeiter, a: AKT.aWeiter, x: AKT.xMelden, g: AKT.gNeuSpeichern })[f]();
+    ({ e: AKT.eWeiter, a: AKT.aWeiter, x: AKT.xMelden, g: AKT.gNeuSpeichern, f: AKT.fWeiter })[f]();
   });
   function fangeTab(ev, ort) {
     var f = ort.querySelectorAll('button, select, input, textarea, summary, a[href]'); if (!f.length) return;
@@ -2106,6 +2281,7 @@
   var aktHash = location.hash || '#/uebersicht';
   window.addEventListener('hashchange', function () {
     if (ui.hashStumm) { ui.hashStumm = false; return; }
+    ui.fbOffen = {};
     var ziel = location.hash;
     if (!ui.darfWeg && ungespeichert() && zielSeite(ziel) !== route.seite) {
       try { history.replaceState(null, '', aktHash); } catch (err) { ui.hashStumm = true; location.hash = aktHash; }

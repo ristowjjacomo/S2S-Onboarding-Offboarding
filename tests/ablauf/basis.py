@@ -10,7 +10,7 @@ c = None
 
 MEHR_JS = r"""
 T.verlasse = function (sel) { const e = document.querySelector(sel); if (!e) throw new Error('kein Feld: ' + sel); e.focus(); e.blur(); return true; };
-T.waehle = function (sel, wert) { const e = document.querySelector(sel); if (!e) throw new Error('keine Liste: ' + sel); e.focus(); e.value = wert; e.dispatchEvent(new Event('input', {bubbles: true})); e.blur(); return true; };
+T.waehle = function (sel, wert) { const e = document.querySelector(sel); if (!e) throw new Error('keine Liste: ' + sel); e.focus(); e.value = wert; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); e.blur(); return true; };
 /* Felder, die in derselben Rasterzeile stehen, müssen dieselbe Oberkante haben. Gibt die Abweichungen zurück. */
 T.schief = function () {
   const aus = [];

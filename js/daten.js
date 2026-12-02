@@ -156,6 +156,62 @@ KP.PFLICHTEN.uebernahme = { titel: 'Weiterarbeit nach der Ausbildung',
   grund: 'Wird die Person nach dem Ende der Ausbildung weiter beschäftigt, ohne dass etwas vereinbart ist, entsteht ein unbefristetes Arbeitsverhältnis.',
   frist: 'vor dem Ende der Ausbildung', quelle: 'Berufsbildungsgesetz § 24', url: 'https://www.gesetze-im-internet.de/bbig_2005/__24.html' };
 
+/* Der Fragebogen der neuen Person. ort: wo die Angabe später liegt. sensibel: in Kontor nur verdeckt sichtbar. */
+KP.DATENORT = {
+  kenjo: { name: 'Kenjo', text: 'Liegt später in Kenjo. Sehen dürfen es Personal und Lohn.' },
+  kenjoS: { name: 'Kenjo', text: 'Wird in Kenjo gespeichert und ist besonders geschützt. Sehen dürfen es nur Personal und Lohn.' },
+  m365: { name: 'Microsoft 365', text: 'Steht später im Adressbuch. Sehen können es alle im Unternehmen.' },
+  kontor: { name: 'Kontor', text: 'Merkt sich Kontor, bis du dein Konto hast. Sehen darf es nur Personal.' }
+};
+KP.FRAGEBOGEN = {
+  schritte: [
+    { k: 'person', name: 'Zu dir', text: 'So stehst du später in den Unterlagen.', felder: ['vorname', 'nachname', 'geburtsname', 'geburt', 'geburtsort', 'geburtsland', 'geschlecht', 'staat', 'vertreter'] },
+    { k: 'kontakt', name: 'Anschrift', text: 'Wohin die Post geht und wie wir dich erreichen.', felder: ['strasse', 'plz', 'ort', 'wohnland', 'privatMail', 'mobil', 'notfallName', 'notfallTel'] },
+    { k: 'steuer', name: 'Steuer und Versicherung', text: 'Das braucht die Lohnbuchhaltung für deine erste Abrechnung.', felder: ['steuerId', 'hauptjob', 'svNummer', 'svKeine', 'kassenart', 'kasse', 'kinder', 'schwerbehindert', 'weitere', 'weitereText'] },
+    { k: 'bank', name: 'Bank', text: 'Auf dieses Konto kommt dein Gehalt.', felder: ['inhaber', 'iban', 'bic'] },
+    { k: 'weiteres', name: 'Weitere Angaben', text: 'Ein paar letzte Fragen.', felder: ['hochschule', 'immaBis', 'vorjob', 'vorUrlaub', 'vorBescheinigung', 'erlaubnis'] },
+    { k: 'absenden', name: 'Absenden', text: '', felder: [] }
+  ],
+  felder: {
+    vorname: { label: 'Vorname', ort: 'm365', platz: 'z. B. Nora', mehr: ' autocomplete="given-name" maxlength="60"' },
+    nachname: { label: 'Nachname', ort: 'm365', platz: 'z. B. Lindqvist', mehr: ' autocomplete="family-name" maxlength="60"' },
+    geburtsname: { label: 'Geburtsname', ort: 'kenjo', platz: 'falls anders als der Nachname', mehr: ' maxlength="60"', wofuer: 'Die Sozialversicherungsnummer hängt am Geburtsnamen. Heißt du heute anders, brauchen wir beide Namen.' },
+    geburt: { label: 'Geburtsdatum', ort: 'kenjo', typ: 'date', mehr: ' min="1940-01-01" autocomplete="bday"' },
+    geburtsort: { label: 'Geburtsort', ort: 'kenjo', platz: 'z. B. Rostock', mehr: ' maxlength="60"', wofuer: 'Geburtsort und Geburtsland braucht die Rentenversicherung, wenn sie dir zum ersten Mal eine Nummer gibt.' },
+    geburtsland: { label: 'Geburtsland', ort: 'kenjo', platz: 'z. B. Deutschland', mehr: ' maxlength="60"' },
+    geschlecht: { label: 'Geschlecht', ort: 'kenjo', typ: 'wahl', optionen: [{ w: 'w', t: 'Weiblich' }, { w: 'm', t: 'Männlich' }, { w: 'd', t: 'Divers' }, { w: 'x', t: 'Ohne Angabe' }], hinweis: 'So wie es im Ausweis oder im Geburtenregister steht. Die Krankenkasse verlangt die Angabe für die Anmeldung.' },
+    staat: { label: 'Staatsangehörigkeit', ort: 'kenjo', platz: 'z. B. deutsch', mehr: ' maxlength="60"', wofuer: 'Die Angabe gehört zur Meldung an die Krankenkasse. Sie hat keinen Einfluss auf deinen Vertrag.' },
+    vertreter: { label: 'Erziehungsberechtigte Person', ort: 'kenjo', platz: 'Vorname und Nachname', mehr: ' maxlength="80"', breit: true },
+    strasse: { label: 'Straße und Hausnummer', ort: 'kenjo', platz: 'z. B. Hafenstraße 12', mehr: ' autocomplete="street-address" maxlength="80"', breit: true },
+    plz: { label: 'Postleitzahl', ort: 'kenjo', platz: 'z. B. 18055', mehr: ' autocomplete="postal-code" inputmode="numeric" maxlength="10"' },
+    ort: { label: 'Ort', ort: 'kenjo', platz: 'z. B. Rostock', mehr: ' autocomplete="address-level2" maxlength="60"' },
+    wohnland: { label: 'Land', ort: 'kenjo', typ: 'liste', optionen: ['Deutschland', 'Österreich', 'Schweiz', 'Frankreich', 'Niederlande', 'Polen', 'Dänemark', 'Anderes Land'], breit: true },
+    privatMail: { label: 'Private E-Mail-Adresse', ort: 'kontor', typ: 'email', platz: 'name@beispiel.de', mehr: ' autocomplete="email" maxlength="254"', wofuer: 'Bis zu deinem ersten Tag hast du noch keine Adresse von uns. An die private Adresse gehen die Willkommensmail und der Link zu diesem Fragebogen.' },
+    mobil: { label: 'Mobilnummer', ort: 'm365', typ: 'tel', platz: '+49 151 5550100', mehr: ' autocomplete="tel" inputmode="tel" maxlength="24"', wofuer: 'Für die Anmeldung mit zwei Schritten und falls am ersten Tag etwas dazwischenkommt.' },
+    notfallName: { label: 'Notfallkontakt', ort: 'kenjo', platz: 'Wen sollen wir anrufen?', mehr: ' maxlength="80"', wofuer: 'Falls dir bei der Arbeit etwas passiert. Die Angabe ist freiwillig, und du kannst sie jederzeit löschen lassen.' },
+    notfallTel: { label: 'Telefon des Notfallkontakts', ort: 'kenjo', typ: 'tel', platz: '+49 30 5550100', mehr: ' inputmode="tel" maxlength="24"' },
+    steuerId: { label: 'Steuer-ID', ort: 'kenjoS', sensibel: true, maske: 'steuer', platz: '11 Ziffern', breit: true, mehr: ' inputmode="numeric" maxlength="16" autocomplete="off"', wofuer: 'Mit der Steuer-ID ruft die Lohnbuchhaltung deine Steuerklasse beim Finanzamt ab. Du findest sie auf der letzten Lohnabrechnung oder im Brief vom Bundeszentralamt für Steuern.' },
+    hauptjob: { label: 'Ist das deine Hauptbeschäftigung?', ort: 'kenjoS', typ: 'wahl', optionen: [{ w: 'haupt', t: 'Ja, Hauptbeschäftigung' }, { w: 'neben', t: 'Nein, Nebenjob' }], hinweis: 'Bei einem Nebenjob rechnet das Finanzamt mit Steuerklasse 6.' },
+    svNummer: { label: 'Sozialversicherungsnummer', ort: 'kenjoS', sensibel: true, maske: 'sv', platz: 'z. B. 65 010100 T 008', breit: true, mehr: ' maxlength="18" autocomplete="off"', wofuer: 'Unter dieser Nummer führt die Rentenversicherung dein Konto. Sie steht auf dem Sozialversicherungsausweis und auf jeder Lohnabrechnung.' },
+    svKeine: { label: 'Ich habe noch keine Nummer', ort: 'kenjoS', typ: 'schalter', hinweis: 'Dann beantragt die Lohnbuchhaltung sie für dich. Dafür brauchen wir Geburtsort und Geburtsname.' },
+    kassenart: { label: 'Wie bist du krankenversichert?', ort: 'kenjoS', typ: 'wahl', optionen: [{ w: 'gesetzlich', t: 'Gesetzlich' }, { w: 'privat', t: 'Privat' }] },
+    kasse: { label: 'Krankenkasse', ort: 'kenjoS', platz: 'Name der Kasse', mehr: ' maxlength="80"', breit: true, wofuer: 'Bei deiner Krankenkasse melden wir dich an. Sie zieht auch die Beiträge zur Renten- und Arbeitslosenversicherung ein.' },
+    kinder: { label: 'Kinder', ort: 'kenjoS', sensibel: true, typ: 'zahl', platz: 'Anzahl', breit: true, mehr: ' min="0" max="15" step="1" inputmode="numeric"', wofuer: 'Mit Kindern sinkt dein Beitrag zur Pflegeversicherung. Seit Juli 2025 ruft die Lohnbuchhaltung die Zahl digital ab. Du kannst sie hier schon nennen, musst es aber nicht.' },
+    schwerbehindert: { label: 'Schwerbehinderung', ort: 'kenjoS', sensibel: true, typ: 'wahl', frei: true, optionen: [{ w: '', t: 'Keine Angabe' }, { w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }], hinweis: 'Freiwillig. Bei „Ja“ bekommst du zusätzliche Urlaubstage. Niemand außer Personal und Lohn sieht die Angabe.' },
+    weitere: { label: 'Arbeitest du noch woanders?', ort: 'kenjoS', typ: 'wahl', optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }], hinweis: 'Auch Minijobs zählen. Die Sozialversicherung rechnet alle Jobs zusammen.' },
+    weitereText: { label: 'Wo und mit welchem Verdienst?', ort: 'kenjoS', sensibel: true, mehrzeilig: true, platz: 'z. B. Minijob im Café, 400 Euro im Monat', mehr: ' maxlength="300"', breit: true },
+    inhaber: { label: 'Kontoinhaber/in', ort: 'kenjoS', platz: 'Vorname und Nachname', mehr: ' maxlength="80"', breit: true },
+    iban: { label: 'IBAN', ort: 'kenjoS', sensibel: true, maske: 'iban', platz: 'DE00 0000 0000 0000 0000 00', mehr: ' maxlength="42" autocomplete="off" autocapitalize="characters"' },
+    bic: { label: 'BIC', ort: 'kenjoS', platz: 'z. B. MARKDEF1100', mehr: ' maxlength="11" autocomplete="off" autocapitalize="characters"' },
+    hochschule: { label: 'Hochschule', ort: 'kenjo', platz: 'z. B. Universität Rostock', mehr: ' maxlength="100"' },
+    immaBis: { label: 'Eingeschrieben bis', ort: 'kenjo', typ: 'date', hinweis: 'Das Ende des Semesters auf deiner Bescheinigung.' },
+    vorjob: { label: 'Warst du in diesem Jahr schon woanders angestellt?', ort: 'kenjo', typ: 'wahl', optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }], hinweis: 'Urlaub, den du dort schon hattest, zählt für dieses Jahr mit.' },
+    vorUrlaub: { label: 'Urlaubstage dort in diesem Jahr', ort: 'kenjo', typ: 'zahl', platz: 'z. B. 12', mehr: ' min="0" max="40" step="0.5" inputmode="decimal"' },
+    vorBescheinigung: { label: 'Urlaubsbescheinigung', ort: 'kenjo', typ: 'wahl', schmal: true, optionen: [{ w: 'da', t: 'Habe ich' }, { w: 'spaeter', t: 'Reiche ich nach' }] },
+    erlaubnis: { label: 'Brauchst du eine Arbeitserlaubnis?', ort: 'kenjo', typ: 'wahl', optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Bei „Ja“ oder „Weiß ich noch nicht“ meldet sich die Personalabteilung bei dir.' }
+  }
+};
+
 /* „Was bedeutet das?“: kurze Erklärungen für Begriffe, die neu sein könnten. */
 KP.WORTE = {
   kenjo: { titel: 'Kenjo', text: 'Kenjo ist unser Personalsystem. Dort liegen Verträge, Anschrift, Bankdaten und Urlaub. Kontor speichert davon nichts.', mehr: 'Steht an einem Schritt „in Kenjo erledigen“, dann machst du ihn dort und hakst ihn hier nur ab.' },
@@ -176,6 +232,8 @@ KP.WORTE = {
   art: { titel: 'Beschäftigungsart und Kontor-Typ', text: 'Die Beschäftigungsart sagt, wie jemand bei uns arbeitet: Vollzeit, Teilzeit, als Werkstudent, in Ausbildung, im Praktikum, im Minijob, als Freelancer oder über einen Dienstleister im Ausland.', mehr: 'Kontor selbst kennt vier Typen: Mitarbeiter, Werkstudent, Freelancer und EOR. Jede Art gehört zu einem davon. Danach richten sich Lizenzen und Gruppen.' },
   urlaub: { titel: 'So rechnet Kontor den Urlaub', text: 'Im Vertrag steht der Urlaub für eine 5-Tage-Woche. Arbeitet jemand an weniger Tagen, rechnen wir um: 30 Tage bei 5 Tagen sind 18 Tage bei 3 Tagen. Die freie Zeit in Wochen bleibt gleich.', mehr: 'Im Eintrittsjahr und im Austrittsjahr gibt es ein Zwölftel je vollem Monat. Ab einem halben Tag runden wir auf. Unter das gesetzliche Minimum von 4 Tagen je Arbeitstag pro Woche geht es nie.' },
   jugend: { titel: 'Unter 18 Jahren', text: 'Für Jugendliche gilt der Jugendarbeitsschutz: höchstens 8 Stunden am Tag und 40 in der Woche, 5 Tage, zwischen 6 und 20 Uhr, mehr Urlaub.', mehr: 'Vor dem ersten Tag brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Kontor erkennt das am Geburtsdatum und plant die Schritte ein.' },
+  fragebogen: { titel: 'Fragebogen', text: 'Die neue Person trägt ihre Angaben selbst ein: Anschrift, Steuer-ID, Krankenkasse, Bankverbindung. Du prüfst sie und gibst sie frei.', mehr: 'Vor dem ersten Tag hat die Person noch kein Konto bei uns. Sie bekommt deshalb einen Link an ihre private Adresse, der nur einmal gilt. Bringt sie die Angaben auf Papier, trägst du sie selbst ein.' },
+  datenort: { titel: 'Wo die Angabe später liegt', text: 'Kenjo ist das Personalsystem. Dort liegen alle sensiblen Angaben wie Steuer-ID, Sozialversicherung, Bank und Gesundheit. Sehen dürfen sie nur Personal und Lohn.', mehr: 'In Microsoft 365 stehen Name und dienstliche Nummer, die sieht jeder im Unternehmen. Kontor merkt sich nur die private Adresse, bis die Person ihr Konto hat.' },
   rolle: { titel: 'Ansicht als', text: 'Hier im Prototyp schaltest du um, wie Kontor für die IT, das Hardware-Team, Lohn und Buchhaltung oder eine Teamleitung aussieht.', mehr: 'In Kontor gibt es den Umschalter nicht. Dort entscheidet die Anmeldung.' },
   unterweisung: { titel: 'Wie oft ist was fällig?', text: 'Die Einweisung in den Arbeitsschutz wiederholt sich jedes Jahr. Die Augenuntersuchung bieten wir nach dem ersten Jahr und danach alle drei Jahre an. Die Immatrikulation brauchen wir zu jedem Semester, den Arbeitsplan alle drei Monate.', mehr: 'Grundlagen und Quellen stehen in docs/RECHERCHE.md. Was im Einzelfall gilt, prüft die Personalabteilung.' }
 };
@@ -198,7 +256,8 @@ KP.vorlagenStandard = function () {
     Eintritt: [
       T('vertrag', 'pre', 'Vertrag erstellen und zur Unterschrift senden', 'Personal', -28, 'Kenjo', '', 'Im Vertrag stehen alle Punkte, die das Gesetz verlangt. Dann ist der Nachweis damit erledigt.', { pflicht: 'nachweis', frist: 'nachweis' }),
       T('signatur', 'pre', 'Unterschriebenen Vertrag ablegen', 'Personal', -21, 'Kenjo', '', 'Erst mit beiden Unterschriften steht der Start fest. Vorher lohnt keine Bestellung.'),
-      T('unterlagen', 'pre', 'Angaben für die Lohnabrechnung anfordern', 'Personal', -21, 'Kenjo', 'angestellt', 'Steuer-ID, Krankenkasse, Sozialversicherungsnummer und Bankverbindung. Das Infoblatt zum Datenschutz geht gleich mit.', { pflicht: 'dsInfo' }),
+      T('unterlagen', 'pre', 'Fragebogen an die neue Person senden', 'Personal', -21, 'Kontor', 'angestellt', 'Die Person trägt Anschrift, Steuer-ID, Krankenkasse, Sozialversicherungsnummer und Bankverbindung selbst ein. Das Infoblatt zum Datenschutz geht gleich mit.', { pflicht: 'dsInfo' }),
+      T('fbPruefen', 'pre', 'Fragebogen prüfen und freigeben', 'Personal', -10, 'Kontor', 'angestellt', 'Nach deiner Freigabe liegen die Angaben in Kenjo, und die Lohnbuchhaltung kann anmelden.'),
       T('status', 'pre', 'Prüfen, ob die Person wirklich selbstständig arbeitet', 'Personal', -21, 'Gespräch', 'freelancer', 'Feste Arbeitszeiten, Anweisungen und ein fester Platz im Team sprechen dagegen. Im Zweifel klärt das die Rentenversicherung, sonst drohen Nachzahlungen.'),
       T('eor', 'pre', 'Vertrag und Start mit dem Dienstleister abstimmen', 'Personal', -21, 'Outlook', 'eor', 'Arbeitgeber ist der Dienstleister im Ausland. Er macht Vertrag, Lohn und Anmeldung dort. Wir kümmern uns um Zugänge, Gerät und Einarbeitung.'),
       T('bestellen', 'pre', 'Gerät bestellen', 'Hardware', -21, 'Geräte', 'geraet', 'Früh genug, damit es vor dem ersten Tag da ist. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als bestellt markiert ist.'),
@@ -292,16 +351,25 @@ KP.vorlagenStandard = function () {
    Die Beispiele zeigen jede Phase einmal: vor dem ersten Tag, erste Woche, Orientierung, kurz vor Ende der Probezeit,
    Austritt in der Übergabe, Austritt in der Nachbereitung, Wechsel in der Vorbereitung. */
 KP.beispieldaten = function () {
+  var FB = function (o) { var w = KP.regeln.fragebogenLeer(); Object.keys(o).forEach(function (k) { w[k] = o[k]; }); return w; };
   var N = 'Nordlicht Software', L = KP.logik;
   var d = {
     version: 7,
     einstellungen: { vollzeit: 40, urlaub: 30 },
+    /* Erfundene Werte. Die Steuer-IDs beginnen mit 0, das sind Testnummern. Die IBANs gehören zu keinem echten Konto. */
+    fragebogen: {
+      1: { gesendet: '2026-11-25', angefangen: true, eingereicht: '2026-11-30', werte: FB({ step: 6, vorname: 'Lena', nachname: 'Hoffmann', geburt: '1998-03-14', geburtsort: 'Musterstadt', geburtsland: 'Deutschland', geschlecht: 'w', staat: 'deutsch', strasse: 'Beispielweg 1', plz: '90762', ort: 'Fürth', privatMail: 'lena.hoffmann@beispiel.example', mobil: '+49 151 555 0101', notfallName: 'Petra Hoffmann', notfallTel: '+49 151 555 0191',
+        steuerId: '01234567888', hauptjob: 'haupt', svNummer: '12140398H518', kassenart: 'gesetzlich', kasse: 'Beispiel-Krankenkasse', kinder: 0, weitere: 'nein', inhaber: 'Lena Hoffmann', iban: 'DE50100000000000000001', bic: 'MARKDEF1100', vorjob: 'ja', vorUrlaub: 0, vorBescheinigung: 'spaeter', erlaubnis: 'nein' }) },
+      2: { gesendet: '2026-11-28', angefangen: true, werte: FB({ step: 3, vorname: 'Tim', nachname: 'Becker', geburt: '2003-07-23', geburtsort: 'Musterstadt', geburtsland: 'Deutschland', geschlecht: 'm', staat: 'deutsch', strasse: 'Beispielweg 2', plz: '23966', ort: 'Wismar', privatMail: 'tim.becker@beispiel.example', kassenart: 'gesetzlich', inhaber: 'Tim Becker', erlaubnis: 'offen' }) },
+      12: { gesendet: '2026-10-27', angefangen: true, eingereicht: '2026-11-02', geprueft: '2026-11-04', werte: FB({ step: 6, vorname: 'Elif', nachname: 'Demir', geburt: '1995-09-09', geburtsort: 'Musterstadt', geburtsland: 'Deutschland', geschlecht: 'w', staat: 'deutsch', strasse: 'Beispielweg 12', plz: '90762', ort: 'Fürth', privatMail: 'elif.demir@beispiel.example', mobil: '+49 151 555 0112',
+        steuerId: '09876543220', hauptjob: 'haupt', svNummer: '13090995D524', kassenart: 'gesetzlich', kasse: 'Beispiel-Krankenkasse', kinder: 1, schwerbehindert: 'nein', weitere: 'nein', inhaber: 'Elif Demir', iban: 'DE23100000000000000002', bic: 'MARKDEF1100', vorjob: 'ja', vorUrlaub: 22, vorBescheinigung: 'da', erlaubnis: 'ja' }) }
+    },
     mailVorlage: KP.MAIL_VORLAGE,
     naechste: { p: 40, v: 20, g: 20 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
     personen: [
-      { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example' },
+      { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example', geburt: '1998-03-14' },
       { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', befristetBis: '2027-09-30', probezeit: 3, stunden: 16, tageZahl: 2, verteilung: 'fest', tage: [2, 4], planBis: '2027-03-27', immaBis: '', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
       { id: 3, vorname: 'Sara', nachname: 'Yilmaz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Marketing Managerin', chef: 6, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2023-04-01', probezeit: 0, stunden: 40, austritt: '2026-12-31', mobil: '+49 151 555 0103' },
       { id: 4, vorname: 'Jonas', nachname: 'Weber', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2024-09-01', probezeit: 0, stunden: 40, mobil: '+49 151 555 0104' },
@@ -312,7 +380,7 @@ KP.beispieldaten = function () {
       { id: 9, vorname: 'Mia', nachname: 'Schuster', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudentin Entwicklung', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2025-10-01', probezeit: 0, stunden: 20, tageZahl: 3, verteilung: 'fest', tage: [1, 2, 3], planBis: '2026-12-15', immaBis: '2027-03-31' },
       { id: 10, vorname: 'Noah', nachname: 'Klein', typ: 'Werkstudent', unternehmen: N, team: 'Testing', position: 'Werkstudent Testing', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-03-01', probezeit: 0, stunden: 12, tageZahl: 2, verteilung: 'frei', planBis: '2027-02-28', immaBis: '2026-09-30' },
       { id: 11, vorname: 'Lukas', nachname: 'Brandt', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-05-01', probezeit: 0, stunden: 40 },
-      { id: 12, vorname: 'Elif', nachname: 'Demir', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-11-30', probezeit: 6, stunden: 40, mobil: '+49 151 555 0112', privatMail: 'elif.demir@beispiel.example' },
+      { id: 12, vorname: 'Elif', nachname: 'Demir', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-11-30', probezeit: 6, stunden: 40, mobil: '+49 151 555 0112', privatMail: 'elif.demir@beispiel.example', geburt: '1995-09-09' },
       { id: 13, vorname: 'Carla', nachname: 'Vogt', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Teamleitung Support', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2021-08-01', probezeit: 0, stunden: 40 },
       { id: 14, vorname: 'Nino', nachname: 'Beridze', typ: 'EOR', unternehmen: 'Nordlicht Software Georgia', team: 'Support Georgien', position: 'Support Agent', chef: 13, land: 'Georgia nonEU', modell: 'Office', buero: 'Tbilisi', eintritt: '2025-02-01', probezeit: 0, stunden: 40 },
       { id: 15, vorname: 'David', nachname: 'Krüger', typ: 'Mitarbeiter', unternehmen: N, team: 'Consulting', position: 'Consultant', chef: 5, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-06-22', probezeit: 6, stunden: 40 },
@@ -322,12 +390,12 @@ KP.beispieldaten = function () {
     vorgaenge: [
       { id: 1, art: 'Eintritt', pid: 1, datum: '2027-01-05',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 7, startZeit: '09:00', erlaubnis: 'nein' },
-        done: { vertrag: '2026-11-24' },
-        verlauf: [['2026-11-18', 'Eintritt angelegt', 'Personal'], ['2026-11-24', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal']] },
+        done: { vertrag: '2026-11-24', unterlagen: '2026-11-25' },
+        verlauf: [['2026-11-18', 'Eintritt angelegt', 'Personal'], ['2026-11-24', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal'], ['2026-11-25', 'Fragebogen gesendet', 'Personal'], ['2026-11-30', 'Fragebogen ausgefüllt', 'Neue Person']] },
       { id: 2, art: 'Eintritt', pid: 2, datum: '2026-12-28',
         d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30', erlaubnis: 'offen' },
-        done: { bestellen: '2026-11-30' },
-        verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
+        done: { bestellen: '2026-11-30', unterlagen: '2026-11-28' },
+        verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-28', 'Fragebogen gesendet', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
       { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31', gemeldet: '2026-11-20',
         d: { postfach: 'shared', zugriff: 6, dateien: 6, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
         done: {}, verlauf: [['2026-11-20', 'Austritt gemeldet', 'Personal']] },
@@ -338,7 +406,7 @@ KP.beispieldaten = function () {
         verlauf: [['2026-11-25', 'Wechsel gemeldet: Team Support → Consulting', 'Personal']] },
       { id: 5, art: 'Eintritt', pid: 12, datum: '2026-11-30',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset', 'Maus und Tastatur'], buddy: 4, startZeit: '09:00', erlaubnis: 'ja' },
-        done: {}, verlauf: [['2026-10-26', 'Eintritt angelegt', 'Personal']] },
+        done: { unterlagen: '2026-10-27', fbPruefen: '2026-11-04' }, verlauf: [['2026-10-26', 'Eintritt angelegt', 'Personal'], ['2026-10-27', 'Fragebogen gesendet', 'Personal'], ['2026-11-02', 'Fragebogen ausgefüllt', 'Neue Person'], ['2026-11-04', 'Fragebogen geprüft und freigegeben', 'Personal']] },
       { id: 6, art: 'Wechsel', pid: 11, datum: '2026-11-01',
         d: { aenderungen: [['Arbeitsmodell', 'Homeoffice', 'Hybrid'], ['Büro', 'kein Büro', 'Wismar']],
              alt: { modell: 'Homeoffice', buero: '' }, neu: { modell: 'Hybrid', buero: 'Wismar' }, angewendet: true },

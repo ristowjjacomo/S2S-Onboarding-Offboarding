@@ -1288,3 +1288,46 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
   .wahl.wochentage .wahl-knopf { min-width: 0; padding-left: 0; padding-right: 0; }
 }
 .raster.zwei .karte > .wahl { margin-top: 14px; }
+
+/* ---------- Großer Lauf, Etappe 3: Fragebogen ---------- */
+.ort-marke { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 99px; background: var(--flaeche2); color: var(--leise); font-size: 11.5px; font-weight: 550; white-space: nowrap; line-height: 1.6; }
+.ort-marke .ic { width: 12px; height: 12px; }
+.ort-marke.o-kenjoS { background: var(--akzent-weich); color: var(--akzent-text); }
+.feld-kopf .ort-marke { margin-left: auto; }
+.feld-kopf .ort-marke + .wofuer-knopf { margin-left: 0; }
+.fb-fortschritt { margin: 0 0 16px; }
+.fb-fortschritt-kopf { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; font-size: 13.5px; color: var(--leise); }
+.fb-fortschritt-kopf strong { font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
+.balken.gross { display: block; width: 100%; height: 8px; }
+.fb-form { max-width: 860px; }
+.schalter-feld .hinweis { margin-top: 8px; }
+.fb-gruppe { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 0 4px; font-size: 14px; }
+.fb-tabelle th { width: 34%; font-weight: 500; color: var(--leise); }
+.fb-tabelle td { font-weight: 550; }
+.fb-tabelle td .btn { margin: -7px 0 -7px 10px; vertical-align: middle; }
+.fb-tabelle td { vertical-align: middle; }
+.fb-tabelle .fb-ort { width: 1%; text-align: right; font-weight: 400; }
+.fb-wert { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fb-wert.verdeckt { letter-spacing: .04em; color: var(--leise); }
+.fehlt-wert { color: var(--warn-text); font-weight: 600; }
+.fb-tabelle .leise { color: var(--leise); font-weight: 400; }
+.fb-karte-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.fb-karte-kopf .unter { margin-bottom: 14px; }
+.fb-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.fb-details { margin-top: 18px; border-top: 1px solid var(--linie); padding-top: 14px; }
+.fb-details summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--akzent-text); list-style: none; border-radius: 8px; padding: 4px 6px; margin-left: -6px; }
+.fb-details summary::-webkit-details-marker { display: none; }
+.fb-details summary .ic { transition: transform .15s; }
+.fb-details[open] summary .ic { transform: rotate(90deg); }
+.fb-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 18px; }
+.fb-fertig .meldung { margin-bottom: 4px; }
+@media (max-width: 640px) {
+  .fb-tabelle, .fb-tabelle tbody, .fb-tabelle tr { display: block; }
+  .fb-tabelle tr { padding: 10px 0; border-bottom: 1px solid var(--linie); }
+  .fb-tabelle th, .fb-tabelle td { display: block; width: auto; padding: 0; border: 0; text-align: left; }
+  .fb-tabelle .fb-ort { width: auto; text-align: left; margin-top: 4px; }
+  .fb-karte-kopf { flex-direction: column-reverse; gap: 8px; }
+  .fb-knoepfe .btn { flex: 1 1 100%; }
+  .feld-kopf { flex-wrap: wrap; }
+}
+@media print { .fb-knoepfe, .ort-marke { display: none !important; } }

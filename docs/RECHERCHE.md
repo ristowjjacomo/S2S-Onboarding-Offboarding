@@ -342,3 +342,43 @@ So rechnet `urlaubImJahr` in `js/regeln.js`:
 - Eine Reform des Arbeitszeitgesetzes ist in Arbeit. Beschlossen war sie am 02.12.2026 nach unseren Quellen nicht.
 - Bei wechselnden Arbeitstagen innerhalb eines Jahres rechnet das Bundesarbeitsgericht mit den Tagen im ganzen Jahr. Der Prototyp zeigt beim Wechsel nur den neuen Jahreswert und plant den Schritt „Urlaub neu ausrechnen“ ein.
 - Für Freelancer und EOR rechnet der Prototyp keinen Urlaub. Für EOR ist nur der Grundsatz aus [§ 3 SGB IV](https://www.gesetze-im-internet.de/sgb_4/__3.html) belegt.
+
+## 11. Der Fragebogen der neuen Person
+
+Welche Angaben ein Arbeitgeber nach der Zusage braucht, steht vor allem in drei Vorschriften: [§ 8 BVV](https://www.gesetze-im-internet.de/beitrvv/__8.html) für die Entgeltunterlagen, [§ 28a SGB IV](https://www.gesetze-im-internet.de/sgb_4/__28a.html) für die Meldung an die Krankenkasse und [§ 39e EStG](https://www.gesetze-im-internet.de/estg/__39e.html) für den Abruf der Steuermerkmale. Verarbeiten darf der Betrieb nur, was für das Arbeitsverhältnis nötig ist ([§ 26 BDSG](https://www.gesetze-im-internet.de/bdsg_2018/__26.html), Art. 6 und 9 DSGVO).
+
+| Angabe | Im Prototyp | Grundlage |
+|---|---|---|
+| Name, Geburtsdatum, Anschrift, Staatsangehörigkeit | Pflicht | § 8 Abs. 1 BVV, § 28a Abs. 3 SGB IV |
+| Geburtsname, Geburtsort, Geburtsland, Geschlecht | Geburtsname freiwillig, der Rest Pflicht | Nötig, wenn die Rentenversicherung erst eine Nummer vergibt ([§ 2 VKVV](https://www.gesetze-im-internet.de/vkvv/__2.html)). Das Geburtsland steht nicht wörtlich im Gesetz |
+| Private Mail, Mobilnummer, Notfallkontakt | Mail Pflicht für den Link, der Rest freiwillig | Art. 6 Abs. 1 DSGVO, beim Notfallkontakt Einwilligung |
+| Steuer-ID, Haupt- oder Nebenbeschäftigung | Pflicht | § 39e Abs. 4 EStG |
+| Sozialversicherungsnummer | Pflicht oder „noch keine“ | § 28a Abs. 3 SGB IV. Fehlt sie, fragt der Arbeitgeber sie elektronisch ab |
+| Krankenkasse, gesetzlich oder privat | Pflicht | § 8 Abs. 1 BVV |
+| Kinder | freiwillig | Seit 01.07.2025 ruft der Arbeitgeber die Kinderzahl digital ab ([§ 55a SGB XI](https://www.gesetze-im-internet.de/sgb_11/__55a.html), [BZSt](https://www.bzst.de/DE/Unternehmen/ELStAM/PUEG/pueg_node.html)) |
+| Schwerbehinderung | freiwillig, mit Hinweis | Zusatzurlaub nach § 208 SGB IX. Fragen darf der Arbeitgeber jedenfalls nach sechs Monaten ([BAG 6 AZR 553/10](https://www.bundesarbeitsgericht.de/entscheidung/6-azr-553-10/)) |
+| Weitere Beschäftigungen | Pflicht | [§ 28o SGB IV](https://www.gesetze-im-internet.de/sgb_4/__28o.html), § 8 Abs. 2 SGB IV |
+| Bankverbindung | Pflicht | Lohnzahlung, Art. 6 Abs. 1 Buchstabe b DSGVO |
+| Hochschule, Immatrikulation | Pflicht bei Werkstudenten und im Pflichtpraktikum | § 8 BVV, Nachweis der Versicherungsfreiheit |
+| Urlaub beim alten Arbeitgeber | Pflicht, wenn es einen gab | [§ 6 BUrlG](https://www.gesetze-im-internet.de/burlg/__6.html) |
+| Arbeitserlaubnis | Pflicht | [§ 4a Abs. 5 AufenthG](https://www.gesetze-im-internet.de/aufenthg_2004/__4a.html) |
+
+Nicht gefragt wird nach Konfession, Steuerklasse und Kinderfreibeträgen. Die kommen aus dem Abruf beim Finanzamt. Familienstand, Schwangerschaft und Gewerkschaft sind unzulässige Fragen ([§ 1](https://www.gesetze-im-internet.de/agg/__1.html) und § 7 AGG).
+
+### Prüfziffern
+
+`js/regeln.js` prüft drei Nummern, bevor jemand sie abschickt:
+
+- Steuer-ID: 11 Ziffern, Aufbau der Ziffern und Prüfziffer nach dem Verfahren des Bundeszentralamts für Steuern. Nummern mit führender 0 sind Testnummern, alle Beispiele im Prototyp beginnen so.
+- Sozialversicherungsnummer: Bereichsnummer, Geburtsdatum, Anfangsbuchstabe des Geburtsnamens, Seriennummer, Prüfziffer. Passt das Geburtsdatum in der Nummer nicht zur Angabe oben, kommt ein Hinweis, der nichts sperrt.
+- IBAN: Länge je Land und Prüfsumme (Modulo 97). Für deutsche Konten schlägt der Prototyp den BIC vor, wenn er die Bankleitzahl kennt. Im Prototyp sind das nur wenige Beispiel-Bankleitzahlen.
+
+### Aufbewahren und löschen
+
+Eine einheitliche Löschfrist für die Personalakte gibt es nicht. Üblich ist ein gestuftes Konzept: private Kontaktdaten und Notfallkontakt beim Austritt löschen, Lohnkonto und Stammdaten für Steuer und Sozialversicherung sechs Jahre aufbewahren ([§ 41 EStG](https://www.gesetze-im-internet.de/estg/__41.html)), Lohnabrechnungen als Buchungsbelege acht Jahre ([§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html)). Die volle Tabelle je Datenfeld kommt in `docs/MARKT.md`.
+
+### Was hier unsicher ist
+
+- Das Geschlecht ist streng genommen nur nötig, wenn noch keine Sozialversicherungsnummer vorliegt. Der Prototyp fragt es immer ab und bietet „Ohne Angabe“. Das sollte die Lohnbuchhaltung bestätigen.
+- Ob die Personalabteilung schon vor dem ersten Tag nach der Schwerbehinderung fragen will, auch freiwillig, ist ihre Entscheidung.
+

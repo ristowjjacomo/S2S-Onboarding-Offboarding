@@ -230,7 +230,7 @@
   /* Sozialversicherungsnummer: Bereich, Geburtsdatum, Anfangsbuchstabe des Geburtsnamens, Seriennummer, Prüfziffer. */
   function svNummer(s) {
     var z = nurZeichen(s), f = function (grund, text) { return { ok: false, grund: grund, text: text, wert: z }; };
-    if (!z) return f('leer', 'Bitte trage die Sozialversicherungsnummer ein oder wähle „Habe ich noch nicht“.');
+    if (!z) return f('leer', 'Bitte trage die Sozialversicherungsnummer ein oder wähle „Ich habe noch keine Nummer“.');
     if (z.length !== 12) return f('laenge', 'Die Nummer hat 12 Zeichen, zum Beispiel 65 010100 T 008. Hier sind es ' + z.length + '.');
     if (!/^\d{8}[A-Z]\d{3}$/.test(z)) return f('aufbau', 'Die Nummer besteht aus 8 Ziffern, einem Buchstaben und 3 Ziffern, zum Beispiel 65 010100 T 008.');
     if (SV_BEREICHE.indexOf(z.slice(0, 2)) < 0) return f('bereich', 'Die ersten beiden Ziffern gibt es so nicht. Bitte prüfe den Anfang der Nummer.');
@@ -307,4 +307,134 @@
     mindestverguetung: mindestverguetung, ausbildungsEnde: ausbildungsEnde, praktikumMindestlohn: praktikumMindestlohn,
     nurZeichen: nurZeichen, steuerId: steuerId, svNummer: svNummer, svPasst: svPasst, iban: iban, bicVorschlag: bicVorschlag, bicOk: bicOk, maske: maske, BLZ: BLZ,
     wechselFolgen: wechselFolgen };
+})();
+
+/* ---------- Fragebogen: welche Angaben nötig sind, was fehlt, wie weit die Person ist ---------- */
+(function () {
+  'use strict';
+  var KP = window.KP, L = KP.logik, R = KP.regeln;
+
+  function leerWert(w) { return w === '' || w === null || w === undefined || w === false || (typeof w === 'number' && isNaN(w)); }
+  function txt(s) { return L.sauber(s); }
+  /* Braucht diese Beschäftigungsart einen Fragebogen? Freelancer schreiben Rechnungen, bei EOR führt der Dienstleister die Akte. */
+  function fbNoetig(art) { return R.angestellt(art); }
+  /* 0 = Feld gibt es hier nicht, 1 = freiwillig, 2 = Pflicht. w: Werte, c: { art, eintritt, heute, praktikumArt } */
+  function fbSicht(k, w, c) {
+    w = w || {}; c = c || {};
+    var stichtag = L.gueltig(c.eintritt) ? c.eintritt : c.heute, jung = R.unter18(w.geburt, stichtag), student = c.art === 'werkstudent' || (c.art === 'praktikum' && c.praktikumArt === 'pflicht');
+    switch (k) {
+      case 'geburtsname': case 'mobil': case 'notfallName': case 'notfallTel': case 'kinder': case 'schwerbehindert': return 1;
+      case 'vertreter': return jung ? 2 : 0;
+      case 'svNummer': return w.svKeine ? 0 : 2;
+      case 'svKeine': return 1;
+      case 'weitereText': return w.weitere === 'ja' ? 2 : 0;
+      case 'bic': return /^DE/i.test(R.nurZeichen(w.iban)) || !w.iban ? 1 : 2;
+      case 'hochschule': case 'immaBis': return student ? 2 : 0;
+      case 'vorUrlaub': case 'vorBescheinigung': return w.vorjob === 'ja' ? 2 : 0;
+      default: return KP.FRAGEBOGEN.felder[k] ? 2 : 0;
+    }
+  }
+  /* Format- und Pflichtprüfung. Gibt je Feld einen Satz zurück oder nichts. */
+  function fragebogenFehler(w, c) {
+    w = w || {}; c = c || {};
+    var F = {}, stichtag = L.gueltig(c.eintritt) ? c.eintritt : c.heute, alt, r, n;
+    var pflicht = function (k, satz) { if (fbSicht(k, w, c) === 2 && leerWert(typeof w[k] === 'string' ? txt(w[k]) : w[k])) F[k] = satz; };
+    var lang = function (k, max, was) { if (!F[k] && String(w[k] || '').length > max) F[k] = was + ' ist zu lang. Bitte kürze auf höchstens ' + max + ' Zeichen.'; };
+    pflicht('vorname', 'Bitte trage deinen Vornamen ein.'); lang('vorname', 60, 'Der Vorname');
+    pflicht('nachname', 'Bitte trage deinen Nachnamen ein.'); lang('nachname', 60, 'Der Nachname');
+    lang('geburtsname', 60, 'Der Geburtsname');
+    if (!w.geburt) F.geburt = 'Bitte trage dein Geburtsdatum ein.';
+    else { alt = R.alter(w.geburt, stichtag); if (!L.gueltig(w.geburt) || alt === null) F.geburt = 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.'; else if (alt < 15) F.geburt = 'Unter 15 Jahren dürfen wir niemanden beschäftigen. Bitte prüfe das Jahr.'; else if (alt > 80) F.geburt = 'Das Geburtsjahr liegt sehr weit zurück. Bitte prüfe es.'; }
+    pflicht('geburtsort', 'Bitte trage deinen Geburtsort ein.'); lang('geburtsort', 60, 'Der Geburtsort');
+    pflicht('geburtsland', 'Bitte trage dein Geburtsland ein.'); lang('geburtsland', 60, 'Das Geburtsland');
+    pflicht('geschlecht', 'Bitte wähle eine Angabe. Die Krankenkasse verlangt sie für die Anmeldung.');
+    pflicht('staat', 'Bitte trage deine Staatsangehörigkeit ein.'); lang('staat', 60, 'Die Staatsangehörigkeit');
+    pflicht('strasse', 'Bitte trage Straße und Hausnummer ein.'); lang('strasse', 80, 'Die Straße');
+    if (!F.strasse && txt(w.strasse) && !/\d/.test(w.strasse)) F.strasse = 'Hier fehlt die Hausnummer.';
+    pflicht('plz', 'Bitte trage die Postleitzahl ein.');
+    if (!F.plz && (w.wohnland || 'Deutschland') === 'Deutschland' && !/^\d{5}$/.test(txt(w.plz))) F.plz = 'Eine deutsche Postleitzahl hat 5 Ziffern.';
+    if (!F.plz && !/^[A-Za-z0-9 -]{3,10}$/.test(txt(w.plz))) F.plz = 'Die Postleitzahl hat 3 bis 10 Zeichen.';
+    pflicht('ort', 'Bitte trage den Wohnort ein.'); lang('ort', 60, 'Der Ort');
+    pflicht('wohnland', 'Bitte wähle das Land, in dem du wohnst.');
+    pflicht('privatMail', 'Bitte trage deine private E-Mail-Adresse ein.');
+    if (!F.privatMail && !L.mailOk(w.privatMail)) F.privatMail = 'Die Adresse ist nicht vollständig. Ein Beispiel: name@beispiel.de';
+    if (txt(w.mobil) && !L.mobil(w.mobil, 'Germany').ok) F.mobil = 'Bitte trage die Nummer mit Vorwahl ein, zum Beispiel +49 151 5550100.';
+    lang('notfallName', 80, 'Der Name');
+    if (txt(w.notfallTel) && !/^[+0-9 ()\/.-]{6,24}$/.test(txt(w.notfallTel))) F.notfallTel = 'Bitte trage eine Telefonnummer ein, zum Beispiel +49 30 5550100.';
+    if (!F.notfallTel && txt(w.notfallName) && !txt(w.notfallTel)) F.notfallTel = 'Bitte trage auch die Telefonnummer ein, sonst können wir die Person nicht erreichen.';
+    pflicht('vertreter', 'Du bist am ersten Tag unter 18. Bitte nenne eine erziehungsberechtigte Person. Sie unterschreibt den Vertrag mit.'); lang('vertreter', 80, 'Der Name');
+    r = R.steuerId(w.steuerId); if (!r.ok) F.steuerId = r.text;
+    pflicht('hauptjob', 'Bitte wähle, ob das deine Hauptbeschäftigung ist. Davon hängt die Steuerklasse ab.');
+    if (fbSicht('svNummer', w, c)) { r = R.svNummer(w.svNummer); if (!r.ok) F.svNummer = r.text; }
+    pflicht('kassenart', 'Bitte wähle, wie du krankenversichert bist.');
+    pflicht('kasse', w.kassenart === 'privat' ? 'Bitte trage deine Versicherung ein.' : 'Bitte trage deine Krankenkasse ein.'); lang('kasse', 80, 'Der Name');
+    if (!leerWert(w.kinder)) { n = Number(w.kinder); if (!(n >= 0 && n <= 15 && n === Math.round(n))) F.kinder = 'Bitte trage eine ganze Zahl zwischen 0 und 15 ein.'; }
+    pflicht('weitere', 'Bitte wähle, ob du noch woanders arbeitest. Mehrere Jobs rechnet die Sozialversicherung zusammen.');
+    pflicht('weitereText', 'Bitte schreib kurz, wo du noch arbeitest und wie viel du dort verdienst.'); lang('weitereText', 300, 'Der Text');
+    pflicht('inhaber', 'Bitte trage ein, auf wen das Konto läuft.'); lang('inhaber', 80, 'Der Name');
+    r = R.iban(w.iban); if (!r.ok) F.iban = r.text;
+    if (txt(w.bic)) { if (!R.bicOk(w.bic)) F.bic = 'Ein BIC hat 8 oder 11 Zeichen, zum Beispiel MARKDEF1100.'; }
+    else if (fbSicht('bic', w, c) === 2) F.bic = 'Bei einem Konto im Ausland brauchen wir auch den BIC.';
+    pflicht('hochschule', 'Bitte trage deine Hochschule ein.'); lang('hochschule', 100, 'Der Name');
+    if (fbSicht('immaBis', w, c)) { if (!w.immaBis) F.immaBis = 'Bitte trage ein, bis wann du eingeschrieben bist. Das steht auf der Bescheinigung.'; else if (!L.gueltig(w.immaBis)) F.immaBis = 'Das Datum gibt es so nicht.'; else if (c.heute && w.immaBis < c.heute) F.immaBis = 'Die Bescheinigung ist abgelaufen. Bitte trage das Ende des laufenden Semesters ein.'; }
+    pflicht('vorjob', 'Bitte wähle, ob du in diesem Jahr schon woanders angestellt warst. Dann rechnen wir den Urlaub richtig.');
+    if (fbSicht('vorUrlaub', w, c)) { n = Number(w.vorUrlaub); if (leerWert(w.vorUrlaub)) F.vorUrlaub = 'Bitte trage ein, wie viele Urlaubstage du dort in diesem Jahr schon hattest. 0 ist auch richtig.'; else if (!(n >= 0 && n <= 40 && n * 2 === Math.round(n * 2))) F.vorUrlaub = 'Bitte trage ganze oder halbe Tage zwischen 0 und 40 ein.'; }
+    pflicht('vorBescheinigung', 'Bitte wähle, ob du die Urlaubsbescheinigung schon hast.');
+    pflicht('erlaubnis', 'Bitte wähle eine Antwort. Bei „Ja“ meldet sich die Personalabteilung wegen einer Kopie.');
+    return F;
+  }
+  /* Hinweise, die nichts sperren: passt die Sozialversicherungsnummer zum Geburtsdatum, ist die Steuer-ID eine Testnummer? */
+  function fragebogenHinweise(w) {
+    w = w || {};
+    var H = {}, st = R.steuerId(w.steuerId), pa = w.svKeine ? [] : R.svPasst(w.svNummer, w.geburt, w.geburtsname || w.nachname), b = R.bicVorschlag(w.iban);
+    if (st.ok && st.test) H.steuerId = 'Das ist eine Testnummer der Finanzverwaltung. Im Prototyp ist das in Ordnung.';
+    if (pa.indexOf('geburt') >= 0) H.svNummer = 'In der Nummer steckt ein anderes Geburtsdatum als oben. Bitte prüfe beide Angaben.';
+    else if (pa.indexOf('name') >= 0) H.svNummer = 'Der Buchstabe in der Nummer passt nicht zu deinem Geburtsnamen. Bitte prüfe die Nummer.';
+    if (b && !txt(w.bic)) H.bic = 'Vorschlag aus der IBAN: ' + b.bic + ' (' + b.bank + ').';
+    return H;
+  }
+  /* Fortschritt: wie viele Pflichtangaben es gibt und wie viele schon stimmen. */
+  function fragebogenFortschritt(w, c) {
+    var F = fragebogenFehler(w, c), alle = Object.keys(KP.FRAGEBOGEN.felder).filter(function (k) { return fbSicht(k, w, c) === 2; }), fehlt = alle.filter(function (k) { return F[k]; });
+    Object.keys(F).forEach(function (k) { if (alle.indexOf(k) < 0) fehlt.push(k); });
+    return { gesamt: alle.length, fehlt: fehlt, prozent: alle.length ? Math.round((alle.length - fehlt.filter(function (k) { return alle.indexOf(k) >= 0; }).length) / alle.length * 100) : 100, fertig: !fehlt.length };
+  }
+  var FB_STAND = { keiner: 'Kein Fragebogen nötig', offen: 'Noch nicht gesendet', gesendet: 'Gesendet', teilweise: 'Teilweise ausgefüllt', zurueck: 'Zur Korrektur zurückgegeben', vollstaendig: 'Vollständig, wartet auf Prüfung', geprueft: 'Geprüft und freigegeben' };
+  /* Stand eines Fragebogens. rec: { gesendet, angefangen, eingereicht, geprueft, zurueck } */
+  function fragebogenStand(rec) {
+    if (!rec) return 'keiner';
+    if (rec.geprueft) return 'geprueft';
+    if (rec.eingereicht) return 'vollstaendig';
+    if (rec.zurueck) return 'zurueck';
+    if (rec.angefangen) return 'teilweise';
+    return rec.gesendet ? 'gesendet' : 'offen';
+  }
+  function fragebogenLeer() {
+    return { step: 1, vorname: '', nachname: '', geburtsname: '', geburt: '', geburtsort: '', geburtsland: '', geschlecht: '', staat: '', strasse: '', plz: '', ort: '', wohnland: 'Deutschland', privatMail: '', mobil: '', notfallName: '', notfallTel: '', vertreter: '',
+      steuerId: '', hauptjob: '', svNummer: '', svKeine: false, kassenart: '', kasse: '', kinder: '', schwerbehindert: '', weitere: '', weitereText: '', inhaber: '', iban: '', bic: '', hochschule: '', immaBis: '', vorjob: '', vorUrlaub: '', vorBescheinigung: '', erlaubnis: '' };
+  }
+  /* Was Personal schon weiß, steht schon drin. */
+  function fragebogenVorbelegt(p, erlaubnis) {
+    var w = fragebogenLeer(); p = p || {};
+    w.vorname = p.vorname || ''; w.nachname = p.nachname || ''; w.privatMail = p.privatMail || ''; w.mobil = p.mobil || ''; w.geburt = p.geburt || ''; w.erlaubnis = erlaubnis || '';
+    w.inhaber = ((p.vorname || '') + ' ' + (p.nachname || '')).trim();
+    return w;
+  }
+  /* So zeigt Kontor einen Wert an. Sensible Werte verdeckt, bis jemand sie bewusst aufdeckt. */
+  function fragebogenAnzeige(k, w, offen) {
+    var f = KP.FRAGEBOGEN.felder[k] || {}, v = w ? w[k] : '', o;
+    if (k === 'svNummer' && w && w.svKeine) return 'hat noch keine';
+    if (leerWert(v)) return '';
+    if (f.typ === 'date') return L.de(v);
+    if (f.optionen) { o = f.optionen.filter(function (x) { return x.w === v; })[0]; v = o ? o.t : v; }
+    if (f.sensibel && !offen) return f.maske ? R.maske(v, f.maske) : '••••••';
+    if (k === 'iban') { o = R.iban(v); return o.ok ? o.schoen : v; }
+    if (k === 'steuerId') { o = R.steuerId(v); return o.ok ? o.schoen : v; }
+    if (k === 'svNummer') { o = R.svNummer(v); return o.ok ? o.schoen : v; }
+    if (k === 'vorUrlaub') return R.urlaubText(Number(v));
+    return String(v);
+  }
+
+  R.fbNoetig = fbNoetig; R.fbSicht = fbSicht; R.fragebogenFehler = fragebogenFehler; R.fragebogenHinweise = fragebogenHinweise; R.fragebogenFortschritt = fragebogenFortschritt;
+  R.FB_STAND = FB_STAND; R.fragebogenStand = fragebogenStand; R.fragebogenLeer = fragebogenLeer; R.fragebogenVorbelegt = fragebogenVorbelegt; R.fragebogenAnzeige = fragebogenAnzeige;
 })();
