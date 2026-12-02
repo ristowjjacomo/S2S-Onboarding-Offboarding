@@ -1136,3 +1136,13 @@ button.vstufe.an:hover { color: var(--auf-akzent); }
 .abstand-oben { margin-top: 14px; }
 .fussnote { color: var(--leise); font-size: 13.5px; }
 @media (max-width: 1180px) { .jahr-zeile { grid-template-columns: 40px minmax(0, 1fr) auto; } .jahr-zeile .z-zwei { grid-column: 2; } .jahr-zeile .z-status { grid-column: 2; } .jahr-zeile .z-aktion { grid-column: 2 / -1; justify-content: flex-start; } }
+
+/* ---------- Barrierefreiheit: Kontraste und erkennbare Links ---------- */
+.chip.an .zahl { background: #fff; color: #3b3f97; }
+.schritt.l-erledigt .pflicht, .schritt.l-erledigt .ort-kenjo { opacity: 1; }
+.kal-tag.fremd .kal-nr span { opacity: 1; font-weight: 400; }
+.kal-tag.fremd .kal-liste { opacity: 1; }
+.kal-tag.fremd { background: var(--flaeche2); }
+#ansicht p a:not(.btn), .z-haupt span a, .sicht-text a, .modal p a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (max-width: 760px) { .sicht select { min-height: 44px; } }
+@media print { .schritt, .schritt:hover, .schritte > li:hover { background: none !important; } .wort { text-decoration: none; } }

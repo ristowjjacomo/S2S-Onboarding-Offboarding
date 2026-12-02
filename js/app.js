@@ -224,7 +224,7 @@
   function gruppenMarken(g) { return '<ul class="marken">' + g.map(function (x) { return '<li data-key="' + esc(x.name) + '"><span>' + esc(x.name) + '</span><small>wegen ' + x.grund + '</small></li>'; }).join('') + '</ul>'; }
 
   /* „Was bedeutet das?“: ein kleines Fragezeichen an Begriffen, die neu sein könnten. */
-  function wort(key, text) { var w = KP.WORTE[key]; return w ? '<button type="button" class="wort" data-akt="wort" data-key="' + key + '" aria-label="Was bedeutet ' + esc(w.titel) + '?">' + (text ? esc(text) : icon('info')) + '</button>' : ''; }
+  function wort(key, text) { var w = KP.WORTE[key]; return w ? '<button type="button" class="wort" data-akt="wort" data-key="' + key + '"' + (text ? '' : ' aria-label="Was bedeutet ' + esc(w.titel) + '?"') + '>' + (text ? esc(text) : icon('info')) + '</button>' : ''; }
   /* Dezente Markierung für Schritte, die das Gesetz vorgibt. Ein Klick zeigt Grund und Quelle. */
   function pflichtKnopf(key, text, mehr) {
     return '<button type="button" class="pflicht" data-akt="pflicht" data-key="' + esc(key) + '"' + (mehr || '') + ' aria-label="Pflicht. Grund und Quelle zeigen für: ' + esc(text) + '">' + icon('paragraf') + 'Pflicht</button>';
@@ -324,7 +324,7 @@
     $('rolleBox').innerHTML = '<strong>Deine Rolle: ' + ROLLE_NAME[si.rolle] + '</strong>' + ROLLE_TEXT[si.rolle];
     document.body.classList.toggle('andere-rolle', si.rolle !== 'Personal');
   }
-  function setzeSicht(r, pid) {
+  function setzeSicht(r, pid, feld) {
     var le = L.leitungen(d);
     if (r === 'Teamleitung' && !le.some(function (p) { return p.id === pid; })) {
       /* Vorschlag: die Leitung, in deren Team gerade am meisten läuft. */
@@ -339,6 +339,8 @@
     var si = rolle(), wer = si.rolle === 'Teamleitung' ? L.name(d, si.pid) + ', Teamleitung' : ROLLE_NAME[si.rolle];
     if (!darfSeite(route.seite) || route.seite === 'vorgang' || route.seite === 'person') { if (route.seite === 'uebersicht') zeichne(true); else geheZu('#/uebersicht'); } else zeichne(true);
     toast('Du siehst Kontor jetzt als ' + wer + '.', 'info');
+    /* Wer mit der Tastatur umschaltet, bleibt am Umschalter. */
+    if (feld) { ui.fokusNach = feld; if ($(feld)) $(feld).focus({ preventScroll: true }); }
   }
   /* Freundliche Seite für alles, was zu einer anderen Rolle gehört. */
   function sGesperrt(was) {
@@ -421,7 +423,7 @@
       return z.length ? '<li class="gruppe g-' + g[0] + '" data-key="gr-' + g[0] + '"><span>' + g[1] + '</span></li>' + z.map(function (x) { return schritt(x.v, x.t, { person: true }); }).join('') : '';
     }).join('');
     var leerText = { alle: 'Alles erledigt. In den nächsten 14 Tagen wartet nichts auf dich.', ueber: 'Nichts überfällig. Du bist auf dem Laufenden.', heute: 'Für heute ist alles erledigt.', woche: 'Diese Woche steht sonst nichts mehr an.' }[ui.hFilter];
-    var kpis = [['Eintritte', zz.laufend.Eintritt, '#/vorgaenge?filter=Eintritt', ''], ['Austritte', zz.laufend.Austritt, '#/vorgaenge?filter=Austritt', ''], ['Wechsel', zz.laufend.Wechsel, '#/vorgaenge?filter=Wechsel', ''], [ueberAlle === 1 ? 'mit Verzug' : 'mit Verzug', ueberAlle, '#/vorgaenge?filter=' + encodeURIComponent('Überfällig'), ueberAlle ? 'rot' : '']];
+    var kpis = [[zz.laufend.Eintritt === 1 ? 'Eintritt' : 'Eintritte', zz.laufend.Eintritt, '#/vorgaenge?filter=Eintritt', ''], [zz.laufend.Austritt === 1 ? 'Austritt' : 'Austritte', zz.laufend.Austritt, '#/vorgaenge?filter=Austritt', ''], ['Wechsel', zz.laufend.Wechsel, '#/vorgaenge?filter=Wechsel', ''], [ueberAlle === 1 ? 'mit Verzug' : 'mit Verzug', ueberAlle, '#/vorgaenge?filter=' + encodeURIComponent('Überfällig'), ueberAlle ? 'rot' : '']];
 
     /* Menschen statt Tabellen: wer kommt, wer neu ist, wer geht, wer wechselt. */
     function mensch(v) {
@@ -443,8 +445,8 @@
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
         (erster ? '' : '<div class="heute-bild">' + bild('pflanze') + '</div>') +
         '<div class="heute-zahlen">' + kacheln.map(function (k) {
-          return '<button type="button" class="kachel k-' + k[3] + (k[2] ? '' : ' null') + '" data-akt="hFilter" data-wert="' + k[0] + '" aria-label="' + k[1] + ': ' + schritteWort(k[2]) + ' für dich. In der Liste zeigen"><b>' + k[2] + '</b><span>' + k[1] + '</span></button>';
-        }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten" aria-label="' + (pers ? 'Wartet auf andere' : 'Bei den anderen') + ': ' + schritteWort(itOffen) + '. Dorthin springen"><b>' + itOffen + '</b><span>' + (pers ? 'Wartet auf andere' : 'Bei den anderen') + '</span></button></div></section>' +
+          return '<button type="button" class="kachel k-' + k[3] + (k[2] ? '' : ' null') + '" data-akt="hFilter" data-wert="' + k[0] + '"><b>' + k[2] + '</b> <span>' + k[1] + '</span><span class="unsichtbar">, in der Liste zeigen</span></button>';
+        }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten"><b>' + itOffen + '</b> <span>' + (pers ? 'Wartet auf andere' : 'Bei den anderen') + '</span><span class="unsichtbar">, dorthin springen</span></button></div></section>' +
       '<section class="menschen" id="laufend" aria-labelledby="laufend-titel"><header class="abschnitt-kopf"><div><h2 id="laufend-titel">' + (tl ? 'Dein Team: wer kommt, wer geht' : 'Wer kommt, wer geht') + '</h2><p>' + (tl ? 'Alles, was in deinem Team gerade läuft. Ein Klick öffnet den Zeitplan.' : 'Alle laufenden Vorgänge mit ihrer Phase. Ein Klick öffnet den Zeitplan.') + '</p></div>' +
         '<p class="kpis">' + kpis.map(function (k) { return '<a class="kpi ' + k[3] + '" href="' + k[2] + '"><span class="kpi-wert">' + k[1] + '</span> <span class="kpi-label">' + k[0] + '</span></a>'; }).join('') + '</p></header>' +
         (reihe.length ? '<ul class="menschen-liste">' + reihe.map(mensch).join('') + '</ul>'
@@ -510,7 +512,7 @@
   var WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
   function kalEintrag(x, lang) {
     var ton = x.art === 'tag' ? 'k-' + x.vorgang.toLowerCase() : 'k-schritt l-' + x.lage + (x.eigen ? ' eigen' : '');
-    var kurzText = x.art === 'tag' ? x.vorname + ': ' + x.text.charAt(0).toLowerCase() + x.text.slice(1) : x.vorname + ' · ' + x.text;
+    var kurzText = x.art === 'tag' ? x.vorname + ': ' + (x.text === 'Wechsel' ? x.text : x.text.charAt(0).toLowerCase() + x.text.slice(1)) : x.vorname + ' · ' + x.text;
     var voll = x.name + ', ' + x.vorgang + ': ' + x.text + (x.art !== 'tag' ? ' (' + (x.erledigt ? 'erledigt' : LAGE[x.lage].toLowerCase()) + ', ' + WER_LANG[x.wer] + ')' : '');
     var ziel = x.art === 'jahr' ? '#/wiederkehrend' : '#/vorgang/' + x.vid;
     if (!lang) return '<a class="kal-eintrag ' + ton + '" href="' + ziel + '" title="' + esc(voll) + '"><span class="unsichtbar">' + L.de(x.datum) + ': </span>' + esc(kurzText) + '</a>';
@@ -1732,8 +1734,8 @@
     setze(ui, pfad, w); nachSetzen(pfad, w); zeichne();
   });
   document.addEventListener('change', function (ev) {
-    if (ev.target.id === 'sichtRolle') setzeSicht(ev.target.value, rolle().pid);
-    if (ev.target.id === 'sichtPid') setzeSicht('Teamleitung', Number(ev.target.value));
+    if (ev.target.id === 'sichtRolle') setzeSicht(ev.target.value, rolle().pid, 'sichtRolle');
+    if (ev.target.id === 'sichtPid') setzeSicht('Teamleitung', Number(ev.target.value), 'sichtPid');
   });
   document.addEventListener('submit', function (ev) {
     var f = ev.target.dataset.form; if (!f) return;
@@ -1826,7 +1828,7 @@
       fragVerlassen(ziel); return;
     }
     ui.darfWeg = false; aktHash = ziel || '#/uebersicht';
-    if (ui.tour !== null && !ui.tourNachWechsel) tourEnde(); seitenwechsel(); if (ui.tour === null) $('ansicht').focus({ preventScroll: true });
+    if (ui.tour !== null && !ui.tourNachWechsel) tourEnde(); seitenwechsel(); if (ui.fokusNach && $(ui.fokusNach)) $(ui.fokusNach).focus({ preventScroll: true }); else if (ui.tour === null) $('ansicht').focus({ preventScroll: true }); ui.fokusNach = '';
   });
   /* Ein Gerät, das noch nicht gespeichert ist, geht beim Schließen des Fensters verloren. Davor warnt der Browser. */
   window.addEventListener('beforeunload', function (ev) { if (route.seite === 'geraete' && ungespeichert()) { ev.preventDefault(); ev.returnValue = ''; } });
