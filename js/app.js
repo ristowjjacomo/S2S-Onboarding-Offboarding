@@ -122,9 +122,24 @@
   var G_TEXT = { Frei: 'Frei (im Lager)' };
 
   function pille(text, ton) { return '<span class="pille t-' + (TON[ton || text] || 'neutral') + '">' + esc(text) + '</span>'; }
-  function avatar(p, gross) { return '<span class="avatar' + (gross ? ' gross' : '') + '" aria-hidden="true">' + esc(L.kuerzel(p)) + '</span>'; }
+  /* Jede Person bekommt eine von sechs ruhigen Farben. Sie hängt an der Person, nicht am Zufall. */
+  function avatarTon(p) { var n = Number(p && p.id) || ((p && (p.vorname || '') + (p.nachname || '')) || '').length; return 'av-' + (n % 6); }
+  function avatar(p, gross) { return '<span class="avatar ' + avatarTon(p) + (gross ? ' ' + (gross === true ? 'gross' : gross) : '') + '" aria-hidden="true">' + esc(L.kuerzel(p)) + '</span>'; }
+  /* Kleine, selbst gezeichnete Bilder für leere Zustände und Erfolge. Eine Farbe, wenige Linien. */
+  var BILDER = {
+    fertig: '<rect class="b-flaeche" x="34" y="18" width="52" height="64" rx="8"/><rect x="34" y="18" width="52" height="64" rx="8"/><path d="M50 14h20v10H50z" class="b-flaeche"/><path d="M50 14h20v10H50z"/><path d="M47 52l9 9 17-19"/><path d="M98 22v8M94 26h8M20 54v6M17 57h6M100 60l3 3M103 60l-3 3"/>',
+    pflanze: '<path class="b-flaeche" d="M44 62h32l-4 22H48z"/><path d="M44 62h32l-4 22H48z"/><path d="M60 62V40"/><path class="b-flaeche" d="M60 44c-2-10-10-14-18-14 0 10 6 16 18 14z"/><path d="M60 44c-2-10-10-14-18-14 0 10 6 16 18 14z"/><path class="b-flaeche" d="M60 52c2-9 9-13 17-13 0 9-6 14-17 13z"/><path d="M60 52c2-9 9-13 17-13 0 9-6 14-17 13z"/><path d="M26 84h68"/><path d="M96 24v6M93 27h6"/>',
+    leer: '<path class="b-flaeche" d="M28 46l10-18h44l10 18v30a6 6 0 01-6 6H34a6 6 0 01-6-6z"/><path d="M28 46l10-18h44l10 18v30a6 6 0 01-6 6H34a6 6 0 01-6-6z"/><path d="M28 46h22a10 10 0 0020 0h22"/><path d="M60 8v10M48 12l3 6M72 12l-3 6"/>',
+    suche: '<circle class="b-flaeche" cx="54" cy="44" r="22"/><circle cx="54" cy="44" r="22"/><path d="M70 60l18 18"/><path d="M44 40h20M44 49h12"/><path d="M96 26v6M93 29h6M22 70l3 3M25 70l-3 3"/>',
+    kalender: '<rect class="b-flaeche" x="26" y="22" width="68" height="60" rx="8"/><rect x="26" y="22" width="68" height="60" rx="8"/><path d="M26 40h68M44 14v14M76 14v14"/><path d="M42 54h8M56 54h8M70 54h8M42 68h8"/><circle class="b-punkt" cx="60" cy="68" r="5"/>',
+    tuer: '<path d="M22 84h76"/><path class="b-flaeche" d="M40 84V22h28l14 8v54z"/><path d="M40 84V22h28v62"/><path d="M68 22l14 8v54H68"/><circle class="b-punkt" cx="74" cy="56" r="2.5"/><path d="M96 34l8-4M96 46h9M24 34l-8-4M24 46h-9"/>',
+    post: '<rect class="b-flaeche" x="24" y="30" width="72" height="48" rx="8"/><rect x="24" y="30" width="72" height="48" rx="8"/><path d="M24 38l36 24 36-24"/><path d="M100 14v8M96 18h8M16 20l3 3M19 20l-3 3"/>',
+    geraet: '<rect class="b-flaeche" x="30" y="24" width="60" height="40" rx="6"/><rect x="30" y="24" width="60" height="40" rx="6"/><path d="M20 76h80"/><path d="M52 76l2-12h12l2 12"/><path d="M50 44l6 6 14-14"/>'
+  };
+  function bild(name, klein) { return '<svg class="bild' + (klein ? ' klein' : '') + '" viewBox="0 0 120 96" aria-hidden="true">' + (BILDER[name] || BILDER.leer) + '</svg>'; }
+  var BILD_FUER = { check: 'fertig', haken: 'pflanze', uhr: 'pflanze', liste: 'leer', personen: 'leer', kalender: 'kalender', suche: 'suche', geraet: 'geraet', mail: 'post' };
   function balken(st) { return '<span class="balken" role="img" aria-label="' + st.fertig + ' von ' + st.gesamt + ' Schritten erledigt"><span class="' + (st.offen === 0 ? 'voll' : '') + '" style="width:' + st.prozent + '%"></span></span>'; }
-  function leer(ic, text, knopf) { return '<div class="leer">' + icon(ic) + '<p>' + text + '</p>' + (knopf || '') + '</div>'; }
+  function leer(ic, text, knopf) { return '<div class="leer">' + bild(BILDER[ic] ? ic : BILD_FUER[ic]) + '<p>' + text + '</p>' + (knopf || '') + '</div>'; }
   function kopf(titel, unter, rechts) {
     return '<div class="kopf"><div><h1>' + titel + '</h1>' + (unter ? '<p class="unter">' + unter + '</p>' : '') + '</div>' + (rechts ? '<div class="kopf-rechts">' + rechts + '</div>' : '') + '</div>';
   }
@@ -202,9 +217,9 @@
     if (!x.bis) return 'ab ' + L.de(x.von).slice(0, 6);
     return x.von === x.bis ? L.de(x.von) : L.de(x.von).slice(0, 6) + ' bis ' + L.de(x.bis);
   }
-  function phaseMarke(v, p) {
+  function phaseMarke(v, p, kurz) {
     var ph = L.phaseJetzt(v, p);
-    return '<span class="phase-marke' + (ph.key === 'ende' ? ' ende' : '') + '">' + (ph.key === 'ende' ? '' : 'Phase: ') + esc(ph.name) + '</span>';
+    return '<span class="phase-marke' + (ph.key === 'ende' ? ' ende' : '') + '">' + (ph.key === 'ende' ? '' : (kurz ? '<span class="unsichtbar">Phase: </span>' : 'Phase: ')) + esc(ph.name) + '</span>';
   }
   /* Die Leiste über dem Zeitplan: wo stehen wir, was kommt als Nächstes. */
   function phasenLeiste(v, p, aufg) {
@@ -322,7 +337,6 @@
     var it = alle.filter(function (x) { return !x.t.eigen && L.tage(x.t.faellig) <= 7 && sichtbar(x); }).sort(nachDatum);
     var itOffen = it.filter(function (x) { return !x.t.erledigt; }).length;
     var zz = L.zahlen(d), ueberAlle = zz.mitUeber;
-    var laufend = function (art) { return zz.laufend[art]; };
     var kommend = d.vorgaenge.filter(function (v) { return L.stand(d, v).offen > 0; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
     var plaene = d.personen.filter(function (p) { return p.typ === 'Werkstudent' && p.planBis && !p.austritt; }).sort(function (a, b) { return a.planBis < b.planBis ? -1 : 1; });
 
@@ -343,44 +357,54 @@
       return z.length ? '<li class="gruppe g-' + g[0] + '" data-key="gr-' + g[0] + '"><span>' + g[1] + '</span></li>' + z.map(function (x) { return schritt(x.v, x.t, { person: true }); }).join('') : '';
     }).join('');
     var leerText = { alle: 'Alles erledigt. In den nächsten 14 Tagen wartet nichts auf dich.', ueber: 'Nichts überfällig. Du bist auf dem Laufenden.', heute: 'Für heute ist alles erledigt.', woche: 'Diese Woche steht sonst nichts mehr an.' }[ui.hFilter];
-    var kpis = [['Eintritte', laufend('Eintritt'), 'laufen', '#/vorgaenge?filter=Eintritt', ''], ['Austritte', laufend('Austritt'), 'laufen', '#/vorgaenge?filter=Austritt', ''], ['Wechsel', laufend('Wechsel'), 'laufen', '#/vorgaenge?filter=Wechsel', ''], ['Mit Verzug', ueberAlle, ueberAlle === 1 ? 'Vorgang mit überfälligen Schritten' : 'Vorgänge mit überfälligen Schritten', '#/vorgaenge?filter=' + encodeURIComponent('Überfällig'), ueberAlle ? 'rot' : 'gruen']];
+    var kpis = [['Eintritte', zz.laufend.Eintritt, '#/vorgaenge?filter=Eintritt', ''], ['Austritte', zz.laufend.Austritt, '#/vorgaenge?filter=Austritt', ''], ['Wechsel', zz.laufend.Wechsel, '#/vorgaenge?filter=Wechsel', ''], [ueberAlle === 1 ? 'mit Verzug' : 'mit Verzug', ueberAlle, '#/vorgaenge?filter=' + encodeURIComponent('Überfällig'), ueberAlle ? 'rot' : '']];
 
-    return kopf(gruss(), 'Heute ist ' + L.lang(HEUTE) + '.', '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>') +
-      '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><span class="etikett">Das steht heute an</span><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
+    /* Menschen statt Tabellen: wer kommt, wer neu ist, wer geht, wer wechselt. */
+    function mensch(v) {
+      var p = L.person(d, v.pid), st = L.stand(d, v), tage = L.tage(v.datum);
+      var wann = v.art === 'Eintritt' ? (tage > 0 ? 'kommt ' + L.relativ(v.datum) : (tage === 0 ? 'fängt heute an' : 'ist seit ' + L.de(v.datum) + ' da'))
+        : v.art === 'Austritt' ? (tage > 0 ? 'geht ' + L.relativ(v.datum) : (tage === 0 ? 'hat heute den letzten Tag' : 'ist seit ' + L.de(v.datum) + ' weg'))
+        : (tage > 0 ? 'wechselt ' + L.relativ(v.datum) : (tage === 0 ? 'wechselt heute' : 'hat am ' + L.de(v.datum) + ' gewechselt'));
+      var art = v.art === 'Eintritt' ? (v.datum > HEUTE ? ['Kommt bald', 'akzent'] : ['Neu im Team', 'ok']) : (v.art === 'Austritt' ? ['Geht', 'warn'] : ['Wechselt', 'info']);
+      return '<li data-key="k' + v.id + '"><a class="mensch" href="#/vorgang/' + v.id + '">' + avatar(p, 'mittel') +
+        '<span class="mensch-text"><span class="mensch-art m-' + art[1] + '">' + art[0] + '</span><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span class="mensch-wann">' + wann + (tage > 0 ? ' · ' + L.kurz(v.datum) : '') + '</span>' +
+        '<span class="mensch-unter">' + esc(p.position) + '</span>' + phaseMarke(v, p, true) +
+        '<span class="termin-stand">' + balken(st) + '<span>' + st.fertig + ' von ' + st.gesamt + '</span>' + (st.ueber ? '<span class="rot">' + st.ueber + ' überfällig</span>' : '') + '</span></span></a></li>';
+    }
+    /* Zuerst, was bald ansteht. Was schon war, kommt danach. */
+    var reihe = kommend.filter(function (v) { return v.datum >= HEUTE; }).concat(kommend.filter(function (v) { return v.datum < HEUTE; }).reverse());
+
+    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div><a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a></header>' +
+      '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
+        (erster ? '' : '<div class="heute-bild">' + bild('pflanze') + '</div>') +
         '<div class="heute-zahlen">' + kacheln.map(function (k) {
           return '<button type="button" class="kachel k-' + k[3] + (k[2] ? '' : ' null') + '" data-akt="hFilter" data-wert="' + k[0] + '" aria-label="' + k[1] + ': ' + schritteWort(k[2]) + ' für dich. In der Liste zeigen"><b>' + k[2] + '</b><span>' + k[1] + '</span></button>';
         }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten" aria-label="Wartet auf andere: ' + schritteWort(itOffen) + '. Dorthin springen"><b>' + itOffen + '</b><span>Wartet auf andere</span></button></div></section>' +
+      '<section class="menschen" id="laufend" aria-labelledby="laufend-titel"><header class="abschnitt-kopf"><div><h2 id="laufend-titel">Wer kommt, wer geht</h2><p>Alle laufenden Vorgänge mit ihrer Phase. Ein Klick öffnet den Zeitplan.</p></div>' +
+        '<p class="kpis">' + kpis.map(function (k) { return '<a class="kpi ' + k[3] + '" href="' + k[2] + '"><span class="kpi-wert">' + k[1] + '</span> <span class="kpi-label">' + k[0] + '</span></a>'; }).join('') + '</p></header>' +
+        (reihe.length ? '<ul class="menschen-liste">' + reihe.map(mensch).join('') + '</ul>'
+          : '<div class="karte">' + leer('tuer', 'Gerade läuft kein Vorgang. Sobald jemand kommt, geht oder wechselt, siehst du es hier.', '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>') + '</div>') +
+      '</section>' +
       '<div class="raster zwei">' +
         '<div class="spalte">' +
           '<section class="karte" id="aufgaben"><header class="karte-kopf"><div><h2>Deine Aufgaben</h2><p>Alles, was in den nächsten 14 Tagen bei dir liegt. Klick auf das Kästchen, wenn es erledigt ist.</p></div></header>' +
             '<div class="karte-leiste">' + chips(filter, ui.hFilter, 'hFilter', 'Aufgaben filtern') + '</div>' +
             (gruppen ? '<ul class="schritte">' + gruppen + '</ul>' : leer('check', leerText, ui.hFilter === 'alle' ? '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="hFilter" data-wert="alle">Alle Aufgaben zeigen</button>')) +
           '</section>' +
+        '</div>' +
+        '<div class="spalte">' +
           '<section class="karte" id="warten"><header class="karte-kopf"><div><h2>Wartet auf andere</h2><p>Was diese Woche bei IT, Hardware oder Lohn liegt. Nachfragen musst du nicht. Ein Klick auf „Erinnern“ schickt eine kurze Nachricht.</p></div></header>' +
             (it.length ? '<ul class="schritte">' + it.map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>'
               : leer('haken', 'Bei IT, Hardware und Lohn ist diese Woche nichts offen.', '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>')) +
           '</section>' +
-        '</div>' +
-        '<div class="spalte">' +
-          '<section class="karte" id="laufend"><header class="karte-kopf"><div><h2>Laufende Vorgänge</h2><p>Wer kommt, wer geht, wer wechselt, und in welcher Phase.</p></div></header>' +
-            (kommend.length ? '<ul class="termine">' + kommend.map(function (v) {
-              var p = L.person(d, v.pid), st = L.stand(d, v);
-              return '<li data-key="k' + v.id + '"><a class="termin" href="#/vorgang/' + v.id + '"><span class="blatt"><b>' + L.tagZahl(v.datum) + '</b><span>' + L.monat(v.datum) + '</span></span>' +
-                '<span class="termin-mitte"><span class="termin-name">' + esc(p.vorname + ' ' + p.nachname) + ' ' + pille(v.art) + '</span><span class="termin-unter">' + esc(p.position) + ' · ' + L.relativ(v.datum) + '</span>' + phaseMarke(v, p) +
-                '<span class="termin-stand">' + balken(st) + '<span>' + st.fertig + ' von ' + st.gesamt + '</span>' + (st.ueber ? '<span class="rot">' + st.ueber + ' überfällig</span>' : '') + '</span></span>' + icon('pfeil', 'weiter') + '</a></li>';
-            }).join('') + '</ul>' : leer('kalender', 'Gerade läuft kein Vorgang.', '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>')) +
-          '</section>' +
-          '<section class="karte"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb.</p></div></header>' +
+          '<section class="karte" id="studenten"><header class="karte-kopf"><div><h2>Werkstudenten</h2><p>Der Arbeitsplan gilt immer 3 Monate. Die Immatrikulationsbescheinigung brauchst du zu jedem Semester neu. Was bald fällig ist, wird gelb.</p></div></header>' +
             (plaene.length ? '<ul class="plaene">' + plaene.map(function (p) {
               var bald = L.tage(p.planBis) <= 14;
               return '<li class="plan' + (bald ? ' bald' : '') + '" data-key="pl' + p.id + '"><div><a href="#/person/' + p.id + '"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong></a> · ' + p.stunden + ' Std. pro Woche<span class="plan-status">' + (bald ? icon('warn') + 'Läuft ' + L.relativ(p.planBis) + ' ab (' + L.de(p.planBis) + ')' : 'Gilt bis ' + L.de(p.planBis)) + '</span></div>' +
                 '<button type="button" class="btn ' + (bald ? 'primaer' : 'sekundaer') + ' klein" data-akt="planVerlaengern" data-pid="' + p.id + '" aria-label="Arbeitsplan von ' + esc(p.vorname) + ' verlängern bis ' + L.de(L.planVerlaengert(p.planBis)) + '">Verlängern bis ' + L.de(L.planVerlaengert(p.planBis)) + '</button></li>' + immaZeile(p);
             }).join('') + '</ul>' : leer('uhr', 'Zurzeit gibt es keine Werkstudenten mit Arbeitsplan.', '<a class="btn sekundaer" href="#/personen">Zu den Personen</a>')) +
           '</section>' +
-          '<section class="karte"><header class="karte-kopf"><div><h2>Auf einen Blick</h2><p>Was gerade läuft. Ein Klick zeigt die Liste dazu.</p></div></header><div class="kpis">' + kpis.map(function (k) {
-            return '<a class="kpi ' + k[4] + '" href="' + k[3] + '"><span class="kpi-wert">' + k[1] + '</span><span class="kpi-label">' + k[0] + '</span><span class="kpi-unter">' + k[2] + '</span></a>';
-          }).join('') + '</div></section>' +
         '</div>' +
       '</div>';
   }
