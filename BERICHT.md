@@ -1,151 +1,152 @@
-# Lauf-Bericht · Großer Qualitätslauf
+# Lauf-Bericht: Fachliche Tiefe
 
-**02.12.2026, 18:40 Uhr**
+**02.12.2026, 19:15 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 
-Der Plan vom Anfang des Laufs ist abgearbeitet. Alle sieben Punkte sind umgesetzt, drei davon mit einer Abweichung, die unten unter „Abweichungen“ steht.
-
 ## Was in diesem Lauf gemacht wurde
 
-### 1. Schrift und Sicherheit
+Deine Entscheidungen aus dem letzten Lauf sind umgesetzt: A, B, C, E und F bleiben wie gebaut. Für D heißen die Unternehmen jetzt erfunden (zum Beispiel „Nordlicht Software“, „Pixelwerk“), die Mail-Endung ist `@nordlicht.example`. Der Aufbau der Listen ist gleich geblieben.
 
-- Die Schrift Inter liegt als woff2 in `assets/fonts/` (400, 500, 600, 700). Alle Verweise auf Google sind entfernt.
-- Die Seite hat eine Content-Security-Policy und `no-referrer` als meta-Tags. Das kleine Skript im Kopf der Seite liegt dafür jetzt in `js/thema.js`.
-- Unten auf jeder Seite steht: „Klick-Prototyp mit erfundenen Daten. Es wird nichts gespeichert oder gesendet, alles bleibt in deinem Browser.“
-- Alle öffentlichen Dateien sind nach echten Personennamen, Mailadressen, Geheimnissen, Kontor-Adressen und Rollennamen durchsucht. Gefunden wurde nichts. Ein Unternehmensname in der Auswahlliste enthielt einen Personennamen und ist jetzt abgekürzt.
+### 1. Recherche
 
-### 2. Eingaben absichern
+[`docs/RECHERCHE.md`](docs/RECHERCHE.md) beschreibt, was beim Eintritt, Austritt und Wechsel üblich und in Deutschland vorgeschrieben ist. Jede Pflicht hat Quelle, Link und Stand. Am Ende steht der Abgleich mit unseren bisherigen Checklisten und eine Liste, was unsicher ist. Oben steht deutlich: keine Rechtsberatung, die Personalabteilung prüft es.
 
-Jedes Feld prüft, was hineinkommt. Die Meldung steht direkt am Feld und sagt, was zu tun ist. „Weiter“ springt zum ersten Fehler und setzt dort den Fokus. Die vollständige Liste steht unter „Alle Prüfregeln“.
+Die wichtigsten Ergebnisse:
 
-### 3. Logik und Berechnungen
+- **Vertragsbedingungen:** Gehalt und Arbeitszeit müssen am ersten Arbeitstag schriftlich vorliegen, das meiste andere nach 7 Tagen, der Rest nach einem Monat. Seit 2025 reicht eine Datei per Mail mit Empfangsbestätigung.
+- **Befristung und Kündigung brauchen Papier** mit Unterschrift. Eine Mail oder ein Scan reicht nicht. Bei der Befristung muss das vor dem ersten Arbeitstag erledigt sein.
+- **Krankenkasse:** Anmeldung spätestens 6 Wochen nach dem ersten Tag, Abmeldung spätestens 6 Wochen nach dem letzten.
+- **Arbeitsschutz:** Einweisung vor Aufnahme der Arbeit, auch für den Arbeitsplatz zuhause und bei neuen Aufgaben. Dazu das Angebot einer Augenuntersuchung.
+- **Werkstudenten:** Die Immatrikulationsbescheinigung ist für jedes Semester neu nötig.
+- **Wechsel:** Wesentliche Änderungen müssen spätestens am Tag des Wechsels schriftlich mitgeteilt sein.
+- **Postfach nach dem Austritt:** Eine Datenschutzbehörde rät davon ab, dass andere das Postfach weiter lesen. Das betrifft unseren Schritt „Mails für das Team aufheben“. Siehe Entscheidung A.
+- Ein Raster aus 30, 60 und 90 Tagen steht in keiner Quelle. Empfohlen sind Gespräche nach etwa zwei und sechs Wochen.
 
-- `logik.js` enthält nur noch reine Funktionen. Das Heute lässt sich überall mitgeben, gerechnet wird mit Kalendertagen ohne Uhrzeit und Zeitzone.
-- Die Monatsrechnung stimmt am Monatsende und im Schaltjahr (31.01. plus 1 Monat = 28.02.). Vorher rutschte so ein Datum in den März.
-- Gesetzliche Feiertage werden berechnet, auch die beweglichen rund um Ostern. Das Bundesland ergibt sich aus dem Büro, bei Homeoffice gilt Bayern.
-- Fällt eine Fälligkeit auf ein Wochenende oder einen Feiertag, liegt sie auf einem Werktag. Im Zeitplan steht dann zum Beispiel „vorgezogen, weil der 25.12. ein Feiertag ist“.
-- Ein neuer Status „Heute“ steht zwischen „Überfällig“ und „Diese Woche“.
-- Alle Zähler der Oberfläche kommen aus einer einzigen Funktion. Dabei sind zwei Unstimmigkeiten aufgefallen und behoben: Die Kennzahl „Überfällig“ zählte Schritte, die Liste dahinter zeigte Vorgänge. Und die Filter „Eintritte“, „Austritte“ und „Wechsel“ zeigten auch abgeschlossene Vorgänge, die Kennzahl daneben nur laufende.
-- `tests/logik.test.html` prüft 134 Fälle im Browser, ohne weitere Programme.
+### 2. Checklisten erweitert
 
-### 4. Rückfragen und Sicherheitsnetz
+| Checkliste | Vorher | Jetzt | Davon Pflicht |
+|---|---|---|---|
+| Eintritt | 15 Schritte | 31 Schritte | 11 |
+| Austritt | 13 Schritte | 26 Schritte | 8 |
+| Wechsel | 6 Schritte | 9 Schritte | 2 |
 
-- Anlegen, Austritt melden, Wechsel melden, Gerät löschen, Zurücksetzen und „Standard wiederherstellen“ fragen nach und zeigen eine Zusammenfassung, was genau passiert.
-- Änderungen an einer Checkliste fragen nach, wenn laufende Vorgänge betroffen sind, und nennen die Personen. Beim tageweisen Verschieben kommt die Frage einmal je Checkliste, danach nicht mehr.
-- Abhaken, Erinnern, Status weiterschalten, Ausgeben und Verlängern laufen ohne Rückfrage und lassen sich über „Rückgängig“ zurücknehmen. Das tageweise Verschieben hatte bisher kein „Rückgängig“, jetzt schon.
-- Wer ein angefangenes Formular verlässt, wird gefragt: hier bleiben, als Entwurf behalten oder verwerfen. Beim Geräteformular gibt es keinen Entwurf, dort heißt die Frage „Verwerfen und gehen“.
-- Nach jeder Aktion sagt die Meldung, was jetzt passiert und was der nächste Schritt ist.
+- Jeder Schritt hat eine Phase, eine Zuständigkeit, eine Fälligkeit, eine Bedingung und einen Satz „Warum?“.
+- Neue Zuständigkeit **Lohn und Buchhaltung**, zum Beispiel für die Anmeldung bei der Krankenkasse. Diese Schritte hakst du nicht selbst ab, du kannst erinnern.
+- Neue Bedingungen: nur Angestellte mit Lohn bei uns, nur Freelancer, nur über Dienstleister im Ausland, nur bei Befristung, nur Homeoffice und Hybrid, nur Kündigung und Aufhebungsvertrag, nicht bei Ruhestand.
+- Schritte, die das Gesetz vorgibt, tragen eine kleine Markierung **„§ Pflicht“**. Ein Klick zeigt Grund, Frist und Quelle in einfachen Worten, bei manchen auch die Termine für genau diese Person.
+- Was in Kenjo passiert, trägt den Hinweis **„in Kenjo erledigen“**. Kontor speichert weiter keine Personaldaten.
+- Wer einen Pflichtschritt aus der Checkliste nimmt, bekommt vorher einen Hinweis.
+- **Werkstudenten:** Auf der Übersicht steht neben dem Arbeitsplan die Immatrikulation. 30 Tage vor dem neuen Semester wird sie gelb, ein Klick auf „Liegt vor“ notiert die neue Bescheinigung.
+- **Fristen:** `logik.js` rechnet acht gesetzliche Fristen aus. Rutscht ein Schritt hinter seine Frist, zieht der Zeitplan ihn auf den letzten Werktag davor. Am Schritt steht „spätestens am …“.
 
-### 5. Sprache und Gestaltung
+### 3. Phasen in der Oberfläche
 
-- Mit dem Skill „humanizer“ überarbeitet: alle Texte in den drei Formularen, alle Fehlermeldungen, alle Rückfragen, die Tour und die Erklärungen an den Schritten. Die übrigen Seitentexte sind durchgesehen und an einzelnen Stellen geändert. Sie waren seit dem Feinschliff schon in einfacher Sprache.
-- Jedes Textfeld hat ein Beispiel im Platzhalter. Bei privater Mail, Mobilnummer und vorgesetzter Person lässt sich „Wofür brauchen wir das?“ aufklappen.
-- An der Gestaltung selbst hat sich wenig geändert: Fußzeile, ruhigere Hinweise, Zusammenfassung in den Rückfragen. Ein größerer Umbau des Layouts war nicht nötig und ist nicht passiert.
+- Im Zeitplan stehen die Schritte nach Phasen gruppiert. Oben zeigt eine Leiste, welche Phase läuft, was vorbei ist und was kommt, mit einem Satz dazu. Ein Klick auf eine Phase springt zu ihren Schritten.
+- Auf der Übersicht zeigt die neue Karte „Laufende Vorgänge“ bei jedem Vorgang die aktuelle Phase. Die Liste der Vorgänge zeigt sie auch.
+- Die Checklisten sind nach Phasen sortiert.
+- Eintritt: Vor dem ersten Tag, Erster Tag, Erste Woche, Orientierung, Bis Ende der Probezeit. Austritt: Austritt steht fest, Übergabe, Letzter Tag, Nachbereitung. Wechsel: Vorbereitung, Tag des Wechsels, Danach.
 
-## Alle Prüfregeln
+### 4. Beispieldaten
 
-**Person**
-- Vor- und Nachname: Pflicht. Nur Buchstaben, Bindestrich, Apostroph und Leerzeichen, höchstens 50 Zeichen. Leerzeichen am Rand fallen weg.
-- Klein geschriebener Name: Vorschlag mit großem Anfangsbuchstaben, ein Klick übernimmt ihn.
-- Gleicher Vor- und Nachname existiert schon: Hinweis mit Link zum Stammdatenblatt. Weiter geht es erst nach der Bestätigung „Das ist eine andere Person“.
-- E-Mail-Adresse der Firma: Umlaute und ß werden umgewandelt, Akzente entfernt. Ist die Adresse vergeben, kommt ein Vorschlag mit dem zweiten Vornamen, sonst mit einer Zahl.
-- Private E-Mail-Adresse: Pflicht, echtes Format, keine Firmenadresse.
-- Mobilnummer: freiwillig. Nur Ziffern, Leerzeichen und ein Plus am Anfang, 8 bis 15 Ziffern. Sie wird mit der Vorwahl des Landes gespeichert.
+| Phase | Person im Beispiel |
+|---|---|
+| Vor dem ersten Tag | Lena Hoffmann (05.01.2027), Tim Becker, Werkstudent (28.12.2026) |
+| Erste Woche | Elif Demir (seit 30.11.2026) |
+| Orientierung | Hannah Scholz (seit 05.10.2026) |
+| Kurz vor Ende der Probezeit | David Krüger (seit 22.06.2026) |
+| Austritt in der Übergabe | Sara Yilmaz (letzter Tag 31.12.2026) |
+| Austritt in der Nachbereitung | Oliver Sommer (letzter Tag 27.11.2026) |
+| Wechsel in der Vorbereitung | Jonas Weber (16.12.2026) |
 
-**Vertrag**
-- Mitarbeitertyp: Pflicht.
-- Erster Arbeitstag: Pflicht, nicht in der Vergangenheit, höchstens zwei Jahre voraus. Hinweis bei Wochenende und gesetzlichem Feiertag.
-- Wochenstunden: 1 bis 48, volle oder halbe Stunden. Werkstudenten höchstens 20, mit Hinweis zu den Semesterferien.
-- Befristung: endet nach dem ersten Tag und frühestens mit dem Ende der Probezeit.
-- Probezeit: keine, 3 oder 6 Monate. Bei Freelancern entfällt sie.
+Alle Namen sind erfunden.
 
-**Zuordnung**
-- Unternehmen, Team, Land und Arbeitsmodell: Pflicht, nur aus den Listen.
-- Vorgesetzte Person, Pate oder Patin: nur wer schon da ist und nicht geht. Hinweis, wenn die Person in einem anderen Team ist.
-- Büro: nur bei Hybrid und Office, dort Pflicht. Zur Wahl stehen nur die Büros des gewählten Landes. Gibt es im Land kein Büro, bleibt nur Homeoffice.
-- Position und Notizen: begrenzte Länge.
+### Unterwegs gefunden und behoben
 
-**Austritt**
-- Person: Pflicht. Läuft schon ein Austritt oder hat die Person noch nicht angefangen, geht es nicht weiter. Ein Link führt zum laufenden Vorgang.
-- Letzter Arbeitstag: Pflicht, nicht vor dem Eintritt der Person, höchstens zwei Jahre voraus. Hinweis bei Wochenende, Feiertag und bei einem Datum in der Vergangenheit.
-- Art des Austritts: Pflicht.
-- Wer die Mails weiter liest und wer die Dateien bekommt: nicht die Person selbst und niemand, der geht.
-
-**Wechsel**
-- Person: Pflicht. Kein zweiter Wechsel, solange einer läuft, und keiner für jemanden, der geht. Ein Link führt zum laufenden Vorgang.
-- Gilt ab: Pflicht, nicht vor dem Eintritt, nicht nach einem geplanten Austritt, höchstens zwei Jahre voraus.
-- Mindestens ein Wert muss sich ändern.
-- Vorgesetzte Person und Büro: dieselben Regeln wie beim Eintritt. Die Person selbst steht nicht zur Wahl.
-
-**Geräte**
-- Modell: Pflicht, höchstens 60 Zeichen.
-- Seriennummer: Pflicht, eindeutig, 3 bis 30 Zeichen, nur Großbuchstaben, Ziffern und Bindestrich. Beim Tippen wird sie groß geschrieben.
-- Kein Gerät für jemanden, der ausgetreten ist.
-- Ein Gerät mit offener Rückgabe lässt sich nicht neu ausgeben.
-
-**Überall**
-- Datumsfelder nehmen nur Daten an, die es gibt. Der 30.02. fällt durch.
-- Wo es feste Werte gibt, steht eine Auswahlliste statt Freitext.
+- Nach dem Umstellen der Daten hätte die Seite gespeicherte Klicks nicht wieder geladen. Der Ablauftest hat das gezeigt, es ist behoben.
+- Die Phasenleiste ragte am Handy seitlich heraus. Sie bricht jetzt um und steht am Handy untereinander.
 
 ## Testergebnis
 
-| Prüfung | Ergebnis |
-|---|---|
-| Abläufe mit Fehleingaben, lokal | 107 von 107 bestanden |
-| Abläufe mit Fehleingaben, Live-Seite | 107 von 107 bestanden |
-| `tests/logik.test.html` | 134 von 134 grün, lokal und live |
-| Zehn Breiten von 360 bis 1440 Pixel, hell und dunkel | kein seitliches Scrollen, kein Element ragt hinaus |
-| Konsole | lokal ohne Fehler |
-| Externe Anfragen | lokal keine: 15 Anfragen, alle an die eigene Adresse |
-| Screenshots | 26 Bilder neu erzeugt, dazu neu „Eingabeprüfung“ und „Rückfrage“ |
+| Prüfung | Lokal | Live-Seite |
+|---|---|---|
+| Ablauftest mit falschen Eingaben (bisherige Prüfungen) | 107 von 107 | 107 von 107 |
+| Neue Prüfungen für Phasen, Pflichtschritte, Fristen, Lohn, Immatrikulation | 51 von 51 | 51 von 51 |
+| `tests/logik.test.html` (vorher 134 Fälle, jetzt 204) | 204 von 204 grün | 204 von 204 grün |
+| Zehn Breiten von 360 bis 1440 Pixel, hell und dunkel, 15 Seiten und Formulare | 0 Probleme | fünf Breiten im neuen Test, 0 Probleme |
+| Konsole und fremde Anfragen | keine Fehler, keine fremde Anfrage | siehe Hinweis |
 
-**Ein Befund auf dem Testrechner.** Beim Test der Live-Seite gab es zusätzliche Anfragen und eine Meldung in der Konsole. Beides kommt nicht von der Seite. Auf dem Testrechner läuft ein Schutzprogramm, das sich in verschlüsselte Verbindungen einschaltet. Es stellt das Zertifikat selbst aus, hängt ein eigenes Skript an fremde Seiten und ändert deren Sicherheitsregel. Die Datei auf dem Server ist Zeichen für Zeichen dieselbe wie im Repo. Der Test zählt diese Eingriffe getrennt (33 Anfragen, 4 Meldungen) und wertet nur, was die Seite selbst tut. Ein Test der Live-Seite ganz ohne dieses Programm steht deshalb noch aus.
+Hinweis wie im letzten Lauf: Auf dem Testrechner schaltet sich ein Schutzprogramm in verschlüsselte Verbindungen ein und hängt an die Live-Seite ein eigenes Skript. Der Test zählt das getrennt (33 Anfragen, 4 Meldungen). Von der Seite selbst kommt keine fremde Anfrage.
 
-**Nicht getestet:** ein echtes Handy, Safari, Firefox und ein Vorleseprogramm.
+Die Bilder in `docs/screenshots/` sind neu, dazu drei neue Motive: Austritt mit Phasen, Pflicht mit Grund und Quelle, Zeitplan am Handy.
 
-## Abweichungen vom Auftrag
-
-1. **`frame-ancestors 'none'` fehlt im meta-Tag.** Browser beachten diese Angabe dort nicht und melden stattdessen einen Fehler in der Konsole. GitHub Pages kann die Regel nicht anders senden. Als Ersatz prüft `js/thema.js`, ob die Seite eingebettet ist, und bricht dann aus dem Rahmen aus.
-2. **Schritte nach dem Stichtag wandern auf den Werktag danach, nicht davor.** Sonst würde „Konto sperren“ auf dem letzten Arbeitstag landen, wenn der Tag danach ein Samstag ist. Schritte vor dem Stichtag wandern wie gewünscht auf den Werktag davor, Schritte am Stichtag selbst bleiben.
-3. **Die Fußzeile sagt „es wird nichts gespeichert“.** Der Satz steht wörtlich so da wie gewünscht. Genau genommen merkt sich der Browser die Klicks und Entwürfe, sonst wären sie nach dem Neuladen weg. Gesendet wird nichts.
+Nicht getestet: ein echtes Handy, Safari, Firefox, ein Vorleseprogramm. Die Links zu den Quellen hat der Test nicht einzeln aufgerufen.
 
 ## Offene Punkte
 
-- Wer den Prototyp schon geöffnet hatte, startet einmalig wieder mit den Beispieldaten, weil sich das Format der gespeicherten Daten geändert hat.
-- Feiertage gibt es nur für Deutschland. Für die Büros im Ausland gelten bisher nur Wochenenden.
-- Das Büro Cham ist für Deutschland (Bayern) und für die Schweiz wählbar, weil nicht klar ist, welches gemeint ist.
-- Ein letzter Arbeitstag oder ein Wechsel in der Vergangenheit ist erlaubt und bekommt einen Hinweis.
-- Die Adresse der Live-Seite enthält den Namen des GitHub-Kontos. Das lässt sich nur mit einem anderen Konto oder einer eigenen Adresse ändern.
-- Aus den früheren Läufen: Bedeutung des Teamnamens „Development-Free“ klären, „Gerät nach Hause schicken“ hängt noch nicht an der Geräteliste.
+- Die Recherche ist nicht juristisch geprüft. Was unsicher ist, steht in Abschnitt 8 von `docs/RECHERCHE.md`.
+- Recht außerhalb Deutschlands ist nicht recherchiert. Feiertage gibt es weiter nur für Deutschland.
+- Jährliche Wiederholungen (Arbeitsschutz, Augenuntersuchung) sind noch kein eigener Ablauf.
+- Die Formulare fragen die Staatsangehörigkeit nicht ab. Der Schritt zur Arbeitserlaubnis erscheint deshalb bei allen Angestellten und wird abgehakt, wenn er nicht zutrifft.
+- „Gerät nach Hause schicken“ hängt noch nicht an der Geräteliste.
+
+## Offene Fragen an die Personalabteilung
+
+1. Stimmt die Recherche mit eurer Praxis überein? Bitte `docs/RECHERCHE.md` gegenlesen, am besten mit Steuerberatung oder Rechtsberatung.
+2. Macht ihr die Lohnabrechnung selbst oder ein Steuerbüro? Davon hängt ab, wer die Schritte von „Lohn und Buchhaltung“ erledigt und wie die Erinnerung dort ankommt.
+3. Dürfen andere das Postfach einer ausgeschiedenen Person lesen? Was sagt euer Datenschutzbeauftragter? Wenn ja: wie lange?
+4. Gibt es bei euch eine unterschriebene Verpflichtung auf Vertraulichkeit, und wann wird sie unterschrieben?
+5. Wer führt die Einweisung in den Arbeitsschutz durch, und wo wird sie festgehalten? Gibt es sie auch für den Arbeitsplatz zuhause?
+6. Bietet ihr die Augenuntersuchung schon an? Über welchen Betriebsarzt?
+7. Wer erledigt bei Personen über einen Dienstleister im Ausland (EOR) was? Welche unserer Schritte übernimmt der Dienstleister?
+8. Wie geht ihr mit Freelancern um: Gibt es eine Prüfung, ob jemand wirklich selbstständig ist?
+9. Wie oft führt ihr Gespräche in der Probezeit, und wann fällt die Entscheidung? Im Prototyp: nach einer, sechs und zwölf Wochen, Einschätzung sechs Wochen vor dem Ende.
+10. Wie lange bewahrt ihr Personalakten nach dem Austritt auf? Im Prototyp: Lohnunterlagen 6 Jahre, übrige Akte 3 Jahre.
+11. Gibt es einen Betriebsrat? Dann fehlen Schritte bei Einstellung, Wechsel und Kündigung.
+12. Gilt das Büro Cham für Deutschland oder die Schweiz? Im Prototyp ist beides wählbar.
+13. Was bedeutet der Teamname „Development-Free“?
+14. Wollt ihr ehemalige Kolleginnen und Kollegen als Kontakte behalten? Dafür braucht es eine Einwilligung.
 
 ## Entscheidungen für den Projektleiter
 
-**A. Schutz gegen Einbetten (`frame-ancestors`)**
-1. So lassen: Prüfung im Skript. Im echten Kontor sendet der Server die Regel. (Empfehlung)
-2. Den Prototyp zu einem Anbieter umziehen, der eigene Sicherheitsregeln senden kann.
+**A. Schritt „Mails für das Team aufheben“ beim Austritt**
 
-**B. `connect-src 'none'`**
-1. So lassen, wie beauftragt. Auf Rechnern mit einem Schutzprogramm wie auf dem Testrechner erscheint dann eine Meldung in der Konsole. (Empfehlung)
-2. Auf `'self'` lockern. Die Meldung verschwindet, die Seite dürfte dann Daten an die eigene Adresse senden. Sie tut es nicht.
+1. So lassen wie jetzt: Der Schritt bleibt wählbar, mit Enddatum nach 90 Tagen und der Bitte, private Mails vorher zu löschen. Die Personalabteilung klärt es mit dem Datenschutz. *(empfohlen bis zur Klärung)*
+2. Den Schritt streichen und nur noch die Abwesenheitsnotiz mit neuem Ansprechpartner anbieten. Das entspricht dem Rat der Behörde.
+3. Den Schritt behalten, aber im Formular einen deutlichen Hinweis auf die Bedenken zeigen.
 
-**C. Fälligkeit nach dem Stichtag an einem freien Tag**
-1. Auf den Werktag danach legen, wie jetzt gebaut. (Empfehlung)
-2. Wörtlich nach Auftrag immer auf den Werktag davor.
+**B. Zuständigkeit „Lohn und Buchhaltung“**
 
-**D. Echte Unternehmensnamen und die Mail-Endung in der Auswahl**
-1. So lassen. Es sind die Werte, die Kontor kennt, nur ein Name ist abgekürzt.
-2. Durch erfundene Namen ersetzen, solange die Seite öffentlich ist.
+1. Als eigene Zuständigkeit behalten. *(empfohlen, so gebaut)*
+2. Mit „Personal“ zusammenlegen, falls dieselben Personen das erledigen.
+3. In „extern“ umbenennen, falls ein Steuerbüro die Abrechnung macht.
 
-**E. Büro Cham**
-1. Für Deutschland und die Schweiz wählbar lassen.
-2. Nur Deutschland (Bayern).
-3. Nur Schweiz.
+**C. Wie viele Schritte soll ein Zeitplan zeigen?**
 
-**F. Letzter Arbeitstag oder Wechsel in der Vergangenheit**
-1. Erlauben, mit Hinweis, wie jetzt. So lassen sich versäumte Meldungen nachtragen. (Empfehlung)
-2. Verbieten.
+1. Alle Schritte zeigen, nach Phasen gruppiert. *(so gebaut)*
+2. Vergangene Phasen eingeklappt zeigen, sobald dort alles erledigt ist. Das macht lange Zeitpläne kürzer. *(empfohlen für den nächsten Lauf)*
+3. Zusätzlich einen Filter „nur Pflichtschritte“ anbieten.
 
-**G. Wie geht es weiter**
-1. Test am echten Handy und einmal ohne Schutzprogramm, danach geht der Link an die Personalabteilung. (Empfehlung)
-2. Vorher noch eine Runde zu einem der offenen Punkte.
+**D. Gespräche in Orientierung und Probezeit**
+
+1. Wie gebaut: nach einer, sechs und zwölf Wochen, Einschätzung sechs Wochen vor Ende der Probezeit, Entscheidung drei Wochen vorher. *(empfohlen)*
+2. Zurück zum alten Raster mit 7 und 30 Tagen.
+3. Die Personalabteilung nennt ihre eigenen Abstände, wir tragen sie ein.
+
+**E. Wie streng ist die Pflicht-Markierung?**
+
+1. Nur als Hinweis, wie gebaut. Pflichtschritte lassen sich nach einer Rückfrage aus der Checkliste nehmen. *(empfohlen für den Prototyp)*
+2. Pflichtschritte lassen sich nicht herausnehmen.
+3. Zusätzlich eine eigene Kachel „Pflichtschritte überfällig“ auf der Übersicht.
+
+**F. Prüfung der Recherche**
+
+1. Die Personalabteilung liest gegen und meldet Abweichungen. *(empfohlen als erster Schritt)*
+2. Zusätzlich prüft eine Fachanwältin oder ein Fachanwalt für Arbeitsrecht vor dem Einbau in Kontor.
+3. Die Pflicht-Markierungen bleiben bis zur Prüfung ausgeblendet.
+
+**G. Nächster Lauf**
+
+1. Rückmeldungen der Personalabteilung einarbeiten, sobald sie da sind. *(empfohlen)*
+2. Rollenwechsel bauen: Ansicht für IT, Hardware, Lohn und Teamleitung mit jeweils eigenen Aufgaben.
+3. Jährliche Wiederholungen aufnehmen (Arbeitsschutz, Augenuntersuchung), unabhängig von Eintritt und Austritt.
