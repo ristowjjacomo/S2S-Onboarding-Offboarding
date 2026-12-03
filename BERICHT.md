@@ -1,111 +1,174 @@
-# Lauf-Bericht: Großer Lauf „Von vorne bis hinten, produktreif, bereit für Kontor“
+# Lauf-Bericht: Großer Lauf „Von vorne bis hinten, produktreif, bereit für Kontor“ · Abschluss
 
-**02.12.2026, 22:55 Uhr. Zwischenstand: Der Lauf ist auf deinen Wunsch nach Etappe 3 unterbrochen und geht morgen weiter.**
+**Stand: 03.12.2026, 09:15 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 
 ## Kurz gesagt
 
-Drei von zehn Etappen sind fertig, getestet und gepusht. Alle Formulare stehen auf einer Höhe und lassen sich in freier Reihenfolge ausfüllen. Kontor kennt jetzt acht Beschäftigungsarten mit Stunden, Arbeitstagen und Urlaubsrechnung. Neu ist der Fragebogen, den die neue Person selbst ausfüllt und den Personal prüft und freigibt. Die Etappen 4 bis 10 stehen noch aus.
+Alle zehn Etappen sind fertig und gepusht. Der Prototyp ist bereit für den Durchgang mit der Personalabteilung. Für den Einbau in Kontor liegen drei Dokumente bereit: Rechte, Einbau und Marktvergleich. Offen sind fünf Entscheidungen, sie stehen am Ende.
 
-## Entscheidungen aus dem letzten Bericht
+## Vorab erledigt
 
-1 = 2 (Tests nach `tests/ablauf/`), 2 = 1, 3 = 2 (IT, Hardware und Lohn sehen nur Vorgänge mit eigenem Schritt), 4 = 1, 5 = 2 (Outlook-Entwurf), 6 = 3 (Feiertag am Standort der Person), 7 = Richtung behalten, moderner und klarer, 8 = Durchgang noch in diesem Lauf. Umgesetzt ist davon bisher nur Punkt 1 zum Teil: Drei Testdateien liegen im Repo. Die Punkte 3, 5, 6, 7 und 8 gehören zu den offenen Etappen.
+- **Shells von gestern:** Es lief keine mehr. Es gab nichts zu beenden.
+- **Live-Seite nach Commit 41b6285:** Die Seite lud, die sechs Hauptdateien waren Byte für Byte gleich mit dem Repo. Eintritt, Austritt, Wechsel und Fragebogen liefen live durch (343 von 349 Prüfungen). Die sechs roten Prüfungen kamen vom Schutzprogramm auf dem Testrechner und von einer Schwäche im Testwerkzeug, nicht von der Seite.
+
+## Deine Entscheidungen aus dem letzten Bericht
+
+| Frage | Antwort | Umgesetzt |
+|---|---|---|
+| 1. Reihenfolge | a: Etappe 4 bis 10 wie geplant | ja |
+| 2. Lohn und geschützte Angaben | a: verdeckt, einzeln aufdecken | ja, so gebaut und in `docs/RECHTE.md` festgehalten |
+| 3. Fragebogen für Minijob und Praktikum | a: gleicher Fragebogen für alle Angestellten | ja, so gebaut und in `docs/RECHTE.md` festgehalten |
 
 ## Etappenplan
 
-- [x] **Etappe 1 Sichtbare Mängel:** alles auf einer Höhe, Inter überall, freie Reihenfolge in allen Formularen.
-- [x] **Etappe 2 Beschäftigungsarten und Arbeitszeit:** Arten, Stunden, Verteilung, Urlaub, Azubis, Jugendarbeitsschutz, Wechsel der Art.
-- [x] **Etappe 3 Stammdaten:** Fragebogen aus Sicht der neuen Person, Prüfziffern, Speicherort je Feld, verdeckte Anzeige, Prüfen und Freigeben.
-- [x] **Etappe 4 Entwürfe:** Seite „Entwürfe“, mehrere Entwürfe, genau an der Stelle weitermachen (03.12.2026, Test 41 von 41)
-- [x] **Etappe 5 Marktrecherche:** `docs/MARKT.md` mit sieben Produkten, Vergleichstabelle, Datenkatalog und Abgleich mit dem Prototyp (03.12.2026)
-- [x] **Etappe 6 Gestaltung im S2S-Look:** Farben aus dem Logo, kühles Grau statt Beige, weiße Seitenleiste, hell und dunkel (03.12.2026)
-- [x] **Etappe 7 Rechte und Kontor:** `docs/RECHTE.md`, `docs/KONTOR-EINBAU.md`, `js/speicher.js`, Rollenregel für IT, Hardware und Lohn, Feiertage je Standort im Kalender (03.12.2026, Logik 620 von 620)
-- [ ] **Etappe 8 Durchgang mit Testpersonen:** `docs/DURCHGANG.md`
-- [ ] **Etappe 9 Fehlerfreiheit:** alle Tests ins Repo, alle Browser, Chaos-Durchgang, neue Bilder
-- [ ] **Etappe 10 Abschlussbericht**
+- [x] **Etappe 1 Sichtbare Mängel**
+- [x] **Etappe 2 Beschäftigungsarten und Arbeitszeit**
+- [x] **Etappe 3 Stammdaten und Fragebogen**
+- [x] **Etappe 4 Entwürfe**
+- [x] **Etappe 5 Marktrecherche**
+- [x] **Etappe 6 Gestaltung im S2S-Look**
+- [x] **Etappe 7 Rechte und Kontor**
+- [x] **Etappe 8 Durchgang mit Testpersonen**
+- [x] **Etappe 9 Fehlerfreiheit**
+- [x] **Etappe 10 Abschlussbericht**
+
+Etappen 1 bis 3 stehen im Verlauf der `README.md`. Dieser Bericht beschreibt den Lauf von heute.
 
 ## Was in diesem Lauf gemacht wurde
 
-### Etappe 1: Sichtbare Mängel
+### Etappe 4: Entwürfe
 
-- Erklärungen („Wofür brauchen wir das?“) öffnen als kleines Fenster über der Seite. Kein Feld verrutscht mehr. Fehlermeldungen verschieben das Nachbarfeld nicht.
-- Alle einzeiligen Felder sind gleich hoch, auch Auswahllisten und Datumsfelder. Inter gilt überall, auch in Dialog, Toast, Tour und Druck.
-- Freie Reihenfolge in Eintritt, Austritt und Wechsel: Jeder Schritt ist anklickbar, „Weiter“ prüft nicht hart. Die Schrittleiste zeigt Haken, halben Kreis oder leer und nennt, wie viele Angaben fehlen. Nur das Anlegen ist gesperrt. Ein Klick darauf zeigt die Liste der fehlenden Angaben, jede Zeile führt ins Feld.
+- Neue Seite „Entwürfe“ im Menü, mit Zähler. Mehrere angefangene Formulare liegen nebeneinander.
+- „Weitermachen“ führt genau in den Schritt und das Feld, in dem du aufgehört hast.
+- Die Übersicht nennt das zuletzt angefangene Formular.
+- Löschen mit Rückfrage und „Rückgängig“. Ein Beispiel-Entwurf zeigt beim ersten Besuch, wie es aussieht.
 
-### Etappe 2: Beschäftigungsarten und Arbeitszeit
+### Etappe 5: Marktrecherche
 
-- Acht Arten: Vollzeit, Teilzeit, Werkstudent, Azubi, Praktikum (Pflicht oder freiwillig), Minijob, Freelancer, EOR. Jede ist einem Kontor-Typ zugeordnet.
-- Neuer Schritt „Arbeitszeit“ im Eintritt: Stunden mit Schnellauswahl und Prozent, Arbeitstage, feste oder frei verteilte Tage, auf Wunsch Stunden je Tag.
-- Urlaub: anteilig nach Arbeitstagen, gesetzliches Minimum, Zwölftel im Eintritts- und Austrittsjahr. Die Rechnung steht nachvollziehbar unter dem Feld.
-- Azubis mit Beruf, Dauer, Berufsschultagen und Probezeit von 1 bis 4 Monaten. Unter 18 erkennt Kontor am Geburtsdatum und plant Erstuntersuchung und kürzere Arbeitszeiten ein.
-- Ein Wechsel kann Art, Stunden und Tage ändern und bringt die passenden Schritte mit.
-- Neue Seite „Einstellungen“ für Vollzeit-Stunden und Urlaubstage. Alle Regeln liegen als reine Funktionen in `js/regeln.js`.
+- `docs/MARKT.md`: sieben Produkte im Vergleich, Tabelle, Datenkatalog je Angabe und Abgleich mit dem Prototyp. Die Angaben stammen aus den Dokumentationen der Hersteller, nicht aus eigenen Tests.
 
-### Etappe 3: Stammdaten und Fragebogen
+### Etappe 6: Gestaltung im S2S-Look
 
-- Neue Rolle im Umschalter: „Neue Person (Fragebogen)“. Sie sieht nur ihren Fragebogen, sonst nichts.
-- Der Fragebogen hat sechs Schritte in freier Reihenfolge: Zu dir, Anschrift, Steuer und Versicherung, Bank, Weitere Angaben, Absenden. Jede Eingabe wird sofort gespeichert, der Fuß zeigt „Gespeichert um“. Oben steht der Fortschritt in Prozent.
-- Steuer-ID, Sozialversicherungsnummer und IBAN prüft Kontor mit Prüfziffer. Aus der IBAN schlägt es den BIC vor.
-- Was gefragt wird, hängt von der Person ab: Hochschule nur bei Studierenden, erziehungsberechtigte Person nur unter 18, Urlaubstage nur bei einem alten Arbeitgeber in diesem Jahr.
-- Jedes Feld trägt eine kleine Marke, wo die Angabe später liegt: Kenjo, Microsoft 365 oder Kontor.
-- Personal sieht im Stammdatenblatt den Stand (nicht gesendet, gesendet, teilweise, wartet auf Prüfung, zurückgegeben, geprüft), kann senden, erinnern, selbst vom Papier eintragen, zurückgeben und freigeben. Jede Aktion hat Rückfrage und „Rückgängig“.
-- Geschützte Angaben stehen verdeckt da. „Anzeigen“ deckt eine Angabe nach Rückfrage auf, Kontor vermerkt das im Verlauf. Nach einem Seitenwechsel ist alles wieder verdeckt. IT, Hardware und Teamleitung sehen die Angaben gar nicht.
-- Zwei neue Schritte im Zeitplan: „Fragebogen an die neue Person senden“ und „Fragebogen prüfen und freigeben“. Die Übersicht meldet Fragebögen, die auf Prüfung warten.
-- `docs/RECHERCHE.md` hat ein neues Kapitel 11 mit den Rechtsgrundlagen je Angabe.
+- Farben aus dem Logo, kühles Grau statt Beige, weiße Seitenleiste. Hell und dunkel sind durchgezogen.
+
+### Etappe 7: Rechte und Kontor
+
+- `docs/RECHTE.md`: Rollen, wer welche Seite sieht, wer was tun darf, drei Schutzstufen für Angaben, drei Wege für den echten Fragebogen, Abbildung auf Rollen in Entra, offene Fragen.
+- `docs/KONTOR-EINBAU.md`: Aufbau der Dateien, woher welche Daten in Kontor kommen, was sich übernehmen lässt, was neu gebaut werden muss, eine Reihenfolge in sechs Stufen.
+- `js/speicher.js`: Die eine Stelle, an der der Prototyp liest und schreibt. Sie zeigt, welche Daten die Oberfläche braucht, und lässt sich tauschen.
+- IT, Hardware und Lohn sehen nur noch Vorgänge, in denen ein eigener Schritt steht.
+- Der Kalender zeigt die Feiertage aller deutschen Standorte und schreibt dazu, wenn einer nur an einzelnen gilt. Für Fristen zählt weiter der Standort der Person.
+
+### Etappe 8: Durchgang mit Testpersonen
+
+- Vier Testpersonen haben den Prototyp bedient, ohne ihn zu kennen: Personal am Rechner, IT mit Hardware, Lohn und Teamleitung, die neue Person, und ein Durchgang nur am Handy. Es waren KI-Agenten, keine Menschen. Sie durften nur sehen, klicken und tippen.
+- Fast alle Aufgaben wurden geschafft. 60 Befunde, davon 24 behoben. Die wichtigsten:
+  1. Beim Austritt zeigte die Vorschau andere Termine und einen Schritt weniger als der spätere Zeitplan. Behoben, und ein Test fängt das künftig ab.
+  2. Lohn und Teamleitung konnten auf dem Stammdatenblatt Geräte ausgeben. Behoben.
+  3. Im Verlauf stand bei Geräte-Schritten die falsche Rolle. Behoben.
+  4. Den Fragebogen konnte man ohne Begründung zurückgeben. Jetzt verlangt die Rückfrage einen Satz, und die neue Person liest ihn.
+  5. Am Handy nahmen der Prototyp-Kasten und der Fuß des Formulars den halben Bildschirm. Beides ist jetzt klein, und nach „Weiter“ steht das Formular im Blick.
+- Alles Weitere steht in `docs/DURCHGANG.md`, auch was die Testpersonen gut fanden und was offen blieb.
+
+### Etappe 9: Fehlerfreiheit
+
+- Alle Tests liegen im Repo unter `tests/`. Neu sind `browser.py` (fünf Browser, Kontrast, Tastatur), `chaos.py` (wildes Klicken und Tippen in jeder Rolle), `austritt.py`, `entwuerfe.py` und `bilder.py` (nimmt die Galerie neu auf).
+- Alle 37 Seiten der Galerie sind neu aufgenommen, hell und dunkel. Sechs Seiten sind neu dabei.
 
 ## Testergebnis
 
-Alles lokal in Chrome, in vier Breiten (360, 768, 1024, 1440 Pixel):
+Lokal, nach der letzten Änderung am Code:
 
 | Prüfung | Ergebnis |
 |---|---|
-| Logik (`tests/logik.test.html`) | 597 von 597 |
-| Formulare (`tests/ablauf/formulare.py`) | 586 von 586 |
-| Fragebogen (`tests/ablauf/fragebogen.py`) | 264 von 264 |
+| Logik (`tests/logik.test.html`) | 620 von 620 |
+| Formulare, vier Breiten (`formulare.py`) | 586 von 586 |
+| Fragebogen, vier Breiten (`fragebogen.py`) | 266 von 266 |
+| Entwürfe (`entwuerfe.py`) | 41 von 41 |
+| Austritt (`austritt.py`) | 16 von 16 |
+| Chaos, 250 Aktionen je Rolle in sechs Rollen (`chaos.py`) | 19 von 19 |
+| Chrome, Firefox, WebKit, iPhone, Android (`browser.py`) | 432 von 433, nach Korrektur einer Testannahme WebKit allein 87 von 87 |
 
-Nicht geprüft in diesem Zwischenstand: die Live-Seite nach dem letzten Push, Firefox, WebKit, iPhone und Android, axe-core, Tastatur-Durchgang. Die älteren Ablauf-Tests des vorigen Laufs liegen noch lokal und sind nicht an die neuen Formulare angepasst. Das gehört zu Etappe 9. Die Bilder in der Galerie zeigen noch den Stand vor diesem Lauf.
+Die eine rote Zeile im Gesamtlauf der Browser war keine Schwäche der Seite: WebKit überspringt bei der Tab-Taste Links, wie Safari in der Grundeinstellung. Der Test prüft den Sprunglink dort jetzt direkt.
+
+`browser.py` prüft je Browser: Laden, Schrift, 14 Seiten hell und dunkel ohne seitliches Scrollen und mit ausreichendem Kontrast, die Abläufe Eintritt, Austritt, Wechsel, Entwürfe und Fragebogen, Abhaken und Rückgängig, Tastatur oder Handy-Menü, die Logik-Tests, Konsole und fremde Anfragen.
+
+Die Prüfung der Live-Seite nach dem letzten Push steht unten unter „Live-Seite“.
+
+**Nicht geprüft:**
+
+- Echte Geräte. iPhone und Android sind Nachbildungen im Browser. WebKit ist die Technik von Safari, aber nicht Safari auf einem Mac.
+- Vorlesehilfen. Geprüft sind Tastatur, Kontrast und Beschriftungen.
+- Der Kontrast auf Flächen mit Farbverlauf oder Durchsicht. Der Prüfer überspringt sie.
+- Menschen. Der Durchgang mit der Personalabteilung steht aus.
+
+## Live-Seite
+
+Geprüft nach dem Push von Commit d8c7c36:
+
+- Die sieben Hauptdateien der Live-Seite sind Byte für Byte gleich mit dem Repo.
+- **Chrome live: 85 von 87.** Laden, alle 14 Seiten hell und dunkel, Kontrast, Eintritt, Austritt, Wechsel, Entwürfe, Fragebogen, Tastatur und die Logik-Tests (620 von 620) sind grün. Die zwei roten Zeilen sind „Keine Fehler in der Konsole“ und „Keine fremden Anfragen“. Beide kommen vom Schutzprogramm auf dem Testrechner. Es fügt in Chrome eigene Skripte in die Seite ein. Lokal sind beide Prüfungen grün.
+- **Firefox, WebKit, iPhone und Android live: nicht geprüft.** Der Lauf wurde abgebrochen, weil dem Testrechner der Arbeitsspeicher ausging. Dabei wurden auch der lokale Testserver und der Test-Browser beendet. Ich habe den Lauf nicht neu gestartet. Lokal sind alle fünf Browser grün, und die Live-Dateien sind dieselben.
+
+Zum Nachholen: `python tests/ablauf/browser.py https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/index.html firefox,webkit,iphone,android`
 
 ## Eigene Entscheidungen mit Begründung
 
-1. **Erklärungen als kleines Fenster statt als ausklappender Text.** Nur so bleibt jede Zeile sicher auf einer Höhe.
-2. **Fehlende Pflichtangaben gestrichelt in Gelb, falsche Formate in Rot.** „Fehlt noch“ ist kein Fehler, solange niemand anlegen will.
-3. **Die neue Person als eigene Rolle im Umschalter.** So lässt sich ihre Sicht in der Demo zeigen, ohne eine zweite Seite zu bauen. In Kontor bekommt sie stattdessen einen Link.
-4. **Kinder und Schwerbehinderung sind freiwillig.** Die Kinderzahl ruft die Lohnbuchhaltung seit Juli 2025 digital ab. Nach der Schwerbehinderung darf man vor dem Start nicht verpflichtend fragen.
-5. **Keine Frage nach Konfession, Steuerklasse und Familienstand.** Die Steuermerkmale kommen aus dem Abruf beim Finanzamt, der Rest ist unzulässig.
-6. **Freelancer und EOR bekommen keinen Fragebogen.** Freelancer schreiben Rechnungen, bei EOR führt der Dienstleister die Akte.
-7. **Das Aufdecken einer geschützten Angabe steht im Verlauf.** Das schreckt vor Neugier ab und entspricht dem, was ein echtes System protokollieren sollte.
-8. **Nach der Freigabe übernimmt Kontor nur Geburtsdatum, Mobilnummer, private Adresse und Immatrikulation.** Alles andere gehört nach Kenjo. Kontor speichert keine Personaldaten.
-9. **Beispielwerte, die die Prüfungen bestehen und trotzdem erkennbar erfunden sind:** Steuer-IDs mit führender 0 (Testnummern), IBANs mit lauter Nullen, „Beispiel-Krankenkasse“, „Beispielweg“.
+1. **Vorschau und Zeitplan aus derselben Rechnung.** Was du bestätigst, muss das sein, was du bekommst.
+2. **Zurückgeben nur mit Grund.** Sonst braucht es doch wieder eine Mail. Der Hinweis im Feld warnt davor, geschützte Angaben in den Satz zu schreiben.
+3. **Geräte ausgeben nur für Personal, IT und Hardware.** Lohn und Teamleitung haben die Geräteliste nicht, also auch nicht das Ausgeben.
+4. **Im Verlauf steht, wer geklickt hat,** nicht wem der Schritt gehört.
+5. **Der Kalender zeigt alle deutschen Standorte.** Ein Feiertag, der nur an einem Standort gilt, steht mit Ortsangabe da und färbt den Tag nicht als frei.
+6. **Am Handy ist die Erklärung im Prototyp-Kasten ausgeblendet.** Der Kasten kostete sonst ein Viertel des Bildschirms. In Kontor gibt es ihn nicht.
+7. **„Später“ statt „Nächste Woche“** für alles, was mehr als sieben Tage entfernt ist.
+8. **Testpersonen als KI-Agenten.** Das findet Widersprüche und kaputte Stellen schnell. Es ersetzt nicht den Durchgang mit Menschen, und so steht es auch in `docs/DURCHGANG.md`.
 
 ## Offene Punkte
 
-- Etappen 4 bis 10, siehe Plan.
-- Im Prototyp liegen die Angaben aus dem Fragebogen im Browser-Speicher. Das ist nur für die Demo so. Wie der echte Weg läuft (Kenjo oder Einmal-Link), klärt `docs/RECHTE.md` in Etappe 7.
-- Die Rollenmatrix ist erst für den Fragebogen umgesetzt. Entscheidung 3 = 2 (IT, Hardware und Lohn sehen nur Vorgänge mit eigenem Schritt) fehlt noch.
+- Der Live-Test in Firefox, WebKit, iPhone und Android ist nachzuholen, siehe oben.
+- Zehn Befunde aus dem Durchgang sind nicht behoben. Sie stehen in `docs/DURCHGANG.md` unter „Offen geblieben“. Vier davon brauchen eine Entscheidung, siehe unten.
+- Die Tour ist für alle Rollen die von Personal.
+- Hinweise an Schritten sprechen immer Personal an, auch wenn eine andere Rolle sie liest.
+- Feiertage im Ausland kennt der Prototyp nicht.
 - Der BIC-Vorschlag kennt nur wenige Beispiel-Bankleitzahlen.
-- README-Bilder und Galerie sind noch nicht neu.
+- Mails, Erinnerungen und der Fragebogen-Link sind nur angedeutet. Es wird nichts versendet.
+- Rollen sind im Prototyp eine Ansicht und kein Schutz.
+- Die Marktrecherche und die Rechtsgrundlagen sind nicht juristisch geprüft.
 
 ## Fragen an die Personalabteilung
 
 1. Soll das Geschlecht immer abgefragt werden oder nur, wenn noch keine Sozialversicherungsnummer vorliegt?
 2. Wollt ihr die freiwillige Frage nach der Schwerbehinderung schon vor dem ersten Tag stellen?
-3. Reicht euch die Liste der Angaben, oder fehlt etwas aus eurem heutigen Personalfragebogen?
+3. Fehlt etwas aus eurem heutigen Personalfragebogen?
+4. Soll Lohn und Buchhaltung in Kontor arbeiten oder weiter nur in Kenjo?
+5. Darf die Teamleitung das Geburtsdatum sehen?
+6. Wer außer Personal darf sehen, warum jemand geht?
 
 ## Fragen an den Kontor-Entwickler
 
-1. Kann Kenjo einen eigenen Fragebogen an Personen ohne Konto schicken, oder braucht Kontor dafür einen Einmal-Link?
-2. Darf Kontor Geburtsdatum und private Adresse überhaupt halten, oder liest es beides jedes Mal aus Kenjo?
+1. Wo liegt heute der Stand der Schritte beim Offboarding, und kann dieser Ort auch Vorgänge, Vorlagen und Verlauf tragen? Siehe `docs/KONTOR-EINBAU.md`, Kapitel 4.
+2. Welchen Kenjo-Tarif hat das Unternehmen, und gehört die Schnittstelle dazu?
+3. Welche Graph-Berechtigungen hat Kontor schon?
+4. Gibt es Hardware als eigene Gruppe in Entra?
 
 ## Entscheidungen für dich
 
-1. **Wie geht es morgen weiter?**
-   1. In der geplanten Reihenfolge, Etappe 4 bis 10 (meine Empfehlung).
-   2. Erst Etappe 6 (Gestaltung), damit du früh siehst, wohin der Look geht.
-   3. Erst Etappe 7 (Rechte und Kontor-Dokumente), falls der Kontor-Entwickler darauf wartet.
-2. **Verdeckte Angaben für die Rolle Lohn:**
-   1. Lohn sieht sie verdeckt und deckt einzeln auf, wie Personal (so gebaut).
-   2. Lohn sieht alles sofort offen, weil die Lohnbuchhaltung die Werte täglich braucht.
-3. **Fragebogen für Minijob und Praktikum:**
-   1. Gleicher Fragebogen wie für alle Angestellten (so gebaut).
-   2. Eine kürzere Fassung ohne Angaben, die dort selten gebraucht werden.
+1. **Was sehen IT, Hardware und Lohn im Zeitplan eines Vorgangs?**
+   1. Alle Schritte, wie jetzt. Jeder sieht, wo der Vorgang steht (so gebaut).
+   2. Nur die eigenen Schritte und die, auf die sie warten. Schritte wie „Entscheidung zur Probezeit“ bleiben Personal vorbehalten (meine Empfehlung).
+   3. Nur die eigenen Schritte.
+2. **Was sieht Lohn vom Fragebogen offen?**
+   1. Wie jetzt: Geburtsdatum, Anschrift, Notfallkontakt, Geschlecht und Krankenkasse offen. Steuer-ID, Sozialversicherungsnummer, Kinder und IBAN verdeckt (so gebaut).
+   2. Zusätzlich Anschrift und Notfallkontakt verdeckt, weil Lohn sie selten braucht (meine Empfehlung).
+3. **Soll Lohn einen Wechsel sehen?**
+   1. Nein, Personal gibt Bescheid (so gebaut).
+   2. Ja, mit einem eigenen Schritt „Abrechnung anpassen“, wenn sich Stunden oder Art ändern (meine Empfehlung).
+4. **Wer weist beim Wechsel in die neuen Aufgaben ein?**
+   1. Beide Teamleitungen dürfen abhaken (so gebaut).
+   2. Nur die neue Teamleitung (meine Empfehlung).
+5. **Wie geht es weiter?**
+   1. Durchgang mit der Personalabteilung am Prototyp, danach die Abnahme (meine Empfehlung).
+   2. Erst die zehn offenen Befunde beheben, dann der Durchgang.
+   3. Erst das Gespräch mit dem Kontor-Entwickler über `docs/KONTOR-EINBAU.md`, Kapitel 4.
