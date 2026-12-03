@@ -36,7 +36,8 @@ Der Prototyp hält alles in einem Objekt. In Kontor verteilt es sich auf die Sys
 | `personen` | Erster und letzter Arbeitstag | Graph: `employeeHireDate`, `employeeLeaveDateTime` | Personal über die Personalansicht. Die nötigen Berechtigungen stehen in [`MARKT.md`](MARKT.md), Abschnitt 1.7 |
 | `personen` | Beschäftigungsart, Stunden, Arbeitstage, Befristung, Probezeit, Urlaub, private Mailadresse, Geburtsdatum | Kenjo | Kenjo. Kontor liest höchstens |
 | `fragebogen` | Anschrift, Steuer, Sozialversicherung, Bank | Kenjo | Kenjo. Siehe [`RECHTE.md`](RECHTE.md), Kapitel 5 |
-| `geraete` | Art, Modell, Seriennummer, Person, Status | Zu klären: Geräteverwaltung in Microsoft 365 oder eine Liste | Hardware und Personal |
+| `geraete` | Art, Modell, Seriennummer, Person, Status, Büro (`buero`), Herkunft beim Verschieben (`von`) | Zu klären: Geräteverwaltung in Microsoft 365 oder eine Liste | Hardware und Personal |
+| `ausstattung` | Vorlage je Team: Gerät, Zubehör, besondere Programme | Gibt es heute nirgends. Liste wie die Checklisten, siehe Kapitel 4 | Personal und IT |
 | `vorgaenge` | Art, Person, Stichtag, Angaben aus dem Formular, erledigte Schritte, Verlauf | Gibt es heute nirgends. Siehe Kapitel 4 | Personalansicht |
 | `vorlagen` | Schritte je Vorgangsart mit Zuständigkeit, Abstand in Tagen, Bedingung, Pflicht | Gibt es heute nirgends. Siehe Kapitel 4 | Personal |
 | `einstellungen` | Vollzeit-Stunden, Urlaubstage, Stammbüro je Unternehmen (`stammbuero`) | Kenjo oder Kontor-Einstellungen | Personal |
@@ -46,6 +47,23 @@ Der Prototyp hält alles in einem Objekt. In Kontor verteilt es sich auf die Sys
 Jede Person gehört zu genau einem Büro, auch im Homeoffice. Von dort kommt die Ausstattung, dort wird abgerechnet. Die Regel (Stammbüro, Vorschlag, wann eine Begründung nötig ist, Verschieben statt bestellen) steht in `js/logik.js` (`stammbuero`, `bueroVorschlag`, `bueroGrundNoetig`, `verschiebenVorschlag`) und ist getestet.
 
 Die festen Auswahlwerte (Unternehmen, Team, Land, Büro) sind im Prototyp erfundene Namen in `KP.LISTEN`. In Kontor sind es die Werte aus dem Formular „Konto anlegen“. Sie steuern die dynamischen Gruppen und müssen genau so heißen wie dort.
+
+## 3a. Ausstattung, Inventar und Einkauf
+
+So hängen Vorlagen, Lager und Eintritt im Prototyp zusammen. Die Regeln stehen in `js/logik.js` und sind getestet (Gruppe „Feedback 4 und 15“ in `tests/logik.test.js`).
+
+| Baustein | Im Prototyp | Was Kontor dafür braucht |
+|---|---|---|
+| Vorlage je Team | `d.ausstattung[team] = { geraet, zubehoer: [], software }`, Standard in `KP.AUSSTATTUNG` | Eine Liste mit einer Zeile je Team. Pflegen dürfen Personal und IT. |
+| Teil | Ein Eintrag der Vorlage, zum Beispiel „Laptop Windows“ oder „Monitor“. `teilVon(gerät)` macht aus einem Gerät sein Teil. | Die gleiche Zuordnung, am besten als Feld am Gerät. |
+| Inventar je Büro | Jedes Gerät hat `buero`. Frei ist, was `status: 'Frei'` hat und niemandem gehört. | Standort am Gerät. Vier Werte wie beim zuständigen Büro. |
+| Abgleich | `abgleich(d, teile, buero)` sucht je Teil ein freies Gerät im Büro. Jedes Gerät zählt einmal. | Dieselbe Regel auf dem Server, damit zwei Eintritte nicht dasselbe Gerät bekommen. |
+| Reservieren | Beim Anlegen bekommt das Gerät `pid` und `status: 'Reserviert'`. Fehlendes wird als `Zu bestellen` angelegt. Ist alles da, ist „Gerät bestellen“ erledigt. | Ein Schreibvorgang, der Vorgang und Geräte zusammen ändert. |
+| Erster Tag | `ersterTagFaellig(d)` liefert, was an diesem Tag von „Reserviert“ zu „Ausgegeben“ wird. Der Prototyp stellt beim Laden um. | Ein täglicher Lauf auf dem Server. |
+| Einkauf | `einkauf(d, tage)` sammelt je Büro, was für kommende Eintritte noch zu bestellen ist. | Eine Abfrage. Die Übersicht fragt mit 28 Tagen. |
+| Verschieben | `verschiebenVorschlag(geraete, nach, teil)` findet das Büro mit den meisten freien Geräten dieser Art. Beim Verschieben wird das Gerät `Unterwegs zwischen Büros`, die Bestellung entfällt. | Dieselbe Regel. Wer verschickt, klickt „Ist angekommen“. |
+| Absagen | Reservierte Geräte gehen zurück ins Lager, offene Bestellungen entfallen. | Ein Schreibvorgang mit Rückfrage. |
+| Vertraulichkeit | `geraetStatus(d, g)` zeigt „Ausgegeben“ statt „Rückgabe offen“, wenn die angemeldete Person den Austritt nicht sehen darf. | Diese Regel gehört auf den Server. |
 
 ## 4. Die wichtigste offene Frage: Wo liegen Vorgänge, Checklisten und Verlauf?
 

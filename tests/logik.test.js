@@ -390,7 +390,7 @@
   gleich('Erklärungen sind kurz (höchstens 260 Zeichen)', worte.filter(function (k) { return KP.WORTE[k].text.length > 260; }), []);
   gleich('Erklärungen ohne Gedankenstriche', worte.filter(function (k) { return /[–—]/.test(KP.WORTE[k].titel + KP.WORTE[k].text + (KP.WORTE[k].mehr || '')); }), []);
   gleich('Die wichtigsten Begriffe sind erklärt', ['kenjo', 'phase', 'pflicht', 'vorgang', 'eor', 'probezeit', 'befristung', 'arbeitsplan', 'imma', 'lizenz', 'postfach', 'pate', 'rolle'].filter(function (k) { return !KP.WORTE[k]; }), []);
-  gleich('Version der Beispieldaten', d.version, 8);
+  gleich('Version der Beispieldaten', d.version, 9);
 
   /* ================= Regeln aus regeln.js ================= */
   var R = KP.regeln;
@@ -991,6 +991,48 @@
   gleich('Verschieben: ausgegebene Geräte zählen nicht', L.verschiebenVorschlag(GV, 'Fürth', 'Headset').von, 'Paphos');
   gleich('Verschieben: reicht die Zahl nirgends, kein Vorschlag', L.verschiebenVorschlag(GV, 'Wismar', 'Headset', 3), null);
 
+  gruppe('Feedback 4 und 15: Ausstattung und Geräte');
+  var AD = KP.beispieldaten();
+  wahr('Jedes Team hat eine Vorlage', KP.LISTEN.teams.every(function (t) { return !!KP.AUSSTATTUNG[t]; }));
+  gleich('Teile der Vorlage Development', L.teileVon(L.vorlage(AD, 'Development')), ['Laptop Windows', 'Monitor', 'Headset', 'Maus und Tastatur']);
+  gleich('Kein Gerät heißt keine Teile außer Zubehör', L.teileVon({ geraet: 'Kein Gerät', zubehoer: ['Headset'] }), ['Headset']);
+  gleich('Ein MacBook ist ein MacBook', L.teilVon({ art: 'Laptop', modell: 'MacBook Air 13' }), 'MacBook');
+  gleich('Ein ThinkPad ist ein Laptop Windows', L.teilVon({ art: 'Laptop', modell: 'ThinkPad X1' }), 'Laptop Windows');
+  var abW = L.abgleich(AD, L.teileVon(L.vorlage(AD, 'Development')), 'Wismar');
+  gleich('Abgleich Wismar: Satz wie im Beispiel', L.abgleichSatz(abW), 'Im Büro Wismar vorhanden: Monitor, Maus und Tastatur. Wird bestellt: Laptop Windows, Headset.');
+  gleich('Abgleich nutzt jedes Gerät nur einmal', L.abgleich(AD, ['Maus und Tastatur', 'Maus und Tastatur'], 'Wismar').fehlt, ['Maus und Tastatur']);
+  gleich('Abgleich: alles da', L.abgleichSatz(L.abgleich(AD, ['Monitor', 'Monitor'], 'Wismar')), 'Nicht nötig, alles ist im Büro Wismar vorhanden.');
+  wahr('Abgleich nimmt keine reservierten Geräte', L.abgleich(AD, ['Laptop Windows', 'Laptop Windows', 'Laptop Windows'], 'Fürth').vorhanden.every(function (x) { var g = AD.geraete.filter(function (q) { return q.id === x.id; })[0]; return g.status === 'Frei' && !g.pid; }));
+  gleich('Vergleich Development zu Sales', L.vorlagenVergleich(L.vorlage(AD, 'Development'), L.vorlage(AD, 'Sales')), { dazu: ['Handy'], zurueck: ['Monitor', 'Maus und Tastatur'] });
+  gleich('Vergleich gleiches Team', L.vorlagenVergleich(L.vorlage(AD, 'Sales'), L.vorlage(AD, 'Sales')), { dazu: [], zurueck: [] });
+  var AE = KP.beispieldaten(); AE.ausstattung = { Sales: { geraet: 'MacBook', zubehoer: [], software: '' } };
+  gleich('Geänderte Vorlage gilt', L.vorlage(AE, 'Sales').geraet, 'MacBook');
+  gleich('Am ersten Tag: nichts, solange niemand angefangen hat', L.ersterTagFaellig(AD).length, 0);
+  gleich('Am ersten Tag: Reserviertes von Lena wird ausgegeben', L.ersterTagFaellig(AD, '2027-01-05').map(function (g) { return g.id; }).sort(), ['g1', 'g16']);
+  gleich('Ort: im Homeoffice ausgegeben heißt Homeoffice', L.geraetOrt(AD, { pid: 10, status: 'Ausgegeben', buero: 'Fürth' }), 'Homeoffice');
+  gleich('Ort: im Lager heißt das Büro', L.geraetOrt(AD, { pid: 0, status: 'Frei', buero: 'Paphos' }), 'Paphos');
+  var EK = L.einkauf(AD);
+  gleich('Einkauf: Fürth braucht zwei Headsets', [EK.length, EK[0].buero, EK[0].teile.Headset], [1, 'Fürth', 2]);
+  gleich('Einkauf in 4 Wochen: nur Tim', L.einkauf(AD, 28)[0].personen.map(function (x) { return x.name; }), ['Tim Becker']);
+  var GZ = L.geraeteZahlen(AD);
+  gleich('Zahlen: alle Geräte stehen irgendwo', ['Fürth', 'Wismar', 'Paphos', 'Tbilisi', 'Homeoffice'].reduce(function (n, o) { var g = GZ[o].gesamt; return n + g.frei + g.reserviert + g.ausgegeben + g.bestellen; }, 0), AD.geraete.length);
+  gleich('Zahlen: Wismar hat 2 freie Monitore', GZ.Wismar.arten.Monitor.frei, 2);
+  gleich('Filter: Büro und Typ', L.geraeteFiltern(AD, AD.geraete, { buero: ['Paphos'], art: ['Headset'], status: ['Frei'] }).length, 2);
+  gleich('Filter: Mehrfachwahl Büro', L.geraeteFiltern(AD, AD.geraete, { buero: ['Paphos', 'Tbilisi'], art: ['Headset'], status: ['Frei'] }).length, 3);
+  gleich('Filter: Suche nach Person', L.geraeteFiltern(AD, AD.geraete, { q: 'Lena Hoffmann' }).map(function (g) { return g.id; }).sort(), ['g1', 'g16', 'g17']);
+  gleich('Rund 120 Personen in den Beispieldaten', AD.personen.length >= 110 && AD.personen.length <= 130, true);
+  wahr('Jede Seriennummer gibt es nur einmal', (function () { var s = {}; return AD.geraete.every(function (g) { if (g.sn === 'wird vergeben') return true; if (s[g.sn]) return false; s[g.sn] = 1; return true; }); })());
+  wahr('Jedes Gerät hat ein Büro', AD.geraete.every(function (g) { return KP.LISTEN.bueros.indexOf(g.buero) >= 0; }));
+  wahr('Pixelwerk bleibt klein', AD.personen.filter(function (p) { return p.unternehmen === 'Pixelwerk'; }).length <= 5);
+  AD.sicht = { rolle: 'IT', pid: 0 };
+  gleich('Vertraulich: IT ohne Schritt im Austritt sieht „Ausgegeben“', L.geraetStatus(AD, AD.geraete.filter(function (g) { return g.status === 'Rückgabe offen'; })[0]) , (function () { var a = AD.vorgaenge.filter(function (v) { return v.art === 'Austritt' && v.pid === 3; })[0]; return a && L.darfSehen(AD, a) ? 'Rückgabe offen' : 'Ausgegeben'; })());
+  AD.sicht = { rolle: 'Teamleitung', pid: 999 };
+  gleich('Vertraulich: wer den Austritt nicht sieht, sieht keine Rückgabe', L.geraetStatus(AD, AD.geraete.filter(function (g) { return g.status === 'Rückgabe offen'; })[0]), 'Ausgegeben');
+  AD.sicht = { rolle: 'Personal', pid: 0 };
+  gleich('Personal sieht die Rückgabe', L.geraetStatus(AD, AD.geraete.filter(function (g) { return g.status === 'Rückgabe offen'; })[0]), 'Rückgabe offen');
+  var t0 = Date.now(); for (var r = 0; r < 20; r++) { L.geraeteZahlen(AD); L.geraeteFiltern(AD, AD.geraete, { buero: ['Fürth'], q: 'think' }); L.einkauf(AD); }
+  wahr('Geschwindigkeit: Zahlen, Filter und Einkauf 20 Mal unter 1 Sekunde', Date.now() - t0 < 1000);
+
   gruppe('Speicher');
   (function () {
     var S = KP.speicher, alt = S.browserAdapter(), m = S.merkAdapter({ a: '1' });
@@ -1007,7 +1049,7 @@
     gleich('Wirft der Adapter, läuft die Seite weiter', [S.holen('a'), S.legen('a', '1')], [null, false]);
     var fehler = ''; try { S.nutze({ holen: function () {} }); } catch (err) { fehler = err.message; }
     gleich('Ein halber Adapter wird abgelehnt', fehler, 'Ein Adapter braucht holen und legen.');
-    gleich('Fünf Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['anmeldung', 'daten', 'entwuerfe', 'thema', 'tour']);
+    gleich('Sechs Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['anmeldung', 'daten', 'entwuerfe', 'geraeteBuero', 'thema', 'tour']);
     S.nutze(alt);
     gleich('Danach gilt wieder der Browser', S.adapterName(), 'Browser');
   })();

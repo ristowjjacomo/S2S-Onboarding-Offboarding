@@ -296,7 +296,7 @@ KP.logik = (function () {
   function verschiebenVorschlag(geraete, nach, art, anzahl) {
     anzahl = anzahl || 1;
     var frei = {};
-    (geraete || []).forEach(function (g) { if (g.status === 'Frei' && !g.pid && g.art === art && g.buero && g.buero !== nach) frei[g.buero] = (frei[g.buero] || 0) + 1; });
+    (geraete || []).forEach(function (g) { if (g.status === 'Frei' && !g.pid && (g.art === art || teilVon(g) === art) && g.buero && g.buero !== nach) frei[g.buero] = (frei[g.buero] || 0) + 1; });
     var von = Object.keys(frei).filter(function (b) { return frei[b] >= anzahl; }).sort(function (a, b) { return frei[b] - frei[a] || KP.LISTEN.bueros.indexOf(a) - KP.LISTEN.bueros.indexOf(b); })[0];
     return von ? { von: von, nach: nach, art: art, frei: frei[von] } : null;
   }
@@ -304,6 +304,102 @@ KP.logik = (function () {
     if (!v) return '';
     var name = v.frei === 1 ? v.art : ((KP.LISTEN.geraeteMehrzahl || {})[v.art] || v.art);
     return 'In ' + v.von + (v.frei === 1 ? ' ist 1 ' : ' sind ' + v.frei + ' ') + name + ' frei. Verschieben statt bestellen?';
+  }
+
+  /* ---------- Ausstattung je Team und Inventar je Büro (Feedback 4 und 15) ----------
+     Jedes Team hat eine feste Vorlage: Gerät, Zubehör, besondere Programme. Ein Teil ist zum Beispiel „Laptop Windows“ oder „Monitor“.
+     Kontor gleicht die Vorlage mit den freien Geräten im zuständigen Büro ab. Was da ist, wird reserviert, der Rest bestellt. */
+  var STANDARD_MODELL = { 'Laptop Windows': 'ThinkPad T14', MacBook: 'MacBook Air 13', Monitor: 'Dell P2723', Headset: 'Jabra Evolve2 65', Dockingstation: 'Lenovo USB-C Dock', 'Maus und Tastatur': 'Logitech MK295', Handy: 'iPhone 15' };
+  function vorlage(d, team) {
+    var eigen = d && d.ausstattung && d.ausstattung[team];
+    return eigen || (KP.AUSSTATTUNG || {})[team] || { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], software: '' };
+  }
+  function teileVon(v) { return (v && v.geraet && v.geraet !== 'Kein Gerät' ? [v.geraet] : []).concat((v && v.zubehoer) || []); }
+  function teilArt(teil) { return teil === 'Laptop Windows' || teil === 'MacBook' ? 'Laptop' : teil; }
+  function teilVon(g) { return g.art === 'Laptop' ? (/^MacBook/.test(g.modell || '') ? 'MacBook' : 'Laptop Windows') : g.art; }
+  function standardModell(teil) { return STANDARD_MODELL[teil] || teil; }
+  /* Liegt das Gerät frei im Lager dieses Büros? */
+  function imLager(g, buero) { return g.status === 'Frei' && !g.pid && (g.buero || KP.LISTEN.bueros[0]) === buero; }
+  /* Vorlage gegen das Lager des Büros: was ist da (mit Gerät), was fehlt. Jedes Gerät zählt nur einmal. */
+  function abgleich(d, teile, buero) {
+    var frei = (d.geraete || []).filter(function (g) { return imLager(g, buero); }), belegt = {}, vorhanden = [], fehlt = [];
+    teile.forEach(function (teil) {
+      var g = frei.filter(function (x) { return !belegt[x.id] && teilVon(x) === teil; })[0];
+      if (g) { belegt[g.id] = true; vorhanden.push({ teil: teil, id: g.id }); } else fehlt.push(teil);
+    });
+    return { buero: buero, vorhanden: vorhanden, fehlt: fehlt };
+  }
+  function abgleichSatz(a) {
+    var ort = 'Im Büro ' + a.buero;
+    if (!a.vorhanden.length && !a.fehlt.length) return 'Laut Vorlage braucht es kein Gerät.';
+    if (!a.fehlt.length) return 'Nicht nötig, alles ist im Büro ' + a.buero + ' vorhanden.';
+    return (a.vorhanden.length ? ort + ' vorhanden: ' + a.vorhanden.map(function (x) { return x.teil; }).join(', ') + '. ' : 'Im Büro ' + a.buero + ' ist davon nichts frei. ') + 'Wird bestellt: ' + a.fehlt.join(', ') + '.';
+  }
+  /* Was ändert sich bei einem Teamwechsel? */
+  function vorlagenVergleich(alt, neu) {
+    var a = teileVon(alt), n = teileVon(neu);
+    var rest = a.slice(), dazu = [];
+    n.forEach(function (t) { var i = rest.indexOf(t); if (i >= 0) rest.splice(i, 1); else dazu.push(t); });
+    return { dazu: dazu, zurueck: rest };
+  }
+  /* Am ersten Tag wird aus „Reserviert“ „Ausgegeben“. Gibt die Geräte zurück, die umgestellt werden. */
+  function ersterTagFaellig(d, heute) {
+    var h = jetzt(heute);
+    return (d.geraete || []).filter(function (g) { var p = g.status === 'Reserviert' && person(d, g.pid); return p && p.eintritt <= h; });
+  }
+  /* Wo steht ein Gerät? Im Büro, oder zuhause bei jemandem im Homeoffice. */
+  function geraetOrt(d, g) {
+    var p = g.pid ? person(d, g.pid) : null;
+    if (p && p.modell === 'Homeoffice' && (g.status === 'Ausgegeben' || g.status === 'Unterwegs' || g.status === 'Rückgabe offen')) return 'Homeoffice';
+    return g.buero || (p ? bueroVon(d, p) : KP.LISTEN.bueros[0]);
+  }
+  /* Welchen Status sieht die angemeldete Person? „Rückgabe offen“ verrät einen Austritt. Wer den Austritt nicht sehen darf, sieht „Ausgegeben“. */
+  function geraetStatus(d, g) {
+    if (g.status !== 'Rückgabe offen') return g.status;
+    var a = (d.vorgaenge || []).filter(function (v) { return v.art === 'Austritt' && v.pid === g.pid; })[0];
+    return a && darfSehen(d, a) ? g.status : 'Ausgegeben';
+  }
+  var G_SPALTEN = { frei: ['Frei'], reserviert: ['Reserviert'], ausgegeben: ['Ausgegeben', 'Unterwegs', 'Rückgabe offen'], bestellen: ['Zu bestellen', 'Bestellt', 'Vorbereitet', 'Unterwegs zwischen Büros'] };
+  /* Zahlen je Ort und Art: frei, reserviert, ausgegeben, zu bestellen. */
+  function geraeteZahlen(d, liste) {
+    var orte = KP.LISTEN.bueros.concat(['Homeoffice']), z = {};
+    orte.forEach(function (o) { z[o] = { gesamt: { frei: 0, reserviert: 0, ausgegeben: 0, bestellen: 0 }, arten: {} }; });
+    (liste || d.geraete).forEach(function (g) {
+      var o = geraetOrt(d, g), st = geraetStatus(d, g), sp = Object.keys(G_SPALTEN).filter(function (k) { return G_SPALTEN[k].indexOf(st) >= 0; })[0];
+      if (!z[o] || !sp) return;
+      var a = z[o].arten[g.art] = z[o].arten[g.art] || { frei: 0, reserviert: 0, ausgegeben: 0, bestellen: 0 };
+      a[sp]++; z[o].gesamt[sp]++;
+    });
+    return z;
+  }
+  /* Filter der Geräteliste. f = { buero: [], art: [], status: [], q: '' }. Leere Listen heißen: egal. */
+  function geraeteFiltern(d, liste, f) {
+    var q = String(f.q || '').trim().toLowerCase();
+    return liste.filter(function (g) {
+      var st = geraetStatus(d, g);
+      if (f.buero && f.buero.length && f.buero.indexOf(geraetOrt(d, g)) < 0) return false;
+      if (f.art && f.art.length && f.art.indexOf(g.art) < 0) return false;
+      if (f.status && f.status.length && f.status.indexOf(st) < 0) return false;
+      if (q && (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? name(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  /* Einkauf nötig: Teile, die für kommende Eintritte noch bestellt werden müssen, je Büro. Mit „tage“ nur Eintritte bis dahin. */
+  function einkauf(d, tage, heute) {
+    var h = jetzt(heute), bis = tage ? plusTage(h, tage) : '9999-12-31', je = {};
+    (d.geraete || []).forEach(function (g) {
+      if (g.status !== 'Zu bestellen' || !g.pid) return;
+      var p = person(d, g.pid);
+      if (!p || p.eintritt < h || p.eintritt > bis || !darfPerson(d, p)) return;
+      var b = g.buero || bueroVon(d, p), e = je[b] = je[b] || { buero: b, personen: {}, teile: {} };
+      var t = teilVon(g); e.teile[t] = (e.teile[t] || 0) + 1;
+      var pe = e.personen[p.id] = e.personen[p.id] || { pid: p.id, name: p.vorname + ' ' + p.nachname, start: p.eintritt, teile: [], ids: [] };
+      pe.teile.push(t); pe.ids.push(g.id);
+    });
+    return KP.LISTEN.bueros.filter(function (b) { return je[b]; }).map(function (b) {
+      var e = je[b];
+      return { buero: b, teile: e.teile, personen: Object.keys(e.personen).map(function (k) { return e.personen[k]; }).sort(function (a, c) { return a.start < c.start ? -1 : 1; }) };
+    });
   }
 
   /* ---------- Zeitplan ---------- */
@@ -481,10 +577,12 @@ KP.logik = (function () {
       if (t.key === 'dateien' && v.d.dateien) text = 'Dateien an ' + name(d, v.d.dateien) + ' übergeben';
       if (t.key === 'ersterTag' && p.chef && name(d, p.chef)) text = 'Begrüßung am ersten Tag durch ' + name(d, p.chef);
       if (t.key === 'kuendigung' && v.d.austrittArt === 'Aufhebungsvertrag') text = 'Aufhebungsvertrag von beiden Seiten auf Papier unterschreiben';
+      var zusatz = '';
+      if (t.key === 'bestellen' && v.d.ausstattung) { var au = v.d.ausstattung; if (au.bestellen && au.bestellen.length) { text = 'Bestellen: ' + au.bestellen.join(', '); if (au.vorhanden && au.vorhanden.length) zusatz = 'Im Büro ' + au.buero + ' vorhanden und reserviert: ' + au.vorhanden.join(', ') + '.'; } else zusatz = 'Nicht nötig, alles ist im Büro ' + au.buero + ' vorhanden.'; }
       var erledigt = (v.done || {})[t.key] || '';
       return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', pflicht: t.pflicht || '', phase: keys.indexOf(t.phase) >= 0 ? t.phase : letzte,
         faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll && !f.gekappt, grund: f.grund, frei: f.frei || [], frist: f.frist || '',
-        erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: eigenFuer(d, t.wer, v, p, t.key), nr: i };
+        erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: eigenFuer(d, t.wer, v, p, t.key), nr: i, zusatz: zusatz };
     }).sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.nr - b.nr; });
   }
   function stand(d, v, heute) {
@@ -725,7 +823,7 @@ KP.logik = (function () {
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
     fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,
     person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
-    sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst, bueroText: bueroText, stammbuero: stammbuero, bueroVon: bueroVon, bueroVorschlag: bueroVorschlag, bueroGrundNoetig: bueroGrundNoetig, verschiebenVorschlag: verschiebenVorschlag, verschiebenSatz: verschiebenSatz,
+    sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst, bueroText: bueroText, stammbuero: stammbuero, bueroVon: bueroVon, bueroVorschlag: bueroVorschlag, bueroGrundNoetig: bueroGrundNoetig, verschiebenVorschlag: verschiebenVorschlag, verschiebenSatz: verschiebenSatz, vorlage: vorlage, teileVon: teileVon, teilArt: teilArt, teilVon: teilVon, standardModell: standardModell, imLager: imLager, abgleich: abgleich, abgleichSatz: abgleichSatz, vorlagenVergleich: vorlagenVergleich, ersterTagFaellig: ersterTagFaellig, geraetOrt: geraetOrt, geraetStatus: geraetStatus, geraeteZahlen: geraeteZahlen, geraeteFiltern: geraeteFiltern, einkauf: einkauf,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
     ROLLEN: ROLLEN, sicht: sicht, imUnternehmen: imUnternehmen, darfGeraet: darfGeraet, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,

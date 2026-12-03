@@ -1557,3 +1557,62 @@ body.abgemeldet .leiste { justify-content: flex-end; }
 
 /* Feedback 18: Zusatzzeilen im Stammdatenblatt, zum Beispiel beim zuständigen Büro. */
 .dl-zusatz { display: block; font-size: 13px; color: var(--leise); margin-top: 2px; }
+
+/* Feedback 4 und 15: Ausstattung je Team, Einkauf, Geräte je Büro, Filter */
+.ausstattung-karte { border: 1px solid var(--linie); border-radius: 14px; padding: 16px 18px; background: var(--flaeche2); }
+.ak-titel { margin: 0 0 10px; }
+.ak-teile { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.ak-teile li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.ak-ic .ic { width: 18px; height: 18px; color: var(--leise); }
+.ak-programme { margin: 0; font-size: 14px; color: var(--leise); }
+.ak-programme span { font-weight: 600; color: var(--text); }
+.ak-satz { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; font-weight: 550; }
+.ak-satz .ic { flex: none; margin-top: 2px; color: var(--akzent-text); }
+.zusatz { display: inline-flex; align-items: center; gap: 4px; color: var(--leise); font-weight: 400; }
+.zusatz .ic { width: 14px; height: 14px; }
+.einkauf { border: 1px solid var(--linie); border-left: 4px solid var(--warn, #b7791f); border-radius: 14px; padding: 14px 18px; margin: 0 0 18px; background: var(--flaeche); }
+.einkauf.ok { display: flex; gap: 10px; align-items: center; border-left-color: var(--ok, #2f855a); }
+.einkauf h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.einkauf .unter { margin: 2px 0 10px; }
+.einkauf-liste, .ek-personen { list-style: none; margin: 0; padding: 0; }
+.einkauf-liste > li + li { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linie); }
+.ek-kopf { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ek-kopf span { color: var(--leise); }
+.ek-personen li { margin-top: 6px; font-size: 14px; }
+.ek-schieben { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; color: var(--akzent-text); font-weight: 550; }
+.g-orte { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin: 0 0 18px; }
+.g-ort { padding: 14px 16px; }
+.g-ort-kopf { display: flex; justify-content: space-between; gap: 8px; text-decoration: none; color: var(--text); margin-bottom: 8px; }
+.g-ort-kopf span { color: var(--leise); font-size: 13px; }
+.g-ort-kopf:hover strong { color: var(--akzent-text); text-decoration: underline; }
+.g-tabelle { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.g-tabelle th, .g-tabelle td { padding: 4px 4px; text-align: right; border-top: 1px solid var(--linie); }
+.g-tabelle { table-layout: fixed; }
+.g-tabelle thead th { border-top: 0; color: var(--leise); font-weight: 500; font-size: 11.5px; line-height: 1.2; vertical-align: bottom; }
+.g-tabelle thead th:first-child { width: 46%; }
+.g-tabelle th[scope=row] { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.g-tabelle th[scope=row], .g-tabelle thead th:first-child { text-align: left; font-weight: 550; }
+.g-tabelle a { font-weight: 650; color: var(--akzent-text); }
+.g-tabelle .null { color: var(--leise); opacity: .6; }
+.g-werkzeug { flex-direction: column; align-items: stretch; }
+.g-filter { display: grid; gap: 10px; }
+.g-gruppe { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: start; }
+.g-gruppe-titel { font-size: 13px; font-weight: 600; color: var(--leise); padding-top: 8px; }
+.g-filter > .btn { justify-self: start; }
+.g-filter-knopf { display: none; }
+.vorlagen-teams { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.vorlagen-teams h2 { font-size: 16px; margin: 0 0 10px; }
+.vorlagen-teams .feld { margin-bottom: 10px; }
+.vt.hervor { outline: 2px solid var(--akzent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .g-filter-knopf { display: inline-flex; align-self: flex-start; }
+  .g-filter { display: none; }
+  .g-filter.auf { display: grid; }
+  .g-gruppe { grid-template-columns: 1fr; }
+  .g-orte { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--linie); border-radius: 14px; overflow: hidden; background: var(--flaeche); }
+  .g-orte .g-ort { border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+  .g-orte .g-ort + .g-ort { border-top: 1px solid var(--linie); }
+  .g-orte .g-tabelle, .g-orte .g-ort .hinweis { display: none; }
+  .g-ort-kopf { margin: 0; padding: 14px 16px; min-height: 48px; align-items: center; }
+  .vorlagen-teams { grid-template-columns: 1fr; }
+}

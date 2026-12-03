@@ -17,7 +17,7 @@ KP.LISTEN = {
   bueroName: { 'Fürth': 'Deutschland, Fürth', 'Wismar': 'Deutschland, Wismar', 'Paphos': 'Zypern, Paphos', 'Tbilisi': 'Georgien, Tbilisi' },
   /* Stammbüro je Unternehmen. Unter Einstellungen änderbar. */
   stammbuero: { 'Nordlicht Software': 'Fürth', 'Nordlicht Software Georgia': 'Tbilisi', 'Pixelwerk': 'Fürth', 'KM LTD': 'Paphos', 'Gipfel 365': 'Wismar', 'KI365': 'Fürth', 'Talk365': 'Wismar', 'WolkenBären': 'Fürth', 'DatenLotsen': 'Wismar' },
-  geraeteMehrzahl: { Laptop: 'Laptops', Monitor: 'Monitore', Headset: 'Headsets', Dockingstation: 'Dockingstationen', Handy: 'Handys' },
+  geraeteMehrzahl: { Laptop: 'Laptops', 'Laptop Windows': 'Windows-Laptops', MacBook: 'MacBooks', Monitor: 'Monitore', Headset: 'Headsets', Dockingstation: 'Dockingstationen', 'Maus und Tastatur': 'Sets aus Maus und Tastatur', Handy: 'Handys' },
   /* In welchem Land liegt welches Büro? Danach richtet sich die Auswahl im Formular. */
   bueroLand: { 'Fürth': ['Germany'], 'Wismar': ['Germany'], 'Paphos': ['Cyprus'], 'Tbilisi': ['Georgia nonEU'] },
   /* Bundesland je Büro, für die gesetzlichen Feiertage. */
@@ -38,10 +38,10 @@ KP.LISTEN = {
     Hybrid: 'Teils zuhause, teils im Büro',
     Office: 'Arbeitet im Büro'
   },
-  geraeteArten: ['Laptop', 'Monitor', 'Headset', 'Dockingstation', 'Handy'],
-  geraeteStatus: ['Frei', 'Zu bestellen', 'Bestellt', 'Vorbereitet', 'Unterwegs', 'Ausgegeben', 'Rückgabe offen'],
+  geraeteArten: ['Laptop', 'Monitor', 'Headset', 'Dockingstation', 'Maus und Tastatur', 'Handy'],
+  geraeteStatus: ['Frei', 'Reserviert', 'Zu bestellen', 'Bestellt', 'Vorbereitet', 'Unterwegs', 'Ausgegeben', 'Rückgabe offen', 'Unterwegs zwischen Büros'],
   geraeteWahl: ['Laptop Windows', 'MacBook', 'Kein Gerät'],
-  zubehoer: ['Monitor', 'Headset', 'Dockingstation', 'Maus und Tastatur'],
+  zubehoer: ['Monitor', 'Headset', 'Dockingstation', 'Maus und Tastatur', 'Handy'],
   austrittArten: ['Kündigung', 'Befristung endet', 'Aufhebungsvertrag', 'Ruhestand'],
   startZeiten: ['08:30', '09:00', '09:30', '10:00'],
   kenjo: ['Geburtsdatum', 'Anschrift', 'Steuer-ID und Sozialversicherung', 'Bankverbindung', 'Urlaub und Abwesenheiten', 'Vertrag und Dokumente'],
@@ -382,6 +382,41 @@ KP.vorlagenStandard = function () {
   };
 };
 
+/* Ausstattung je Team (Feedback 4). Feste Vorlage: Gerät, Zubehör, besondere Programme. Personal oder IT pflegen sie unter Checklisten. */
+KP.AUSSTATTUNG = (function () {
+  var V = function (geraet, zubehoer, software) { return { geraet: geraet, zubehoer: zubehoer, software: software || '' }; };
+  var buero = ['Monitor', 'Maus und Tastatur', 'Headset'];
+  return {
+    'Development': V('Laptop Windows', ['Monitor', 'Headset', 'Maus und Tastatur'], 'Visual Studio, Docker Desktop'),
+    'Development-Free': V('Laptop Windows', ['Headset'], 'Visual Studio'),
+    'Sales': V('Laptop Windows', ['Headset', 'Handy'], 'Zugang zum CRM'),
+    'Verwaltung': V('Laptop Windows', buero),
+    'Marketing': V('MacBook', ['Monitor', 'Headset'], 'Adobe Creative Cloud'),
+    'Testing': V('Laptop Windows', ['Monitor', 'Headset'], 'Testumgebung'),
+    'Support': V('Laptop Windows', ['Headset', 'Monitor'], 'Ticketsystem'),
+    'Consulting': V('Laptop Windows', ['Headset', 'Dockingstation'], 'Zugang zum CRM'),
+    'UX / UI': V('MacBook', ['Monitor', 'Headset'], 'Figma'),
+    'Billing / Backoffice': V('Laptop Windows', buero, 'Buchhaltungsprogramm'),
+    'Controlling': V('Laptop Windows', buero, 'Buchhaltungsprogramm'),
+    'Finance': V('Laptop Windows', buero, 'Buchhaltungsprogramm'),
+    'Technical Documentation / Information Management': V('Laptop Windows', ['Monitor', 'Headset']),
+    'Backoffice Georgien': V('Laptop Windows', buero),
+    'Controlling Georgien': V('Laptop Windows', buero, 'Buchhaltungsprogramm'),
+    'Marketing Georgien': V('MacBook', ['Monitor', 'Headset'], 'Adobe Creative Cloud'),
+    'Sales Georgien': V('Laptop Windows', ['Headset', 'Handy'], 'Zugang zum CRM'),
+    'Support Georgien': V('Laptop Windows', ['Headset', 'Monitor'], 'Ticketsystem'),
+    'Testing Georgien': V('Laptop Windows', ['Monitor', 'Headset'], 'Testumgebung'),
+    'UX/UI Georgien': V('MacBook', ['Monitor', 'Headset'], 'Figma'),
+    'HR': V('Laptop Windows', buero, 'Zugang zu Kenjo'),
+    'Legal': V('Laptop Windows', buero),
+    'CEO': V('MacBook', ['Handy', 'Headset']),
+    'Geschäftsführung': V('MacBook', ['Handy', 'Headset']),
+    'Assistenz': V('Laptop Windows', buero),
+    'Technical Services': V('Laptop Windows', ['Monitor', 'Dockingstation', 'Headset']),
+    'Documentation Georgien': V('Laptop Windows', ['Monitor', 'Headset'])
+  };
+})();
+
 /* Der Anfangsstand. „Beispieldaten zurücksetzen“ stellt genau das wieder her.
    Die Beispiele zeigen jede Phase einmal: vor dem ersten Tag, erste Woche, Orientierung, kurz vor Ende der Probezeit,
    Austritt in der Übergabe, Austritt in der Nachbereitung, Wechsel in der Vorbereitung. */
@@ -389,7 +424,7 @@ KP.beispieldaten = function () {
   var FB = function (o) { var w = KP.regeln.fragebogenLeer(); Object.keys(o).forEach(function (k) { w[k] = o[k]; }); return w; };
   var N = 'Nordlicht Software', L = KP.logik;
   var d = {
-    version: 8,
+    version: 9,
     einstellungen: { vollzeit: 40, urlaub: 30 },
     /* Erfundene Werte. Die Steuer-IDs beginnen mit 0, das sind Testnummern. Die IBANs gehören zu keinem echten Konto. */
     fragebogen: {
@@ -400,7 +435,7 @@ KP.beispieldaten = function () {
         steuerId: '09876543220', hauptjob: 'haupt', svNummer: '13090995D524', kassenart: 'gesetzlich', kasse: 'Beispiel-Krankenkasse', kinder: 1, schwerbehindert: 'nein', weitere: 'nein', inhaber: 'Elif Demir', iban: 'DE23100000000000000002', bic: 'MARKDEF1100', vorjob: 'ja', vorUrlaub: 22, vorBescheinigung: 'da', erlaubnis: 'ja' }) }
     },
     mailVorlage: KP.MAIL_VORLAGE,
-    naechste: { p: 40, v: 20, g: 20 },
+    naechste: { p: 400, v: 20, g: 1000 },
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
     personen: [
@@ -424,11 +459,11 @@ KP.beispieldaten = function () {
     ],
     vorgaenge: [
       { id: 1, art: 'Eintritt', pid: 1, datum: '2027-01-05',
-        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 7, startZeit: '09:00', erlaubnis: 'nein' },
+        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 7, startZeit: '09:00', erlaubnis: 'nein', ausstattung: { buero: 'Fürth', vorhanden: ['Laptop Windows', 'Monitor'], bestellen: ['Headset'] } },
         done: { vertrag: '2026-11-24', unterlagen: '2026-11-25' },
         verlauf: [['2026-11-18', 'Eintritt angelegt', 'Personal'], ['2026-11-24', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal'], ['2026-11-25', 'Fragebogen gesendet', 'Personal'], ['2026-11-30', 'Fragebogen ausgefüllt', 'Neue Person']] },
       { id: 2, art: 'Eintritt', pid: 2, datum: '2026-12-28',
-        d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30', erlaubnis: 'offen' },
+        d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30', erlaubnis: 'offen', ausstattung: { buero: 'Fürth', vorhanden: [], bestellen: ['MacBook', 'Headset'] } },
         done: { bestellen: '2026-11-30', unterlagen: '2026-11-28' },
         verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-28', 'Fragebogen gesendet', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
       { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31', gemeldet: '2026-11-20',
@@ -457,23 +492,69 @@ KP.beispieldaten = function () {
         done: {}, verlauf: [['2026-10-20', 'Austritt gemeldet', 'Personal']] }
     ],
     geraete: [
-      { id: 'g1', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0193', pid: 1, status: 'Zu bestellen' },
-      { id: 'g2', art: 'Laptop', modell: 'MacBook Air 13', sn: 'BSP-MBA-7741', pid: 2, status: 'Bestellt' },
-      { id: 'g3', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0102', pid: 3, status: 'Rückgabe offen' },
-      { id: 'g4', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5520', pid: 0, status: 'Frei' },
-      { id: 'g5', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3308', pid: 4, status: 'Ausgegeben' },
-      { id: 'g6', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0207', pid: 12, status: 'Ausgegeben' },
-      { id: 'g7', art: 'Dockingstation', modell: 'Lenovo USB-C Dock', sn: 'BSP-DCK-1142', pid: 0, status: 'Frei' },
-      { id: 'g8', art: 'Laptop', modell: 'ThinkPad X1', sn: 'BSP-X1-0088', pid: 5, status: 'Ausgegeben' },
-      { id: 'g9', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0155', pid: 4, status: 'Ausgegeben' },
-      { id: 'g10', art: 'Laptop', modell: 'MacBook Pro 14', sn: 'BSP-MBP-2210', pid: 8, status: 'Ausgegeben' },
-      { id: 'g11', art: 'Handy', modell: 'iPhone 15', sn: 'BSP-IPH-4471', pid: 7, status: 'Ausgegeben' },
-      { id: 'g12', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0231', pid: 0, status: 'Frei' },
-      { id: 'g13', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0164', pid: 15, status: 'Ausgegeben' },
-      { id: 'g14', art: 'Laptop', modell: 'MacBook Air 13', sn: 'BSP-MBA-7802', pid: 16, status: 'Ausgegeben' },
-      { id: 'g15', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0119', pid: 0, status: 'Frei' }
+      { id: 'g1', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0193', pid: 1, status: 'Reserviert', buero: 'Fürth' },
+      { id: 'g2', art: 'Laptop', modell: 'MacBook Air 13', sn: 'BSP-MBA-7741', pid: 2, status: 'Bestellt', buero: 'Fürth' },
+      { id: 'g3', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0102', pid: 3, status: 'Rückgabe offen', buero: 'Fürth' },
+      { id: 'g4', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5520', pid: 0, status: 'Frei', buero: 'Fürth' },
+      { id: 'g5', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3308', pid: 4, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g6', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0207', pid: 12, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g7', art: 'Dockingstation', modell: 'Lenovo USB-C Dock', sn: 'BSP-DCK-1142', pid: 0, status: 'Frei', buero: 'Fürth' },
+      { id: 'g8', art: 'Laptop', modell: 'ThinkPad X1', sn: 'BSP-X1-0088', pid: 5, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g9', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0155', pid: 4, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g10', art: 'Laptop', modell: 'MacBook Pro 14', sn: 'BSP-MBP-2210', pid: 8, status: 'Ausgegeben', buero: 'Wismar' },
+      { id: 'g11', art: 'Handy', modell: 'iPhone 15', sn: 'BSP-IPH-4471', pid: 7, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g12', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0231', pid: 0, status: 'Frei', buero: 'Fürth' },
+      { id: 'g13', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0164', pid: 15, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g14', art: 'Laptop', modell: 'MacBook Air 13', sn: 'BSP-MBA-7802', pid: 16, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g15', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0119', pid: 0, status: 'Frei', buero: 'Tbilisi' },
+      { id: 'g16', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5531', pid: 1, status: 'Reserviert', buero: 'Fürth' },
+      { id: 'g17', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'wird vergeben', pid: 1, status: 'Zu bestellen', buero: 'Fürth' },
+      { id: 'g18', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'wird vergeben', pid: 2, status: 'Zu bestellen', buero: 'Fürth' },
+      { id: 'g19', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0240', pid: 0, status: 'Frei', buero: 'Fürth' },
+      { id: 'g20', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5544', pid: 0, status: 'Frei', buero: 'Fürth' },
+      { id: 'g21', art: 'Maus und Tastatur', modell: 'Logitech MK295', sn: 'BSP-MT-0011', pid: 0, status: 'Frei', buero: 'Fürth' },
+      { id: 'g22', art: 'Maus und Tastatur', modell: 'Logitech MK295', sn: 'BSP-MT-0012', pid: 0, status: 'Frei', buero: 'Fürth' },
+      { id: 'g23', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5601', pid: 0, status: 'Frei', buero: 'Wismar' },
+      { id: 'g24', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5602', pid: 0, status: 'Frei', buero: 'Wismar' },
+      { id: 'g25', art: 'Maus und Tastatur', modell: 'Logitech MK295', sn: 'BSP-MT-0021', pid: 0, status: 'Frei', buero: 'Wismar' },
+      { id: 'g26', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3401', pid: 0, status: 'Frei', buero: 'Paphos' },
+      { id: 'g27', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3402', pid: 0, status: 'Frei', buero: 'Paphos' },
+      { id: 'g28', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0251', pid: 0, status: 'Frei', buero: 'Paphos' },
+      { id: 'g29', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5701', pid: 0, status: 'Frei', buero: 'Paphos' },
+      { id: 'g30', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0262', pid: 0, status: 'Frei', buero: 'Tbilisi' },
+      { id: 'g31', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3501', pid: 0, status: 'Frei', buero: 'Tbilisi' }
     ]
   };
+  /* Rund 100 weitere erfundene Personen mit ihren Geräten, damit die Geräteseite zeigt, wie sie mit vielen Einträgen arbeitet (Feedback 15).
+     Alle sind schon lange da und haben keinen laufenden Vorgang. Pixelwerk bleibt klein, damit der Admin-Filter sichtbar ist. */
+  (function () {
+    var vor = ['Amelie', 'Bastian', 'Clara', 'Dominik', 'Emma', 'Finn', 'Greta', 'Henrik', 'Ida', 'Jannik', 'Klara', 'Leon', 'Marie', 'Nils', 'Olivia', 'Philipp', 'Rosa', 'Simon', 'Theresa', 'Valentin', 'Wiebke', 'Yannick', 'Zoe', 'Anton', 'Lotta', 'Malte', 'Pia', 'Ruben', 'Sophie', 'Tilda'];
+    var nach = ['Albrecht', 'Bauer', 'Dietrich', 'Engel', 'Frank', 'Graf', 'Haas', 'Jansen', 'Kaiser', 'Lang', 'Marx', 'Nowak', 'Otto', 'Pohl', 'Ritter', 'Seidel', 'Thiel', 'Ulrich', 'Voigt', 'Winter', 'Ziegler', 'Arnold', 'Busch', 'Dörr', 'Ebert', 'Fiedler', 'Götz', 'Hesse', 'Jung', 'Kuhn', 'Lindner', 'Martens', 'Peters'];
+    var georgisch = [['Ana', 'Kapanadze'], ['Giorgi', 'Lomidze'], ['Mariam', 'Tsiklauri'], ['Levan', 'Gelashvili'], ['Salome', 'Chikovani'], ['Davit', 'Abashidze'], ['Tamar', 'Kvaratskhelia'], ['Irakli', 'Dolidze'], ['Nana', 'Javakhishvili'], ['Luka', 'Mchedlishvili'], ['Keti', 'Bakradze'], ['Sandro', 'Japaridze']];
+    var zyprisch = [['Eleni', 'Christodoulou'], ['Andreas', 'Georgiou'], ['Maria', 'Ioannou'], ['Nikos', 'Papadopoulos'], ['Sofia', 'Charalambous'], ['Costas', 'Constantinou'], ['Elena', 'Demetriou'], ['Marios', 'Kyriakou']];
+    var firmen = ['Nordlicht Software', 'Nordlicht Software', 'Nordlicht Software', 'Gipfel 365', 'KI365', 'Talk365', 'WolkenBären', 'DatenLotsen'];
+    var teams = [['Development', 'Developer'], ['Sales', 'Account Executive'], ['Support', 'Support Agent'], ['Consulting', 'Consultant'], ['Marketing', 'Marketing Managerin'], ['Testing', 'Tester'], ['UX / UI', 'Designer'], ['Finance', 'Buchhaltung'], ['Verwaltung', 'Sachbearbeitung']];
+    var chefs = { Development: 8, Sales: 7, Support: 13 };
+    var schon = {}; d.personen.forEach(function (p) { schon[p.vorname + ' ' + p.nachname] = true; });
+    var id = 101, gnr = 500, sn = 5000;
+    function geraet(art, modell, code, p, status) { d.geraete.push({ id: 'g' + (gnr++), art: art, modell: modell, sn: 'BSP-' + code + '-' + (sn++), pid: p.id, status: status || 'Ausgegeben', buero: p.buero }); }
+    function neu(vn, nn, u, team, pos, land, modell, buero, i) {
+      var p = { id: id++, vorname: vn, nachname: nn, typ: u === 'Nordlicht Software Georgia' ? 'EOR' : 'Mitarbeiter', unternehmen: u, team: team, position: pos, chef: u === 'Nordlicht Software' ? (chefs[team] || 0) : 0,
+        land: land, modell: modell, buero: buero, eintritt: (2018 + i % 8) + '-' + ('0' + (1 + (i * 5) % 12)).slice(-2) + '-01', probezeit: 0, stunden: 40 };
+      d.personen.push(p); schon[vn + ' ' + nn] = true;
+      var vorl = KP.AUSSTATTUNG[team] || {};
+      if (vorl.geraet === 'MacBook') geraet('Laptop', 'MacBook Air 13', 'MBA', p); else geraet('Laptop', i % 4 ? 'ThinkPad T14' : 'ThinkPad X1', i % 4 ? 'T14' : 'X1', p);
+      (vorl.zubehoer || []).forEach(function (z, k) { if ((i + k) % 3 === 0) geraet(z, KP.logik.standardModell(z), { Monitor: 'MON', Headset: 'HS', Dockingstation: 'DCK', 'Maus und Tastatur': 'MT', Handy: 'IPH' }[z] || 'X', p); });
+    }
+    for (var i = 0, n = 0; n < 82 && i < 400; i++) {
+      var vn = vor[(i * 7) % vor.length], nn = nach[(i * 11 + Math.floor(i / vor.length)) % nach.length];
+      if (schon[vn + ' ' + nn]) continue;
+      var u = firmen[n % firmen.length], t = teams[(n * 5 + Math.floor(n / 9)) % teams.length], m = ['Hybrid', 'Office', 'Homeoffice', 'Hybrid', 'Office'][n % 5];
+      neu(vn, nn, u, t[0], t[1], 'Germany', m, KP.logik.stammbuero(d, u), n); n++;
+    }
+    georgisch.forEach(function (x, k) { var t = [['Support Georgien', 'Support Agent'], ['Testing Georgien', 'Tester'], ['Sales Georgien', 'Account Executive'], ['Backoffice Georgien', 'Backoffice']][k % 4]; neu(x[0], x[1], 'Nordlicht Software Georgia', t[0], t[1], 'Georgia nonEU', k % 3 ? 'Office' : 'Homeoffice', 'Tbilisi', k); });
+    zyprisch.forEach(function (x, k) { var t = [['Support', 'Support Agent'], ['Finance', 'Buchhaltung'], ['Sales', 'Account Executive']][k % 3]; neu(x[0], x[1], 'KM LTD', t[0], t[1], 'Cyprus', k % 2 ? 'Office' : 'Hybrid', 'Paphos', k); });
+  })();
   /* Hakt alles ab, was bis zu einem Tag fällig war, außer den genannten Schritten. So passen die Beispiele zu jeder Checkliste. */
   function erledige(id, bis, ausser) {
     var v = d.vorgaenge.filter(function (x) { return x.id === id; })[0];

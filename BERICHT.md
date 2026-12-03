@@ -20,10 +20,10 @@ Nach jedem Punkt laufen die Tests, dann wird committet und gepusht. Dieser Plan 
 - [x] **10. Kleinigkeiten:** keine Umbrüche mitten im Wort, Hinweise zu verschobenen Terminen fachlich richtig und dezent.
 - [x] **8. Zeitplan nach Phasen filtern:** Phasen-Karten steuern die Liste, Wahl in der Adresse, offene Schritte aus früheren Phasen bleiben sichtbar.
 - [x] **7. Prüfen kurz und direkt:** eine Zeile statt langer Liste, Zeitplan im Seitenfenster, fehlende Angaben direkt in „Prüfen“ ausfüllen, Rücksprung nach „Prüfen“. Für Eintritt, Austritt, Wechsel und Fragebogen.
-- [ ] **4. Ausstattung:** feste Vorlage je Team, Inventar je Büro, Reservieren beim Anlegen, Einkaufsliste, Stand je Teil überall. Logik in `logik.js` mit Tests. Datenmodell in `docs/KONTOR-EINBAU.md`.
+- [x] **4. Ausstattung:** feste Vorlage je Team, Inventar je Büro, Reservieren beim Anlegen, Einkaufsliste, Stand je Teil überall. Logik in `logik.js` mit Tests. Datenmodell in `docs/KONTOR-EINBAU.md`.
 - [ ] **9. Stellen und Bewerbungen:** neuer Bereich „Stellen“, Bewerbungen in Stufen, Zusage führt zum Eintritt, Absage mit Löschfrist, Rollen. Marktvergleich in `docs/MARKT.md`, Rechte in `docs/RECHTE.md`, Datenmodell in `docs/KONTOR-EINBAU.md`.
 - [ ] **14. Entwürfe gehören zu den Vorgängen:** kein eigener Menüpunkt mehr. Entwürfe stehen in „Vorgänge“ mit Status „Entwurf“ und eigenem Filter. Alte Links auf die Entwürfe leiten weiter.
-- [ ] **15. Geräte erst eingrenzen:** Übersicht nach Büro und Typ, Liste erst nach Filter, Filter in der Adresse, Beispieldaten für etwa 120 Personen.
+- [x] **15. Geräte erst eingrenzen:** Übersicht nach Büro und Typ, Liste erst nach Filter, Filter in der Adresse, Beispieldaten für etwa 120 Personen.
 - [ ] **16. Schlank für Personal:** oben „Deine Aufgaben“, Technik für Personal nur unter „Mehr erfahren“, Felder im Eintritt zählen.
 - [ ] **17. Kalender:** kompakt auf der Übersicht, Schalter je Art, Wochenansicht als Zeitraster, „Zeit vorschlagen“.
 - [x] **18. Standorte:** vier Büros (Fürth, Wismar, Paphos, Tbilisi), jede Person hängt an einem Büro, Stammbüro je Unternehmen unter Einstellungen, Ausnahme mit Begründung. Die Regel zum Verschieben steht in der Logik, die Knöpfe dazu kommen mit Punkt 4 und 15 auf die Geräteseite. Dortmund und Cham entfallen.

@@ -87,11 +87,14 @@
   function hole(key) { return SP.holen(key); }
   function lege(key, wert) { SP.legen(key, wert); }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 8 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; return x; } } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 9 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; return x; } } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
   var d = laden();
+  /* Am ersten Tag wird aus „Reserviert“ von selbst „Ausgegeben“. */
+  function ersterTag() { var f = L.ersterTagFaellig(d); f.forEach(function (g) { g.status = 'Ausgegeben'; }); return f.length; }
+  ersterTag();
   var R = KP.regeln;
   function vollzeit() { return (d.einstellungen && Number(d.einstellungen.vollzeit)) || 40; }
   function urlaubStandard() { return (d.einstellungen && Number(d.einstellungen.urlaub)) || 30; }
@@ -174,7 +177,7 @@
   /* ---------- Bausteine ---------- */
   var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', heute: 'akzent', bald: 'warn', geplant: 'neutral',
     kommt: 'akzent', geht: 'warn', aktiv: 'ok', wechselt: 'info', weg: 'neutral',
-    Frei: 'neutral', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Unterwegs: 'info', Ausgegeben: 'ok', 'Rückgabe offen': 'err',
+    Frei: 'neutral', Reserviert: 'akzent', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Unterwegs: 'info', 'Unterwegs zwischen Büros': 'info', Ausgegeben: 'ok', 'Rückgabe offen': 'err', vorhanden: 'ok', bestellen: 'warn',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral', Lohn: 'neutral' };
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
@@ -243,7 +246,7 @@
   function werKurz(wer, eigen) { var r = rolle().rolle; return (r === 'Teamleitung' ? wer === 'Team' && eigen !== false : wer === r) ? 'Du' : WER[wer]; }
   function rolleWer() { var r = rolle().rolle; return r === 'Teamleitung' ? 'Team' : r; }
   var WER_LANG = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung' };
-  var GERAET_ICON = { Laptop: 'geraet', Monitor: 'monitor', Headset: 'headset', Dockingstation: 'docking', Handy: 'handy' };
+  var GERAET_ICON = { Laptop: 'geraet', Monitor: 'monitor', Headset: 'headset', Dockingstation: 'docking', Handy: 'handy', 'Maus und Tastatur': 'geraet' };
   var G_TEXT = { Frei: 'Frei (im Lager)' };
 
   function pille(text, ton) { return '<span class="pille t-' + (TON[ton || text] || 'neutral') + '">' + esc(text) + '</span>'; }
@@ -621,7 +624,7 @@
     return '<li class="schritt l-' + t.lage + '" data-key="' + schluessel + '">' + box +
       '<div class="schritt-mitte"><div class="schritt-titel">' + esc(t.text) + '</div><div class="schritt-meta">' +
       (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : pille(werKurz(t.wer, t.eigen), t.wer)) +
-      '<span>' + wann + '</span>' + frist + marken + (t.verlegt && !an ? '<span class="verlegt">' + icon('kalender') + esc(verlegtText(t)) + '</span>' : '') + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + WER_LANG[t.wer] + '</span>' : '') + '</div>' +
+      '<span>' + wann + '</span>' + frist + marken + (t.verlegt && !an ? '<span class="verlegt">' + icon('kalender') + esc(verlegtText(t)) + '</span>' : '') + (t.zusatz ? '<span class="zusatz">' + icon(t.erledigt ? 'haken' : 'geraet') + esc(t.zusatz) + '</span>' : '') + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + WER_LANG[t.wer] + '</span>' : '') + '</div>' +
       (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + esc(t.hilfe) + '</div>' : '') + extra + '</div>' +
       '<div class="schritt-rechts">' + pille(LAGE[t.lage], t.lage) + aktion + '</div></li>';
   }
@@ -750,6 +753,12 @@
   /* ---------- Seite: Übersicht ---------- */
   function gruss() { var h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : (h < 18 ? 'Hallo' : 'Guten Abend'); }
   function topf(t) { var n = L.tage(t.faellig); return n < 0 ? 'ueber' : (n === 0 ? 'heute' : (n <= 7 ? 'woche' : 'spaeter')); }
+  function einkaufHinweis() {
+    var ek = L.einkauf(d, 28); if (!ek.length) return '';
+    var pers = []; ek.forEach(function (b) { b.personen.forEach(function (x) { pers.push(x); }); });
+    var x = pers[0];
+    return '<div class="meldung warn" id="einkauf-hinweis">' + icon('geraet') + '<span>' + (pers.length === 1 ? 'Für den Eintritt von ' + esc(x.name) + ' am ' + L.kurz(x.start) + ' muss noch bestellt werden: ' + esc(x.teile.join(', ')) + '.' : 'Für die Eintritte von ' + pers.sort(function (a, b) { return a.start < b.start ? -1 : 1; }).map(function (y) { return esc(y.name) + ' (' + L.kurz(y.start) + ')'; }).join(', ').replace(/, ([^,]*)$/, ' und $1') + ' muss noch etwas bestellt werden.') + ' <a href="#/geraete?einkauf=1">Zum Einkauf</a></span></div>';
+  }
   function fbHinweis() {
     var wartet = fbPersonen().filter(function (p) { return L.darfPerson(d, p) && R.fragebogenStand(fbRec(p.id)) === 'vollstaendig'; });
     if (!wartet.length) return '';
@@ -804,7 +813,7 @@
     /* Zuerst, was bald ansteht. Was schon war, kommt danach. */
     var reihe = kommend.filter(function (v) { return v.datum >= HEUTE; }).concat(kommend.filter(function (v) { return v.datum < HEUTE; }).reverse());
 
-    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? fbHinweis() + entwurfHinweis() : '') +
+    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? fbHinweis() + entwurfHinweis() + einkaufHinweis() : '') +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
         (erster ? '' : '<div class="heute-bild">' + bild('pflanze') + '</div>') +
@@ -978,7 +987,7 @@
       } else {
         z.push(['Beschäftigungsart', artText(p)], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std. an ' + tageVon(p) + (tageVon(p) === 1 ? ' Tag' : ' Tagen')], ['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position], ['Vorgesetzte Person', p.chef ? L.name(d, p.chef) : 'keine'], ['Arbeitsmodell', p.modell + (p.buero ? ', Büro ' + p.buero : '')]);
         if (v.art === 'Eintritt') {
-          z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
+          z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], v.d.ausstattung ? ['Aus dem Lager', L.abgleichSatz({ buero: v.d.ausstattung.buero, vorhanden: v.d.ausstattung.vorhanden.map(function (t) { return { teil: t }; }), fehlt: v.d.ausstattung.bestellen })] : null, ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
             zeigtAngabe('probezeit') ? ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine'] : null, ['Arbeitserlaubnis', ERLAUBNIS[v.d.erlaubnis] || ''], ['Vertrag', L.VERTRAG_STUFEN[L.vertragStand(v)]]);
           if (fbRec(p.id)) z.push(['Fragebogen', darfSensibel() ? '<a href="#/person/' + p.id + '">' + esc(R.FB_STAND[R.fragebogenStand(fbRec(p.id))]) + '</a>' : esc(R.FB_STAND[R.fragebogenStand(fbRec(p.id))]), true]);
           if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gilt bis ' + L.de(p.planBis)]);
@@ -999,7 +1008,7 @@
       '<div class="druck-kopf nur-druck"><strong>Checkliste: ' + v.art + ' von ' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + tagWort + ' ' + L.de(v.datum) + ' · ' + esc(p.position + ' · ' + p.team) + '</span><span>Stand ' + L.de(HEUTE) + ' · ' + st.fertig + ' von ' + st.gesamt + ' erledigt · Auswahl: ' + auswahl + '</span></div>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(p.vorname + ' ' + p.nachname) + '</h1>' + pille(v.art) + '</div>' +
         '<p class="unter">' + tagWort + ' ' + L.kurz(v.datum) + ' (' + L.relativ(v.datum) + ') · ' + esc(p.position + ' · ' + p.team) + '</p>' + (st.offen ? '<p class="held-phase">' + phaseMarke(v, p) + '</p>' : '') +
-        '<div class="held-knoepfe">' + (L.darfPerson(d, p) ? '<a class="btn sekundaer klein" href="#/person/' + p.id + '">' + icon('personen') + 'Stammdatenblatt</a>' : '') + '<button type="button" class="btn sekundaer klein" data-akt="drucken" title="Im Druckfenster kannst du auch „Als PDF speichern“ wählen.">' + icon('drucker') + 'Drucken oder als PDF speichern</button></div></div></div>' +
+        '<div class="held-knoepfe">' + (v.art === 'Eintritt' && pers && !v.abgesagt && v.datum > HEUTE ? '<button type="button" class="btn still klein" data-akt="absagen" data-vid="' + v.id + '">' + icon('x') + 'Eintritt absagen</button>' : '') + (L.darfPerson(d, p) ? '<a class="btn sekundaer klein" href="#/person/' + p.id + '">' + icon('personen') + 'Stammdatenblatt</a>' : '') + '<button type="button" class="btn sekundaer klein" data-akt="drucken" title="Im Druckfenster kannst du auch „Als PDF speichern“ wählen.">' + icon('drucker') + 'Drucken oder als PDF speichern</button></div></div></div>' +
         '<div class="ring" id="ring" role="img" aria-label="' + st.fertig + ' von ' + st.gesamt + ' Schritten erledigt"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="ring-bahn"/><circle cx="32" cy="32" r="26" class="ring-wert' + (st.offen === 0 ? ' voll' : '') + '" stroke-dasharray="' + umfang.toFixed(1) + '" stroke-dashoffset="' + (umfang * (1 - st.prozent / 100)).toFixed(1) + '"/></svg><span class="ring-text"><b>' + st.fertig + '</b>von ' + st.gesamt + '</span></div></section>' +
       (ui.neuV === v.id ? '<div class="meldung ok einblenden">' + icon('haken') + '<span><strong>' + (v.art === 'Eintritt' ? 'Angelegt' : 'Gemeldet') + '.</strong> Der Zeitplan läuft, und alle Beteiligten sehen ihre Schritte.' + (eigene ? ' Als Nächstes bist du dran: „' + esc(eigene.text) + '“ (fällig ' + L.de(eigene.faellig) + ').' : '') + '</span></div>' : '') +
       (st.offen === 0 ? '<div class="meldung ok">' + icon('haken') + '<span>Alles erledigt. Dieser Vorgang ist abgeschlossen.</span></div>' : '') +
@@ -1072,8 +1081,8 @@
           (istPersonal() ? '<p class="hinweis">Etwas ändert sich? Dann oben „Wechsel melden“. Gruppen und Kanäle ziehen dann mit um.</p>' : '') + '</section>' +
         '<section class="karte polster"><h2>Gehört automatisch zu</h2><p class="unter">Das ergibt sich aus der Zuordnung. Du musst nichts auswählen.</p><h3>Gruppen und Teams-Kanäle</h3>' + gruppenMarken(gruppen) +
           '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + lizenzMarken(liz) + '</section>' +
-        '<section class="karte polster"><h2>Ausstattung</h2>' +
-          (geraete.length ? '<ul class="geraete-klein">' + geraete.map(function (g) { return '<li data-key="' + g.id + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="z-haupt"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span class="mono">' + esc(g.sn) + '</span></span>' + pille(g.status) + '</li>'; }).join('') + '</ul>'
+        '<section class="karte polster" id="ausstattung"><h2>Ausstattung</h2><p class="unter">Vorlage Team ' + esc(p.team) + ' · ' + (istPersonal() ? vorlageLink(p.team) + ' · ' : '') + 'zuständig: Büro ' + esc(L.bueroVon(d, p)) + '</p>' +
+          (geraete.length ? '<ul class="geraete-klein">' + geraete.map(function (g) { var st = L.geraetStatus(d, g); return '<li data-key="' + g.id + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="z-haupt"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span class="mono">' + esc(g.sn) + '</span></span>' + pille(STAND_TEXT[st] ? STAND_TEXT[st](p, g) : st, st) + '</li>'; }).join('') + '</ul>'
             : leer('geraet', esc(p.vorname) + ' hat noch kein Gerät.' + (st.k !== 'weg' && lager.length ? ' Wähle unten eins aus dem Lager.' : ''))) +
           (st.k !== 'weg' && darfSeite('geraete') ? (lager.length ? '<div class="ausgabe">' + feld({ label: 'Gerät aus dem Lager ausgeben', pfad: 'zuw', wert: ui.zuw, pflicht: true, optionen: lager.map(function (g) { return { w: g.id, t: g.art + ' ' + g.modell + ' (' + g.sn + ')' }; }), leer: 'Gerät wählen' }) +
             '<button type="button" class="btn primaer" data-akt="zuweisen" data-pid="' + p.id + '">Ausgeben</button></div>' : '<p class="hinweis">Im Lager liegt gerade kein freies Gerät.</p><a class="btn sekundaer klein" href="#/geraete">' + icon('plus') + 'Gerät eintragen</a>') : '') + '</section>' +
@@ -1152,7 +1161,7 @@
   /* ---------- Seite: Neuer Eintritt ---------- */
   var ERLAUBNIS = { nein: 'nicht nötig', ja: 'nötig, wird geprüft', offen: 'noch unklar, wird geprüft' };
   var E_NAMEN = ['Person', 'Vertrag', 'Arbeitszeit', 'Zuordnung', 'Ausstattung', 'Erster Tag', 'Prüfen'];
-  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil', 'geburt'], 2: ['art', 'eintritt', 'beruf', 'dauer', 'praktikumArt', 'befristetBis', 'probezeit', 'erlaubnis'], 3: ['schulForm', 'blockWochen', 'blockStart', 'schultage', 'stunden', 'tageZahl', 'tage', 'jeTag', 'urlaub'], 4: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero', 'bueroGrund'], 5: ['software'], 6: ['buddy', 'notiz'], 7: [] };
+  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil', 'geburt'], 2: ['art', 'eintritt', 'beruf', 'dauer', 'praktikumArt', 'befristetBis', 'probezeit', 'erlaubnis'], 3: ['schulForm', 'blockWochen', 'blockStart', 'schultage', 'stunden', 'tageZahl', 'tage', 'jeTag', 'urlaub'], 4: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero', 'bueroGrund'], 5: [], 6: ['buddy', 'notiz'], 7: [] };
   function eDoppelt() {
     var e = ui.e;
     if (!L.sauber(e.vorname) || !L.sauber(e.nachname)) return null;
@@ -1255,7 +1264,22 @@
       '<span class="form-stand">' + (dirty && EN.zeit[art] ? '<span class="gespeichert">' + icon('haken') + 'Gespeichert um ' + EN.zeit[art] + '</span>' : (von > 1 ? 'Schritt ' + step + ' von ' + von : '')) + '</span>' +
       '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + fertigText : (ui.vonPruefen && ui.vonPruefen.art === art ? icon('zurueck') + 'Zurück zu Prüfen' : 'Weiter' + icon('pfeil'))) + '</button></div>';
   }
+  /* Die Ausstattung kommt fest aus der Vorlage des Teams. Ändert sich das Team, zieht Kontor die Vorlage neu. */
+  function eAusstattung() {
+    var e = ui.e; if (!e.team) return null;
+    var v = L.vorlage(d, e.team); e.geraet = v.geraet; e.zubehoer = {}; (v.zubehoer || []).forEach(function (z) { e.zubehoer[z] = true; }); e.software = v.software || ''; return v;
+  }
+  function eAbgleich() { var e = ui.e, v = e.team ? L.vorlage(d, e.team) : null; return v && e.buero ? L.abgleich(d, L.teileVon(v), e.buero) : null; }
+  function teileHtml(teile, vorhanden, mitStand) {
+    var rest = (vorhanden || []).slice();
+    return '<ul class="ak-teile">' + teile.map(function (t) {
+      var i = rest.indexOf(t), da = i >= 0; if (da) rest.splice(i, 1);
+      return '<li><span class="ak-ic" aria-hidden="true">' + icon(GERAET_ICON[L.teilArt(t)] || 'geraet') + '</span><span class="ak-name">' + esc(t) + '</span>' + (mitStand ? pille(da ? 'vorhanden' : 'wird bestellt', da ? 'vorhanden' : 'bestellen') : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function vorlageLink(team) { return '<a href="#/checklisten?tab=Ausstattung&team=' + encodeURIComponent(team) + '">Vorlage ansehen</a>'; }
   function sEintritt() {
+    eAusstattung();
     var e = ui.e, F = zeigeFehler('e', eFehler());
     var intern = personOptionen(istIntern), plan = ePlan(), ep = ePerson(), doppelt = eDoppelt(), fa = L.freieAdresse(d, e.vorname, e.nachname);
     var probeEnde = L.gueltig(e.eintritt) && e.probezeit ? L.de(L.probezeitEnde(e.eintritt, e.probezeit)) : '';
@@ -1322,12 +1346,15 @@
         bueroFelder('e', e.buero, e.bueroGrund, e.unternehmen, e.land, e.modell, F) +
         '</div>' + (e.modell === 'Homeoffice' && e.buero ? '<div class="meldung info">' + icon('info') + '<span>Im Homeoffice schicken wir das Gerät nach Hause. Zuständig bleibt das Büro ' + esc(L.bueroText(e.buero)) + '.</span></div>' : '');
     } else if (e.step === 5) {
-      var lieferung = e.geraet === 'Kein Gerät' ? 'Kein Gerät nötig. Die Schritte für die Hardware fallen im Zeitplan weg.' : (e.modell === 'Homeoffice' ? 'Das Gerät kommt aus dem Büro ' + (e.buero || 'des Unternehmens') + ' und geht rechtzeitig nach Hause. Die Anschrift kommt aus Kenjo.' : 'Das Gerät liegt am ersten Tag im Büro' + (e.buero ? ' ' + e.buero : '') + ' bereit.');
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Ausstattung</h2><p class="unter">Was soll am ersten Tag bereitstehen? Das Übliche ist schon ausgewählt.</p><div class="felder">' +
-        wahl({ label: 'Gerät', pfad: 'e.geraet', wert: e.geraet, optionen: LISTEN.geraeteWahl }) +
-        '<div class="feld breit"><span class="feld-label" id="w-zub">Zubehör <span class="freiwillig">antippen zum An- und Abwählen</span></span><div class="wahl" role="group" aria-labelledby="w-zub">' + LISTEN.zubehoer.map(function (z) { var an = !!e.zubehoer[z]; return '<button type="button" class="wahl-knopf' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="umschalten" data-pfad="e.zubehoer.' + z + '"><span class="wahl-titel">' + icon(an ? 'haken' : 'plus') + z + '</span></button>'; }).join('') + '</div></div>' +
-        feld({ label: 'Besondere Programme oder Zugänge', pfad: 'e.software', wert: e.software, mehrzeilig: true, breit: true, fehler: F.software, platz: 'z. B. Figma, Zugang zum CRM', hinweis: 'Outlook, Teams, Word und Excel sind immer dabei. Trage hier nur ein, was darüber hinausgeht.', mehr: ' maxlength="300"' }) +
-        '</div><div class="meldung info">' + icon('geraet') + '<span>' + lieferung + '</span></div>';
+      var vo = e.team ? L.vorlage(d, e.team) : null, teile = vo ? L.teileVon(vo) : [], ab = eAbgleich();
+      var lieferung = !teile.length ? 'Laut Vorlage braucht es kein Gerät. Die Schritte für die Hardware fallen im Zeitplan weg.' : (e.modell === 'Homeoffice' ? 'Im Homeoffice verschickt das Büro ' + esc(e.buero || '') + ' alles rechtzeitig nach Hause. Der Schritt „Gerät nach Hause schicken“ bleibt im Zeitplan.' : 'Am ersten Tag liegt alles im Büro ' + esc(e.buero || '') + ' bereit.');
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Ausstattung</h2><p class="unter">Die Ausstattung steht fest in der Vorlage des Teams. Du musst nichts auswählen.</p>' +
+        (!vo ? '<div class="meldung info">' + icon('info') + '<span>Wähle im Schritt „Zuordnung“ das Team. Dann steht hier, was die Person bekommt.</span></div>' :
+          '<div class="ausstattung-karte" id="ausstattung-vorlage"><p class="ak-titel"><strong>Das bekommt ' + esc(e.vorname || 'die neue Person') + '</strong>, Vorlage Team ' + esc(e.team) + ' · ' + vorlageLink(e.team) + '</p>' +
+            (teile.length ? teileHtml(teile, ab ? ab.vorhanden.map(function (x) { return x.teil; }) : [], !!ab) : '<p>Kein Gerät und kein Zubehör.</p>') +
+            '<p class="ak-programme"><span>Besondere Programme:</span> ' + esc(vo.software || 'keine, nur das Übliche') + '</p></div>' +
+            (ab && teile.length ? '<p class="ak-satz" id="abgleich-satz">' + icon(ab.fehlt.length ? 'info' : 'haken') + '<span>' + esc(L.abgleichSatz(ab)) + '</span></p>' : '') +
+            '<div class="meldung info">' + icon('geraet') + '<span>' + lieferung + ' Was da ist, reserviert Kontor beim Anlegen für ' + esc(e.vorname || 'die Person') + '.</span></div>');
     } else if (e.step === 6) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Erster Tag</h2><p class="unter">Damit die Person gut ankommt.</p><div class="felder">' +
         wahl({ label: 'Beginn', pfad: 'e.startZeit', wert: e.startZeit, optionen: LISTEN.startZeiten.map(function (z) { return { w: z, t: z + ' Uhr' }; }) }) +
@@ -1340,7 +1367,7 @@
         ['Vertrag', 2, [fehltWert('Beschäftigungsart', R.artName(e.art) + (e.art ? ' (Kontor-Typ ' + e.typ + ')' : '')), e.art === 'azubi' ? fehltWert('Ausbildungsberuf', e.beruf) : null, e.art === 'azubi' ? ['Dauer', (e.dauer / 12 + ' Jahre').replace('.', ',') + (L.gueltig(e.eintritt) ? ', bis ' + L.de(R.ausbildungsEnde(e.eintritt, e.dauer)) : '')] : null, e.art === 'praktikum' ? fehltWert('Art des Praktikums', e.praktikumArt === 'pflicht' ? 'Pflichtpraktikum' : (e.praktikumArt ? 'freiwillig' : '')) : null, fehltWert('Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''), ['Befristung', e.befristet ? (L.gueltig(e.befristetBis) ? 'bis ' + L.de(e.befristetBis) : 'befristet, das Ende fehlt noch') : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate' + (probeEnde ? ', bis ' + probeEnde : '') : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[e.erlaubnis] || '']]],
         ['Arbeitszeit', 3, [fehltWert('Wochenstunden', e.stunden ? R.zahlText(e.stunden) + ' Std.' + (e.art === 'teilzeit' ? ', ' + R.prozent(e.stunden, vollzeit()) + ' %' : '') : ''), fehltWert('Arbeitstage', R.verteilungText(e)), R.angestellt(e.art) ? fehltWert('Urlaub', e.urlaub >= 20 && e.tageZahl >= 1 ? R.urlaubText(R.urlaubJahr(e.urlaub, e.tageZahl)) + ' im Jahr' + (L.gueltig(e.eintritt) ? ', im Eintrittsjahr ' + R.urlaubText(R.urlaubImJahr({ jahr: Number(e.eintritt.slice(0, 4)), eintritt: e.eintritt, austritt: e.befristet && L.gueltig(e.befristetBis) ? e.befristetBis : '', vertrag5: e.urlaub, tageZahl: e.tageZahl, geburt: e.geburt }).tage) : '') : '') : null, e.art === 'azubi' ? fehltWert('Berufsschule', schulText(e)) : null]],
         ['Zuordnung', 4, [fehltWert('Unternehmen', e.unternehmen), fehltWert('Team', e.team), ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], fehltWert('Arbeitsmodell', e.modell), fehltWert('Zuständiges Büro', e.buero ? L.bueroText(e.buero) + (e.bueroGrund && L.bueroGrundNoetig(d, e.unternehmen, e.land, e.modell, e.buero) ? ' (' + e.bueroGrund + ')' : '') : '')]],
-        ['Ausstattung', 5, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
+        ['Ausstattung', 5, [['Vorlage', e.team ? 'Team ' + e.team : 'noch kein Team'], ['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine'], eAbgleich() ? ['Im Lager', L.abgleichSatz(eAbgleich())] : null]],
         ['Erster Tag', 6, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
       ];
       var EIN = {
@@ -1509,6 +1536,12 @@
     if (fo.typNeu) z.push('Der Kontor-Typ wechselt zu „' + R.kontorTyp(x.neu.art) + '“. Lizenzen und Gruppen ziehen mit.');
     return z.length ? '<h3>Das plant Kontor dazu ein</h3><ul class="folgen">' + z.map(function (t) { return '<li>' + icon('haken') + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '';
   }
+  function xAusstattung(p, x) {
+    if (!x.neu.team || x.neu.team === p.team) return '';
+    var vg = L.vorlagenVergleich(L.vorlage(d, p.team), L.vorlage(d, x.neu.team));
+    return '<div class="meldung info" id="x-ausstattung">' + icon('geraet') + '<span><strong>Ausstattung im Team ' + esc(x.neu.team) + ':</strong> ' +
+      (!vg.dazu.length && !vg.zurueck.length ? 'gleich wie bisher, es ändert sich nichts.' : (vg.dazu.length ? 'Kommt dazu: ' + esc(vg.dazu.join(', ')) + '. ' : '') + (vg.zurueck.length ? 'Kann zurück ins Lager: ' + esc(vg.zurueck.join(', ')) + '. ' : '')) + ' ' + vorlageLink(x.neu.team) + '</span></div>';
+  }
   function sWechsel() {
     var x = ui.x, p = L.person(d, x.pid), sp = sperre(p, 'Wechsel'), aend = sp ? [] : xAenderungen(), alleF = xFehler(), F = zeigeFehler('x', alleF);
     var gAlt = p ? L.zugehoerigkeit(p).map(function (g) { return g.name; }) : [];
@@ -1530,7 +1563,7 @@
           feld({ label: 'Position', pfad: 'x.neu.position', wert: x.neu.position, fehler: F.position, platz: 'z. B. Junior Consultant', mehr: ' maxlength="80"' }) +
           feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: personOptionen(function (q) { return (istIntern(q) && q.id !== p.id) || q.id === Number(x.neu.chef); }), leer: 'Keine', fehler: F.chef, hinweis: chefHinweis, achtung: !!chefHinweis }) +
           feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true, fehler: F.modell, hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(p.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
-          bueroFelder('x.neu', x.neu.buero, x.neu.bueroGrund, x.neu.unternehmen, p.land, x.neu.modell, F) + '</div>' +
+          bueroFelder('x.neu', x.neu.buero, x.neu.bueroGrund, x.neu.unternehmen, p.land, x.neu.modell, F) + '</div>' + xAusstattung(p, x) +
           '<h2 class="abstand">Beschäftigung und Arbeitszeit</h2><p class="unter">Zum Beispiel: Werkstudent wird Teilzeit, eine Ausbildung endet mit der Übernahme, oder Vollzeit wird 32 Stunden.</p><div class="felder">' +
           feld({ label: 'Beschäftigungsart', pfad: 'x.neu.art', wert: x.neu.art, optionen: R.ARTEN.filter(function (a) { return a.k !== 'schuelerpraktikum' || x.neu.art === a.k; }).map(function (a) { return { w: a.k, t: a.name }; }), leer: false, pflicht: true, breit: true, hinweis: x.neu.art !== xHeute(p, 'art') ? 'Heute: ' + esc(R.artName(xHeute(p, 'art'))) + '. In Kontor läuft die neue Art als Typ „' + R.kontorTyp(x.neu.art) + '“.' : '' }) +
           feld({ label: 'Wochenstunden', pfad: 'x.neu.stunden', wert: x.neu.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" step="0.5" inputmode="decimal"', schnell: schnell('x.neu.stunden', R.stundenVorschlaege(x.neu.art, vollzeit()), x.neu.stunden, 'Std.', 'Wochenstunden schnell wählen'), hinweis: F.stunden ? '' : esc(R.stundenHinweis(x.neu.art, x.neu.stunden, { vollzeit: vollzeit(), jahr: L.gueltig(x.datum) ? Number(x.datum.slice(0, 4)) : 2026 })) }) +
@@ -1646,7 +1679,7 @@
   }
 
   /* ---------- Seite: Geräte ---------- */
-  var G_WEITER = { 'Zu bestellen': ['Bestellt', 'Ist bestellt'], Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Unterwegs: ['Ausgegeben', 'Ist angekommen'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
+  var G_WEITER = { Reserviert: ['Ausgegeben', 'An die Person übergeben'], 'Unterwegs zwischen Büros': ['Frei', 'Ist angekommen'], 'Zu bestellen': ['Bestellt', 'Ist bestellt'], Bestellt: ['Vorbereitet', 'Ist da und eingerichtet'], Vorbereitet: ['Ausgegeben', 'An die Person übergeben'], Unterwegs: ['Ausgegeben', 'Ist angekommen'], Ausgegeben: ['Rückgabe offen', 'Rückgabe anfordern'], 'Rückgabe offen': ['Frei', 'Ist zurück'] };
   var SN_REGEL = 'In der Seriennummer sind nur Großbuchstaben, Ziffern und Bindestriche möglich, zum Beispiel BSP-T14-0300.';
   function snFehler(sn, ausserId, darfLeer) {
     if (!sn) return darfLeer ? '' : 'Bitte trage die Seriennummer ein.';
@@ -1667,10 +1700,61 @@
   function versandFuer(g) {
     return d.vorgaenge.filter(function (v) { return v.art === 'Eintritt' && v.pid === g.pid && !v.done.versand && L.aufgaben(d, v).some(function (t) { return t.key === 'versand'; }); })[0] || null;
   }
+  var STAND_TEXT = {
+    Reserviert: function (p, g) { return 'Vorhanden und reserviert' + (p.eintritt > HEUTE ? ', Start ' + L.kurz(p.eintritt) : ''); },
+    'Zu bestellen': function () { return 'Wird bestellt'; },
+    'Unterwegs zwischen Büros': function (p, g) { return 'Unterwegs ' + (g.von ? 'von ' + g.von + ' ' : '') + 'nach ' + g.buero; }
+  };
+  /* Filter der Geräteseite stehen im Link: #/geraete?buero=Wismar,Fürth&art=Laptop&status=Frei. */
+  function gFilterAusLink() {
+    var q = route.q, liste = function (k) { return (q.get(k) || '').split(',').filter(Boolean); };
+    return { buero: liste('buero'), art: liste('art'), status: liste('status'), alle: q.get('alle') === '1', einkauf: q.get('einkauf') === '1', q: ui.gSuche };
+  }
+  function gLink(f) {
+    var t = []; ['buero', 'art', 'status'].forEach(function (k) { if (f[k] && f[k].length) t.push(k + '=' + f[k].map(encodeURIComponent).join(',')); });
+    if (f.alle && !t.length) t.push('alle=1');
+    return '#/geraete' + (t.length ? '?' + t.join('&') : '');
+  }
+  function gSetzeLink(f) {
+    var neu = gLink(f);
+    try { history.replaceState(null, '', neu); } catch (err) { /* geht auch ohne */ }
+    route.q = new URLSearchParams(neu.split('?')[1] || '');
+    if (f.buero && f.buero.length) lege(SP.SCHLUESSEL.geraeteBuero, f.buero[f.buero.length - 1]);
+  }
+  function gChipGruppe(titel, gruppe, werte, aktiv, zahlen) {
+    return '<div class="g-gruppe"><span class="g-gruppe-titel" id="gg-' + gruppe + '">' + titel + '</span><div class="chips" role="group" aria-labelledby="gg-' + gruppe + '">' + werte.map(function (w) {
+      var an = aktiv.indexOf(w.w) >= 0;
+      return '<button type="button" class="chip' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="gChip" data-gruppe="' + gruppe + '" data-wert="' + esc(w.w) + '">' + esc(w.t) + (zahlen ? ' <span class="zahl">' + (zahlen[w.w] || 0) + '</span>' : '') + '</button>';
+    }).join('') + '</div></div>';
+  }
+  function einkaufKarte(sichtbar) {
+    var ek = L.einkauf(d);
+    if (!ek.length) return '<section class="einkauf ok" id="einkauf">' + icon('haken') + '<span><strong>Einkauf nötig:</strong> nichts. Für alle kommenden Eintritte ist die Ausstattung da.</span></section>';
+    return '<section class="einkauf" id="einkauf" aria-labelledby="einkauf-titel"><h2 id="einkauf-titel">' + icon('geraet') + 'Einkauf nötig</h2><p class="unter">Was für kommende Eintritte noch gekauft werden muss, je Büro.</p><ul class="einkauf-liste">' + ek.map(function (b) {
+      var teile = Object.keys(b.teile).map(function (t) { return b.teile[t] + ' × ' + t; }).join(', ');
+      return '<li data-key="ek-' + esc(b.buero) + '"><div class="ek-kopf"><strong>' + esc(L.bueroText(b.buero)) + '</strong><span>' + esc(teile) + '</span></div><ul class="ek-personen">' + b.personen.map(function (x) {
+        var vs = x.teile.map(function (t, k) { var vv = L.verschiebenVorschlag(d.geraete, b.buero, t); return vv ? '<span class="ek-schieben">' + esc(L.verschiebenSatz(vv)) + ' <button type="button" class="btn sekundaer klein" data-akt="gVerschieben" data-id="' + x.ids[k] + '" data-von="' + esc(vv.von) + '">Verschieben</button></span>' : ''; }).filter(Boolean);
+        return '<li><a href="#/person/' + x.pid + '">' + esc(x.name) + '</a>, Start ' + L.kurz(x.start) + ': ' + esc(x.teile.join(', ')) + (vs.length ? vs.join('') : '') + '</li>';
+      }).join('') + '</ul></li>';
+    }).join('') + '</ul></section>';
+  }
+  var G_SPALTEN = [['frei', 'Frei', ['Frei'], 'Frei'], ['reserviert', 'Reserviert', ['Reserviert'], 'Reserv.'], ['ausgegeben', 'Ausgegeben', ['Ausgegeben', 'Unterwegs', 'Rückgabe offen'], 'Ausgeg.'], ['bestellen', 'Zu bestellen', ['Zu bestellen', 'Bestellt', 'Vorbereitet', 'Unterwegs zwischen Büros'], 'Bestellen']];
+  function gUebersicht(sichtbar) {
+    var z = L.geraeteZahlen(d, sichtbar), orte = LISTEN.bueros.concat(['Homeoffice']);
+    return '<section class="g-orte" id="g-orte" aria-label="Geräte je Büro">' + orte.map(function (o) {
+      var oz = z[o], arten = Object.keys(oz.arten).sort(function (a, b) { return LISTEN.geraeteArten.indexOf(a) - LISTEN.geraeteArten.indexOf(b); });
+      var name = o === 'Homeoffice' ? 'Im Homeoffice' : L.bueroText(o);
+      return '<article class="g-ort karte" data-key="ort-' + esc(o) + '"><a class="g-ort-kopf" href="' + gLink({ buero: [o] }) + '"><strong>' + esc(name) + '</strong><span>' + (oz.gesamt.frei + oz.gesamt.reserviert + oz.gesamt.ausgegeben + oz.gesamt.bestellen) + ' Geräte</span></a>' +
+        (arten.length ? '<table class="g-tabelle"><caption class="unsichtbar">' + esc(name) + ' nach Art</caption><thead><tr><th scope="col">Art</th>' + G_SPALTEN.map(function (sp) { return '<th scope="col"><abbr title="' + sp[1] + '">' + sp[3] + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' +
+          arten.map(function (a) { return '<tr><th scope="row">' + esc(a) + '</th>' + G_SPALTEN.map(function (sp) { var n = oz.arten[a][sp[0]]; return '<td>' + (n ? '<a href="' + gLink({ buero: [o], art: [a], status: sp[2] }) + '" aria-label="' + n + ' ' + esc(a) + ', ' + sp[1] + ', ' + esc(name) + '">' + n + '</a>' : '<span class="null">0</span>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'
+          : '<p class="hinweis">Hier liegt nichts.</p>') + '</article>';
+    }).join('') + '</section>';
+  }
   function sGeraete() {
-    var q = ui.gSuche.trim().toLowerCase(), n = ui.gNeu;
-    var filter = ['Alle'].concat(LISTEN.geraeteStatus).map(function (s) { return { w: s, t: G_TEXT[s] || s, n: d.geraete.filter(function (g) { return L.darfGeraet(d, g) && (s === 'Alle' || g.status === s); }).length }; });
-    var zeilen = d.geraete.filter(function (g) { return L.darfGeraet(d, g) && (ui.gFilter === 'Alle' || g.status === ui.gFilter) && (!q || (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? L.name(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) >= 0); });
+    var n = ui.gNeu, f = gFilterAusLink(), sichtbar = d.geraete.filter(function (g) { return L.darfGeraet(d, g); });
+    var aktiv = f.buero.length + f.art.length + f.status.length, q = ui.gSuche.trim();
+    var zeigen = aktiv || f.alle || q;
+    var zeilen = zeigen ? L.geraeteFiltern(d, sichtbar, f) : [];
     var form = '';
     if (n) {
       var gf = n.versuch ? gFehler(n) : {}, altG = n.id ? findeG(n.id) : null, ohne = altG && altG.sn === 'wird vergeben';
@@ -1679,25 +1763,54 @@
         feld({ label: 'Was ist es?', pfad: 'gNeu.art', wert: n.art, optionen: LISTEN.geraeteArten, leer: false, pflicht: true }) +
         feld({ label: 'Modell', pfad: 'gNeu.modell', wert: n.modell, pflicht: true, fehler: gf.modell, platz: 'z. B. ThinkPad T14', mehr: ' maxlength="60" autocomplete="off"' }) +
         feld({ label: 'Seriennummer', pfad: 'gNeu.sn', wert: n.sn, pflicht: !ohne, fehler: gf.sn, platz: 'z. B. BSP-T14-0300', hinweis: gf.sn ? '' : (ohne ? 'Noch nicht bekannt? Dann lass das Feld leer.' : 'Großbuchstaben, Ziffern und Bindestriche.'), mehr: ' maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"' }) +
+        feld({ label: 'Wo liegt es?', pfad: 'gNeu.buero', wert: n.buero, optionen: LISTEN.bueros.map(function (b) { return { w: b, t: L.bueroText(b) }; }), leer: false, pflicht: true }) +
         feld({ label: 'Für wen?', pfad: 'gNeu.pid', wert: n.pid, zahl: true, optionen: personOptionen(function (p) { return L.status(d, p).k !== 'weg' || p.id === n.pid; }), leer: 'Für niemanden, kommt ins Lager', fehler: gf.pid }) +
         '</div><div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="gNeuZu">Abbrechen</button><span class="form-stand"></span><button type="submit" class="btn primaer">' + icon('haken') + (n.id ? 'Änderungen speichern' : 'Gerät eintragen') + '</button></div></form>';
     }
-    var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gSuche" data-wert="">Suche leeren</button>' : (ui.gFilter !== 'Alle' ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="gFilter" data-wert="Alle">Alle Geräte zeigen</button>' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>');
-    return kopf('Geräte', 'Wer hat welches Gerät, mit Seriennummer. Neue Geräte trägst du selbst ein.', n ? '' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>') + form +
-      '<div class="werkzeug">' + chips(filter, ui.gFilter, 'gFilter', 'Geräte nach Status filtern') +
-        '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="gSuche">Geräte durchsuchen</label><input id="gSuche" type="search" data-feld="gSuche" value="' + esc(ui.gSuche) + '" placeholder="Modell, Nummer oder Person"></div></div>' +
-      '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Zu bestellen', 'Bestellt', 'Vorbereitet', 'Unterwegs (nur bei Versand)', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (s, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + s + '</span>'; }).join('') + '</p>' +
-      '<p class="liste-zahl" id="g-zahl">' + (zeilen.length === 1 ? '1 Gerät' : zeilen.length + ' Geräte') + (zeilen.length !== d.geraete.length ? ' von ' + d.geraete.length : '') + '</p>' +
-      (zeilen.length ? '<ul class="liste">' + zeilen.map(function (g) {
-        var w = G_WEITER[g.status], ohneSn = g.sn === 'wird vergeben';
-        var akt = g.status === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
-          : (g.status === 'Vorbereitet' && versandFuer(g) ? '<button type="button" class="btn sekundaer klein" data-akt="gVersand" data-id="' + g.id + '">Ist verschickt</button>' : '<button type="button" class="btn ' + (g.status === 'Ausgegeben' ? 'still' : 'sekundaer') + ' klein" data-akt="gWeiter" data-id="' + g.id + '">' + w[1] + '</button>');
-        return '<li data-key="' + g.id + '"><div class="zeile geraet-zeile' + (ui.neuG === g.id ? ' neu' : '') + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span>' +
-          '<span class="z-haupt"><strong>' + esc(g.modell) + '</strong><span>' + esc(g.art) + '</span></span>' +
-          '<span class="z-zwei"><span class="z-klein">Seriennummer</span>' + (ohneSn ? '<button type="button" class="link-knopf" data-akt="gSn" data-id="' + g.id + '">' + icon('stift') + 'Eintragen</button>' : '<span class="mono">' + esc(g.sn) + '</span>') + '</span>' +
-          '<span class="z-zwei"><span class="z-klein">Bei</span>' + (g.pid ? '<a href="#/person/' + g.pid + '">' + esc(L.name(d, g.pid)) + '</a>' : '<span>Lager</span>') + '</span>' +
-          '<span class="z-status">' + pille(G_TEXT[g.status] || g.status, g.status) + '</span><span class="z-aktion">' + akt + '<button type="button" class="rund klein" data-akt="gBearbeiten" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' bearbeiten" title="Bearbeiten">' + icon('stift') + '</button><button type="button" class="rund klein" data-akt="gLoeschen" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' löschen" title="Löschen">' + icon('muell') + '</button></span></div></li>';
-      }).join('') + '</ul>' : '<div class="karte">' + leer('geraet', q ? 'Zu „' + esc(ui.gSuche) + '“ gibt es kein Gerät.' : (ui.gFilter === 'Alle' ? 'Noch ist kein Gerät eingetragen.' : 'Kein Gerät hat gerade diesen Status.'), leerKnopf) + '</div>');
+    var zahl = function (gruppe, w) { return sichtbar.filter(function (g) { return gruppe === 'buero' ? L.geraetOrt(d, g) === w : gruppe === 'art' ? g.art === w : L.geraetStatus(d, g) === w; }).length; };
+    var zm = function (gruppe, werte) { var o = {}; werte.forEach(function (w) { o[w.w] = zahl(gruppe, w.w); }); return o; };
+    var bW = LISTEN.bueros.map(function (b) { return { w: b, t: b }; }).concat([{ w: 'Homeoffice', t: 'Homeoffice' }]);
+    var aW = LISTEN.geraeteArten.map(function (a) { return { w: a, t: a }; });
+    var sW = LISTEN.geraeteStatus.map(function (st) { return { w: st, t: G_TEXT[st] || st }; });
+    var filter = '<div class="g-filter' + (ui.gFilterAuf ? ' auf' : '') + '" id="g-filter">' +
+      gChipGruppe('Büro', 'buero', bW, f.buero, zm('buero', bW)) + gChipGruppe('Typ', 'art', aW, f.art, zm('art', aW)) + gChipGruppe('Status', 'status', sW, f.status, zm('status', sW)) +
+      '<div class="g-gruppe g-suche"><label class="g-gruppe-titel" for="gSuche">Person oder Gerät</label><div class="filterfeld">' + icon('suche') + '<input id="gSuche" type="search" data-feld="gSuche" value="' + esc(ui.gSuche) + '" placeholder="Name, Modell oder Nummer"></div></div>' +
+      (aktiv || q ? '<button type="button" class="btn still klein" data-akt="gReset">' + icon('reset') + 'Alle Filter zurücksetzen</button>' : '') + '</div>';
+    var liste = !zeigen ? '<div class="karte g-erst">' + leer('geraet', 'Wähle ein Büro oder einen Typ. Dann zeigt Kontor die passenden Geräte.', '<button type="button" class="btn sekundaer" data-akt="gAlle">Trotzdem alle anzeigen</button>') + '</div>'
+      : '<p class="liste-zahl" id="g-zahl">' + (zeilen.length === 1 ? '1 Gerät' : zeilen.length + ' Geräte') + (zeilen.length !== sichtbar.length ? ' von ' + sichtbar.length : '') + '</p>' +
+        (zeilen.length ? '<ul class="liste g-liste">' + zeilen.map(gZeile).join('') + '</ul>' : '<div class="karte">' + leer('geraet', q ? 'Zu „' + esc(ui.gSuche) + '“ gibt es mit diesen Filtern kein Gerät.' : 'Mit diesen Filtern gibt es kein Gerät.', '<button type="button" class="btn sekundaer" data-akt="gReset">Alle Filter zurücksetzen</button>') + '</div>');
+    return kopf('Geräte', 'Was liegt in welchem Büro, wer hat was, und was muss noch gekauft werden.', n ? '' : '<button type="button" class="btn primaer" data-akt="gNeuAuf">' + icon('plus') + 'Gerät eintragen</button>') + form +
+      (istPersonal() || rolle().rolle === 'Hardware' || rolle().rolle === 'IT' || rolle().rolle === 'Admin' ? einkaufKarte(sichtbar) : '') +
+      gUebersicht(sichtbar) +
+      '<div class="werkzeug g-werkzeug"><button type="button" class="btn sekundaer g-filter-knopf" data-akt="gFilterAuf" aria-expanded="' + !!ui.gFilterAuf + '" aria-controls="g-filter">' + icon('regler') + 'Filter' + (aktiv ? ' (' + aktiv + ')' : '') + '</button>' + filter + '</div>' +
+      '<p class="weg-eines-geraets" aria-label="So läuft ein Gerät durch">' + ['Zu bestellen', 'Bestellt', 'Reserviert', 'Ausgegeben', 'Rückgabe offen', 'Frei (im Lager)'].map(function (st, i) { return (i ? icon('pfeil') : '<span class="weg-label">Der Weg eines Geräts:</span>') + '<span>' + st + '</span>'; }).join('') + '</p>' +
+      liste;
+  }
+  function gZeile(g) {
+    var st = L.geraetStatus(d, g), w = st === 'Unterwegs zwischen Büros' ? [g.pid ? 'Reserviert' : 'Frei', 'Ist angekommen'] : G_WEITER[st], ohneSn = g.sn === 'wird vergeben', p = g.pid ? L.person(d, g.pid) : null;
+    var akt = st === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
+      : (st === 'Vorbereitet' && versandFuer(g) ? '<button type="button" class="btn sekundaer klein" data-akt="gVersand" data-id="' + g.id + '">Ist verschickt</button>' : (w ? '<button type="button" class="btn ' + (st === 'Ausgegeben' ? 'still' : 'sekundaer') + ' klein" data-akt="gWeiter" data-id="' + g.id + '">' + w[1] + '</button>' : ''));
+    var wo = L.geraetOrt(d, g);
+    return '<li data-key="' + g.id + '"><div class="zeile geraet-zeile' + (ui.neuG === g.id ? ' neu' : '') + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span>' +
+      '<span class="z-haupt"><strong>' + esc(g.modell) + '</strong><span>' + esc(g.art) + ' · ' + esc(wo === 'Homeoffice' ? 'Homeoffice' : wo) + '</span></span>' +
+      '<span class="z-zwei"><span class="z-klein">Seriennummer</span>' + (ohneSn ? '<button type="button" class="link-knopf" data-akt="gSn" data-id="' + g.id + '">' + icon('stift') + 'Eintragen</button>' : '<span class="mono">' + esc(g.sn) + '</span>') + '</span>' +
+      '<span class="z-zwei"><span class="z-klein">Bei</span>' + (g.pid ? (L.darfPerson(d, p) ? '<a href="#/person/' + g.pid + '">' + esc(L.name(d, g.pid)) + '</a>' : '<span>' + esc(L.name(d, g.pid)) + '</span>') : '<span>Lager ' + esc(g.buero || '') + '</span>') + '</span>' +
+      '<span class="z-status">' + pille(STAND_TEXT[st] && p ? STAND_TEXT[st](p, g) : (G_TEXT[st] || st), st) + '</span><span class="z-aktion">' + akt + '<button type="button" class="rund klein" data-akt="gBearbeiten" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' bearbeiten" title="Bearbeiten">' + icon('stift') + '</button><button type="button" class="rund klein" data-akt="gLoeschen" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' löschen" title="Löschen">' + icon('muell') + '</button></span></div></li>';
+  }
+
+  /* ---------- Checklisten: Ausstattung je Team (Feedback 4) ---------- */
+  function sAusstattung(tabs) {
+    var hl = ui.clTeam || '';
+    return kopf('Checklisten', 'Hier legst du fest, welche Schritte zu einem Vorgang gehören und was jedes Team an Ausstattung bekommt.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
+      '<div class="werkzeug">' + chips(tabs, 'Ausstattung', 'clTab', 'Bereich wählen') + '</div>' +
+      '<div class="meldung info">' + icon('info') + '<span>Jedes Team hat eine feste Vorlage. Beim Eintritt zieht Kontor sie über das Team und gleicht sie mit dem Lager im zuständigen Büro ab. Änderungen gelten für neue Eintritte. Pflegen dürfen Personal und IT.</span></div>' +
+      '<ul class="vorlagen-teams">' + LISTEN.teams.map(function (t, i) {
+        var v = L.vorlage(d, t), id = 'vt-' + i;
+        return '<li class="karte polster vt' + (hl === t ? ' hervor' : '') + '" id="' + id + '" data-key="vt-' + esc(t) + '"><h2>' + esc(t) + '</h2>' +
+          '<div class="feld"><label for="' + id + '-g">Gerät</label><select id="' + id + '-g" data-vorlage-team="' + esc(t) + '" data-vorlage-feld="geraet">' + LISTEN.geraeteWahl.map(function (w) { return '<option' + (w === v.geraet ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="feld"><span class="feld-label" id="' + id + '-zl">Zubehör</span><div class="chips" role="group" aria-labelledby="' + id + '-zl">' + LISTEN.zubehoer.map(function (z) { var an = (v.zubehoer || []).indexOf(z) >= 0; return '<button type="button" class="chip' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="vorlageZub" data-team="' + esc(t) + '" data-wert="' + esc(z) + '">' + esc(z) + '</button>'; }).join('') + '</div></div>' +
+          '<div class="feld"><label for="' + id + '-s">Besondere Programme</label><input id="' + id + '-s" type="text" maxlength="120" value="' + esc(v.software || '') + '" data-vorlage-team="' + esc(t) + '" data-vorlage-feld="software" placeholder="keine"></div></li>';
+      }).join('') + '</ul>';
   }
 
   /* ---------- Seite: Jedes Jahr wieder ---------- */
@@ -1726,10 +1839,11 @@
 
   /* ---------- Seite: Checklisten ---------- */
   function sChecklisten() {
-    var art = ui.clTab, liste = d.vorlagen[art];
+    var art = ui.clTab, liste = d.vorlagen[art] || [];
     var laufend = d.vorgaenge.filter(function (v) { return v.art === art && L.stand(d, v).offen > 0; }).length;
     var bezug = { Eintritt: 'ersten Arbeitstag', Austritt: 'letzten Arbeitstag', Wechsel: 'Tag des Wechsels' }[art];
-    var tabs = ['Eintritt', 'Austritt', 'Wechsel'].map(function (t) { return { w: t, t: t, n: d.vorlagen[t].filter(function (s) { return s.aktiv; }).length }; });
+    var tabs = ['Eintritt', 'Austritt', 'Wechsel'].map(function (t) { return { w: t, t: t, n: d.vorlagen[t].filter(function (s) { return s.aktiv; }).length }; }).concat([{ w: 'Ausstattung', t: 'Ausstattung je Team', n: LISTEN.teams.length }]);
+    if (art === 'Ausstattung') return sAusstattung(tabs);
     return kopf('Checklisten', 'Hier legst du fest, welche Schritte zu einem Vorgang gehören und wann sie dran sind.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
       '<div class="werkzeug">' + chips(tabs, art, 'clTab', 'Vorgangsart wählen') + '</div>' +
       '<div class="meldung info">' + icon('info') + '<span>Änderungen gelten sofort für alle Zeitpläne' + (laufend ? ', auch für ' + (laufend === 1 ? 'den einen laufenden ' + art : 'die ' + laufend + ' laufenden ' + (art === 'Wechsel' ? 'Wechsel' : art + 'e')) : '') + '. Gezählt wird ab dem ' + bezug + ', wenn nichts anderes dabeisteht. Schritte mit „Pflicht“ gibt das Gesetz vor, ein Klick zeigt den Grund. Mit dem Schalter nimmst du einen Schritt heraus, mit Minus und Plus verschiebst du ihn um einen Tag.</span></div>' +
@@ -2214,7 +2328,7 @@
       if (fehlListe('e').length) { ui.eVersuch.alle = true; zeichne(); zeigeFehlKasten(); return; }
       var name = e.vorname + ' ' + e.nachname, plan = ePlan(), fa = L.freieAdresse(d, e.vorname, e.nachname), mob = L.mobil(e.mobil, e.land);
       frage({ titel: 'Eintritt anlegen?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Eintritt anlegen',
-        inhalt: dl([['Person', name + ', ' + e.team], ['Erster Tag', L.lang(e.eintritt)], ['E-Mail-Adresse', fa.adresse], ['Gerät', e.geraet === 'Kein Gerät' ? 'keins' : e.geraet + ', wird bestellt'], ['Zeitplan', plan.length + ' Schritte, der erste am ' + L.de(plan[0].faellig)]]) +
+        inhalt: dl([['Person', name + ', ' + e.team], ['Erster Tag', L.lang(e.eintritt)], ['E-Mail-Adresse', fa.adresse], ['Ausstattung', eAbgleich() ? L.abgleichSatz(eAbgleich()) : 'keine'], ['Zeitplan', plan.length + ' Schritte, der erste am ' + L.de(plan[0].faellig)]]) +
           '<p class="modal-danach">IT, Hardware, Lohn und Team sehen danach ihre Schritte. Deine eigenen stehen auf der Übersicht.</p>',
         ok: function () {
           var vorher = merke(), pid = d.naechste.p++, vid = d.naechste.v++;
@@ -2232,7 +2346,13 @@
           d.personen.push(p);
           if (R.fbNoetig(e.art)) { d.fragebogen = d.fragebogen || {}; d.fragebogen[pid] = { werte: R.fragebogenVorbelegt(p, e.erlaubnis) }; }
           d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim(), erlaubnis: e.erlaubnis || 'nein' }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
-          if (e.geraet !== 'Kein Gerät') d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: 'Laptop', modell: e.geraet === 'MacBook' ? 'MacBook Air 13' : 'ThinkPad T14', sn: 'wird vergeben', pid: pid, status: 'Zu bestellen' });
+          /* Was im Büro frei ist, wird sofort reserviert. Nur das Fehlende wird bestellt. Ist alles da, ist „Gerät bestellen“ gleich erledigt. */
+          var ab = L.abgleich(d, L.teileVon(L.vorlage(d, e.team)), e.buero), nv = d.vorgaenge[d.vorgaenge.length - 1];
+          ab.vorhanden.forEach(function (x) { var g = findeG(x.id); if (g) { g.pid = pid; g.status = 'Reserviert'; } });
+          ab.fehlt.forEach(function (t) { d.geraete.unshift({ id: 'g' + (d.naechste.g++), art: L.teilArt(t), modell: L.standardModell(t), sn: 'wird vergeben', pid: pid, status: 'Zu bestellen', buero: e.buero }); });
+          nv.d.ausstattung = { buero: e.buero, vorhanden: ab.vorhanden.map(function (x) { return x.teil; }), bestellen: ab.fehlt.slice() };
+          if (!ab.fehlt.length && (ab.vorhanden.length || L.aufgaben(d, nv).some(function (t) { return t.key === 'bestellen'; }))) { nv.done.bestellen = HEUTE; nv.verlauf.push([HEUTE, 'Erledigt: Gerät bestellen. ' + L.abgleichSatz(ab), 'Kontor']); }
+          else if (ab.vorhanden.length) nv.verlauf.push([HEUTE, 'Reserviert im Büro ' + e.buero + ': ' + nv.d.ausstattung.vorhanden.join(', '), 'Kontor']);
           ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
           toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
         } });
@@ -2288,7 +2408,7 @@
         } });
     },
     /* Geräte */
-    gNeuAuf: function () { ui.gNeu = leerG(); ui.gEingang = formJson('geraete'); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); },
+    gNeuAuf: function () { ui.gNeu = leerG(); ui.gNeu.buero = gFilterAusLink().buero.filter(function (b) { return b !== 'Homeoffice'; })[0] || hole(SP.SCHLUESSEL.geraeteBuero) || LISTEN.bueros[0]; if (LISTEN.bueros.indexOf(ui.gNeu.buero) < 0) ui.gNeu.buero = LISTEN.bueros[0]; ui.gEingang = formJson('geraete'); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); },
     gNeuZu: function () {
       var zu = function () { ui.gNeu = null; zeichne(); };
       if (!ungespeichert()) { zu(); return; }
@@ -2302,16 +2422,20 @@
         var alt = findeG(n.id);
         if (!alt) { ui.gNeu = null; zeichne(); return; }
         if (alt.pid !== n.pid) { if (!n.pid) alt.status = 'Frei'; else if (alt.status === 'Frei') alt.status = 'Ausgegeben'; }
-        alt.art = n.art; alt.modell = L.sauber(n.modell); alt.sn = sn || 'wird vergeben'; alt.pid = n.pid;
+        alt.art = n.art; alt.modell = L.sauber(n.modell); alt.sn = sn || 'wird vergeben'; alt.pid = n.pid; alt.buero = n.buero || alt.buero;
         ui.gNeu = null; ui.neuG = alt.id; speichern(); zeichne();
         toast('Die Änderungen an ' + alt.art + ' ' + alt.modell + ' sind gespeichert.', 'ok', zurueckAuf(vorher)); return;
       }
-      var g = { id: 'g' + (d.naechste.g++), art: n.art, modell: L.sauber(n.modell), sn: sn, pid: n.pid, status: n.pid ? 'Ausgegeben' : 'Frei' };
-      d.geraete.unshift(g); ui.gNeu = null; ui.gFilter = 'Alle'; ui.gSuche = ''; ui.neuG = g.id; speichern(); zeichne();
+      var g = { id: 'g' + (d.naechste.g++), art: n.art, modell: L.sauber(n.modell), sn: sn, pid: n.pid, status: n.pid ? 'Ausgegeben' : 'Frei', buero: n.buero || LISTEN.bueros[0] };
+      d.geraete.unshift(g); ui.gNeu = null; ui.gFilter = 'Alle'; ui.gSuche = ''; ui.neuG = g.id; gSetzeLink({ buero: [g.buero] }); speichern(); zeichne();
       toast(g.art + ' ' + g.modell + ' ist eingetragen' + (g.pid ? ' und bei ' + L.name(d, g.pid) + '.' : ' und liegt im Lager. Du kannst es jetzt ausgeben.'), 'ok', zurueckAuf(vorher));
     },
     gWeiter: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
+      if (g.status === 'Unterwegs zwischen Büros') {
+        var vor0 = merke(), ziel = g.pid ? 'Reserviert' : 'Frei'; g.status = ziel; delete g.von; speichern(); zeichne();
+        toast(g.art + ' ' + g.modell + ' ist im Büro ' + g.buero + ' angekommen' + (g.pid ? ' und für ' + L.name(d, g.pid) + ' reserviert.' : ' und liegt dort im Lager.'), 'ok', zurueckAuf(vor0)); return;
+      }
       var w = G_WEITER[g.status]; if (!w) return;
       if (w[0] === 'Ausgegeben' && !g.pid) { AKT.gAusgeben(el); return; }
       if (w[0] === 'Ausgegeben' && darfBekommen(g.pid)) { toast(darfBekommen(g.pid).replace('Bitte wähle jemand anderen.', 'Über den Stift kannst du das Gerät jemand anderem zuordnen.'), 'info'); return; }
@@ -2331,6 +2455,57 @@
       }
       speichern(); zeichne();
       toast(g.modell + ': ' + (w[0] === 'Frei' ? 'ist zurück und liegt wieder im Lager.' + dazu : w[0] === 'Rückgabe offen' ? 'Rückgabe bei ' + wer + ' angefordert. Sobald das Gerät da ist, klickst du auf „Ist zurück“.' : w[0] === 'Bestellt' ? 'ist bestellt.' + dazu : w[0] === 'Vorbereitet' ? 'ist da und eingerichtet.' + dazu : (vorStatus === 'Unterwegs' ? 'ist bei ' + wer + ' angekommen.' : 'an ' + wer + ' übergeben.')), 'ok', zurueckAuf(vorher));
+    },
+    gChip: function (el) {
+      var f = gFilterAusLink(), k = el.dataset.gruppe, w = el.dataset.wert, i = f[k].indexOf(w);
+      if (i >= 0) f[k].splice(i, 1); else f[k].push(w);
+      f.alle = false; gSetzeLink(f); zeichne();
+      var b = $('ansicht').querySelector('[data-akt=gChip][data-gruppe="' + k + '"][data-wert="' + w + '"]'); if (b) b.focus({ preventScroll: true });
+    },
+    gAlle: function () { gSetzeLink({ buero: [], art: [], status: [], alle: true }); zeichne(); var z = $('g-zahl'); if (z) z.scrollIntoView({ block: 'nearest' }); },
+    gReset: function () { lege(SP.SCHLUESSEL.geraeteBuero, null); ui.gSuche = ''; gSetzeLink({ buero: [], art: [], status: [] }); zeichne(); toast('Alle Filter sind zurückgesetzt.', 'info'); },
+    gFilterAuf: function () { ui.gFilterAuf = !ui.gFilterAuf; zeichne(); },
+    /* Verschieben statt bestellen: Ein freies Gerät aus einem anderen Büro geht los, die Bestellung entfällt. */
+    gVerschieben: function (el) {
+      var platz = findeG(el.dataset.id), von = el.dataset.von; if (!platz) return;
+      var teil = L.teilVon(platz), quelle = d.geraete.filter(function (g) { return L.imLager(g, von) && L.teilVon(g) === teil; })[0];
+      if (!quelle) { toast('In ' + von + ' ist gerade kein passendes Gerät mehr frei.', 'info'); zeichne(); return; }
+      var wer = L.name(d, platz.pid);
+      frage({ titel: 'Verschieben statt bestellen?', text: quelle.art + ' ' + quelle.modell + ' (' + quelle.sn + ') geht von ' + von + ' nach ' + platz.buero + ' und ist dort für ' + wer + ' reserviert.', okLabel: 'Verschieben',
+        inhalt: '<p class="modal-danach">Die Bestellung für ' + esc(teil) + ' entfällt. Sobald das Gerät da ist, klickst du auf „Ist angekommen“.</p>',
+        ok: function () {
+          var vorher = merke();
+          quelle.von = von; quelle.buero = platz.buero; quelle.pid = platz.pid; quelle.status = 'Unterwegs zwischen Büros';
+          d.geraete = d.geraete.filter(function (g) { return g.id !== platz.id; });
+          var v = d.vorgaenge.filter(function (x) { return x.art === 'Eintritt' && x.pid === quelle.pid; })[0];
+          if (v && v.d.ausstattung) { var i = v.d.ausstattung.bestellen.indexOf(teil); if (i >= 0) v.d.ausstattung.bestellen.splice(i, 1); v.d.ausstattung.vorhanden.push(teil); v.verlauf.push([HEUTE, teil + ' kommt aus ' + von + ' statt neu bestellt', rolleWer()]); if (!v.d.ausstattung.bestellen.length && !v.done.bestellen) setzeSchritt(v, 'bestellen', true); }
+          ui.neuG = quelle.id; speichern(); zeichne(); toast(quelle.art + ' ist unterwegs von ' + von + ' nach ' + quelle.buero + '. Die Bestellung entfällt.', 'ok', zurueckAuf(vorher));
+        } });
+    },
+    vorlageZub: function (el) {
+      var t = el.dataset.team, z = el.dataset.wert, v = JSON.parse(JSON.stringify(L.vorlage(d, t))), vorher = merke();
+      var i = v.zubehoer.indexOf(z); if (i >= 0) v.zubehoer.splice(i, 1); else v.zubehoer.push(z);
+      d.ausstattung = d.ausstattung || {}; d.ausstattung[t] = v; speichern(); zeichne();
+      toast('Team ' + t + ': ' + z + (i >= 0 ? ' gehört nicht mehr zur Vorlage.' : ' gehört jetzt zur Vorlage.'), 'ok', zurueckAuf(vorher));
+    },
+    /* Ein Eintritt wird abgesagt: Reservierungen gehen zurück ins Lager, offene Bestellungen entfallen. */
+    absagen: function (el) {
+      var v = findeV(el.dataset.vid), p = v && L.person(d, v.pid); if (!v || !p) return;
+      var res = d.geraete.filter(function (g) { return g.pid === p.id && (g.status === 'Reserviert' || g.status === 'Vorbereitet' || g.status === 'Bestellt' || g.status === 'Unterwegs zwischen Büros'); });
+      var weg = d.geraete.filter(function (g) { return g.pid === p.id && g.status === 'Zu bestellen'; });
+      frage({ titel: 'Eintritt von ' + p.vorname + ' absagen?', text: p.vorname + ' ' + p.nachname + ' fängt am ' + L.de(v.datum) + ' nicht an. Das passiert:', okLabel: 'Eintritt absagen', gefahr: true,
+        inhalt: dl([['Zurück ins Lager', res.length ? res.map(function (g) { return g.art + ' (' + (g.buero || '') + ')'; }).join(', ') : 'nichts'], ['Bestellung entfällt', weg.length ? weg.map(function (g) { return L.teilVon(g); }).join(', ') : 'nichts'], ['Zeitplan', 'wird beendet, niemand muss mehr etwas tun']]) +
+          '<p class="modal-danach">Direkt danach kannst du das Absagen noch zurücknehmen.</p>',
+        ok: function () {
+          var vorher = merke();
+          res.forEach(function (g) { g.pid = 0; g.status = 'Frei'; delete g.von; });
+          d.geraete = d.geraete.filter(function (g) { return weg.indexOf(g) < 0; });
+          d.vorgaenge = d.vorgaenge.filter(function (x) { return x.id !== v.id; });
+          d.personen = d.personen.filter(function (x) { return x.id !== p.id; });
+          if (d.fragebogen) delete d.fragebogen[p.id];
+          speichern(); ui.darfWeg = true; geheZu('#/vorgaenge');
+          toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist abgesagt.' + (res.length ? ' ' + (res.length === 1 ? '1 Gerät ist' : res.length + ' Geräte sind') + ' zurück im Lager.' : ''), 'ok', zurueckAuf(vorher, '#/vorgang/' + v.id));
+        } });
     },
     gVersand: function (el) {
       var g = findeG(el.dataset.id), v = g && versandFuer(g); if (!g || !v) return;
@@ -2403,7 +2578,7 @@
     },
     gBearbeiten: function (el) {
       var g = findeG(el.dataset.id); if (!g) return;
-      var auf = function () { ui.gNeu = { id: g.id, art: g.art, modell: g.modell, sn: g.sn === 'wird vergeben' ? '' : g.sn, pid: g.pid || 0, versuch: false }; ui.gEingang = formJson('geraete'); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); };
+      var auf = function () { ui.gNeu = { id: g.id, art: g.art, modell: g.modell, sn: g.sn === 'wird vergeben' ? '' : g.sn, pid: g.pid || 0, buero: g.buero || LISTEN.bueros[0], versuch: false }; ui.gEingang = formJson('geraete'); zeichne(); window.scrollTo({ top: 0, behavior: 'smooth' }); var f = $('f-gNeu-modell'); if (f) f.focus({ preventScroll: true }); };
       if (!ungespeichert()) { auf(); return; }
       frage({ titel: 'Eingaben verwerfen?', text: 'Du hast oben ein Gerät angefangen und noch nicht gespeichert. Wenn du jetzt ein anderes bearbeitest, gehen diese Eingaben verloren.', okLabel: 'Verwerfen', neinLabel: 'Zurück zu meinen Eingaben', gefahr: true, ok: auf });
     },
@@ -2632,6 +2807,11 @@
     if (ev.target.id === 'sichtPid') setzeSicht('Teamleitung', Number(ev.target.value), 'sichtPid');
     if (ev.target.id === 'sichtNeu') setzeSicht('Neu', Number(ev.target.value), 'sichtNeu');
     if (ev.target.id === 'sichtFirma') setzeSicht('Admin', 0, 'sichtFirma');
+    if (ev.target.dataset && ev.target.dataset.vorlageTeam) {
+      var vt = ev.target.dataset.vorlageTeam, vf = ev.target.dataset.vorlageFeld, vv = JSON.parse(JSON.stringify(L.vorlage(d, vt))), vvor = merke();
+      vv[vf] = vf === 'software' ? L.sauber(ev.target.value) : ev.target.value; d.ausstattung = d.ausstattung || {}; d.ausstattung[vt] = vv; speichern(); zeichne();
+      toast('Team ' + vt + ': ' + (vf === 'geraet' ? 'Gerät ist jetzt ' + vv.geraet : 'Programme gespeichert') + '. Das gilt für neue Eintritte.', 'ok', zurueckAuf(vvor));
+    }
     if (ev.target.dataset && ev.target.dataset.stamm) {
       var su = ev.target.dataset.stamm, sb = ev.target.value, svor = merke();
       d.einstellungen = d.einstellungen || { vollzeit: 40, urlaub: 30 }; d.einstellungen.stammbuero = Object.assign({}, d.einstellungen.stammbuero || {}); d.einstellungen.stammbuero[su] = sb;
@@ -2723,7 +2903,12 @@
     if (route.seite === 'vorgaenge' && q.get('filter')) { ui.vFilter = q.get('filter'); ui.vSuche = ''; }
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; ui.vPflicht = false; ui.zu = {}; }
     if (route.seite === 'kalender' && L.gueltig(q.get('tag'))) ui.kTag = q.get('tag');
-    if (route.seite === 'geraete') { ui.gSuche = q.get('suche') || ''; ui.gNeu = null; if (ui.gSuche) ui.gFilter = 'Alle'; }
+    if (route.seite === 'geraete') {
+      ui.gSuche = q.get('suche') || ''; ui.gNeu = null; ui.gFilterAuf = false;
+      var gb = hole(SP.SCHLUESSEL.geraeteBuero);
+      if (!teile[1] && gb && (LISTEN.bueros.indexOf(gb) >= 0 || gb === 'Homeoffice')) gSetzeLink({ buero: [gb] });
+    }
+    if (route.seite === 'checklisten' && q.get('tab')) { ui.clTab = q.get('tab'); ui.clTeam = q.get('team') || ''; try { history.replaceState(null, '', '#/checklisten'); } catch (err) { /* geht auch ohne */ } }
     if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { entwurfFuer('a', pid); }
     if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { entwurfFuer('x', pid); }
     /* Ein Entwurf, der auf jemanden zeigt, den es nicht mehr gibt, wird verworfen. */

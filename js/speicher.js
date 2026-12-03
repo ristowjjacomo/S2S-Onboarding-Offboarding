@@ -11,7 +11,7 @@ KP.speicher = (function () {
      thema      hell oder dunkel. Bleibt im Browser.
      tour       Ob die kurze Tour schon gesehen wurde. Bleibt im Browser.
      anmeldung  Nur im Prototyp: ob und als wer jemand angemeldet ist. In Kontor macht das die Anmeldung mit Microsoft. */
-  var SCHLUESSEL = { daten: 'kontor-personal-daten-v7', entwuerfe: 'kontor-personal-entwurf', thema: 'kontor-personal-thema', tour: 'kontor-personal-tour', anmeldung: 'kontor-personal-anmeldung' };
+  var SCHLUESSEL = { daten: 'kontor-personal-daten-v9', entwuerfe: 'kontor-personal-entwurf', geraeteBuero: 'kontor-personal-geraete-buero', thema: 'kontor-personal-thema', tour: 'kontor-personal-tour', anmeldung: 'kontor-personal-anmeldung' };
 
   /* Adapter für den Browser. Sperrt der Browser den Speicher (privater Modus, volle Platte), merkt sich die Seite die Werte bis zum Schließen. */
   function browserAdapter() {
