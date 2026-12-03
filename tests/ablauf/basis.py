@@ -88,7 +88,7 @@ def frisch(hash_='#/uebersicht', breite=1440, hoehe=900):
     """Leert den Speicher und lädt die Seite neu, ohne Tour."""
     c.size(breite, hoehe)
     ev("location.hash=%s" % json.dumps(hash_)); time.sleep(0.3)
-    ev("localStorage.clear(); localStorage.setItem('kontor-personal-tour','gesehen')"); neu_laden(); time.sleep(0.4)
+    ev("localStorage.clear(); localStorage.setItem('kontor-personal-tour','gesehen'); localStorage.setItem('kontor-personal-anmeldung','ja')"); neu_laden(); time.sleep(0.4)
     if da('.tour-karte'): klick('[data-akt=tourEnde]')
 def start():
     global c

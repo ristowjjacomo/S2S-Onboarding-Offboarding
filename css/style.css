@@ -123,9 +123,9 @@ main:focus { outline: none; }
 .seite { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--seite); border-right: 1px solid var(--linie); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; z-index: 30; }
 .marke { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 6px 8px 18px; color: var(--text); }
 .marke .logo { display: block; width: 152px; height: auto; }
-.marke .logo.nur-dunkel { display: none; }
-[data-theme="dunkel"] .marke .logo.nur-hell { display: none; }
-[data-theme="dunkel"] .marke .logo.nur-dunkel { display: block; }
+.marke .logo.nur-dunkel, .anmelden-karte .logo.nur-dunkel { display: none; }
+[data-theme="dunkel"] .marke .logo.nur-hell, [data-theme="dunkel"] .anmelden-karte .logo.nur-hell { display: none; }
+[data-theme="dunkel"] .marke .logo.nur-dunkel, [data-theme="dunkel"] .anmelden-karte .logo.nur-dunkel { display: block; }
 .marke:hover { text-decoration: none; }
 .marke-logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(140deg, #7a74ea, #5b55d6 60%, #4741b8); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 16px; box-shadow: 0 4px 12px rgba(83, 87, 174, .35); }
 .marke-name { display: block; font-weight: 700; font-size: 15px; line-height: 1.2; }
@@ -1531,3 +1531,26 @@ body { hyphens: manual; -webkit-hyphens: manual; word-break: normal; }
 @media (prefers-reduced-motion: reduce) { .seitenfenster, .sf-hg { animation: none; } }
 .fehl-kasten.inline ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
 .fehl-kasten.inline li:not(.fk-feld) { grid-column: 1 / -1; }
+
+/* Feedback 03.12.2026: Demo-Anmeldung. Ohne Anmeldung gibt es nur diese Seite, ohne Seitenleiste und Suche. */
+body.abgemeldet .seite, body.abgemeldet .leiste .suche, body.abgemeldet .leiste #tourKnopf, body.abgemeldet .leiste [data-akt=menue], body.abgemeldet .kruemel, body.abgemeldet #sicht { display: none !important; }
+body.abgemeldet .app { grid-template-columns: 1fr; display: block; }
+body.abgemeldet .haupt { margin-left: 0; max-width: none; }
+body.abgemeldet .leiste { justify-content: flex-end; }
+.anmelden { display: grid; place-items: start center; padding: 16px 0 40px; }
+.anmelden-karte { width: min(560px, 100%); text-align: left; }
+.anmelden-karte .logo { display: block; margin-bottom: 18px; }
+.anmelden-karte h1 { margin: 0; font-size: 30px; }
+.demo-hinweis { margin: 18px 0 20px; }
+.ms-titel { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 16px; }
+.ms-titel .ic { width: 18px; height: 18px; color: var(--akzent-text); }
+.demo-liste { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.demo-person { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.demo-person:hover { border-color: var(--akzent); background: var(--akzent-weich); }
+.demo-person:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.demo-text { display: flex; flex-direction: column; min-width: 0; }
+.demo-text span { font-size: 13px; color: var(--akzent-text); font-weight: 600; }
+.demo-text small { font-size: 12.5px; color: var(--leise); }
+.demo-person > .ic { color: var(--leise); }
+.sicht-wer { font-size: 14px; }
+.sicht-label { font-size: 13px; color: var(--leise); font-weight: 500; margin-left: auto; }

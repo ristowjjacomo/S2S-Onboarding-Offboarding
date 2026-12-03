@@ -27,7 +27,7 @@ Nach jedem Punkt laufen die Tests, dann wird committet und gepusht. Dieser Plan 
 - [ ] **16. Schlank für Personal:** oben „Deine Aufgaben“, Technik für Personal nur unter „Mehr erfahren“, Felder im Eintritt zählen.
 - [ ] **17. Kalender:** kompakt auf der Übersicht, Schalter je Art, Wochenansicht als Zeitraster, „Zeit vorschlagen“.
 - [ ] **18. Standorte:** vier Büros (Fürth, Wismar, Paphos, Tbilisi), jede Person hängt an einem Büro, Stammbüro je Unternehmen, Verschieben zwischen Büros.
-- [ ] **19. Anmeldung und Rechte:** Demo-Anmeldung, Rechte je Rolle und je Unternehmen, Demo-Personen für jede Rolle.
+- [x] **19. Anmeldung und Rechte:** Demo-Anmeldung, Rechte je Rolle und je Unternehmen, Demo-Personen für jede Rolle.
 - [ ] **20. Bewerbungen:** nur „Passt“, „Passt nicht“, „Unsicher“ mit Begründung.
 - [ ] **21. Anleitung:** `docs/ANLEITUNG.md` und Seite „Anleitung“, druckbar, mit Bildern. Neue Regel in `CLAUDE.md`.
 - [ ] **11. Qualität und Bericht:** alle Tests in allen Browsern, Chaos auch für Stellen, Tour, Bilder und Galerie, `docs/DURCHGANG.md` neu, `README.md` und dieser Bericht.

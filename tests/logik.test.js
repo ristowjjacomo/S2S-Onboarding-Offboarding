@@ -296,9 +296,9 @@
   gleich('Personal sieht auch Wiederkehrendes im Kalender', tD.some(function (x) { return x.art === 'jahr' && x.vid === 0; }), true);
 
   gruppe('Rollen');
-  gleich('Ohne Angabe gilt die Ansicht Personal', L.sicht({}), { rolle: 'Personal', pid: 0 });
+  gleich('Ohne Angabe gilt die Ansicht Personal', L.sicht({}), { rolle: 'Personal', anzeige: 'Personal', pid: 0, unternehmen: '' });
   gleich('Eine unbekannte Rolle fällt auf Personal zurück', L.sicht({ sicht: { rolle: 'Chefin', pid: 3 } }).rolle, 'Personal');
-  gleich('Sechs Rollen, Personal zuerst', L.ROLLEN, ['Personal', 'IT', 'Hardware', 'Lohn', 'Teamleitung', 'Neu']);
+  gleich('Neun Rollen, Personal zuerst', L.ROLLEN, ['Personal', 'Geschaeftsfuehrung', 'Admin', 'Teamleitung', 'IT', 'Hardware', 'Lohn', 'Mitarbeitende', 'Neu']);
   var dR = function (rolle, pid) { var k = {}; Object.keys(d).forEach(function (x) { k[x] = d[x]; }); k.sicht = { rolle: rolle, pid: pid }; return k; };
   var pT = { id: 90, chef: 8 }, pA = { id: 91, chef: 5 }, vE = { art: 'Eintritt', d: {} };
   gleich('Personal hakt das Eigene und die Schritte fürs Team ab', ['Personal', 'Team', 'IT', 'Hardware', 'Lohn'].map(function (w) { return L.eigenFuer(dR('Personal', 0), w, vE, pT); }), [true, true, false, false, false]);
@@ -758,7 +758,7 @@
   gleich('Die Beispielnummern passen zu Geburtsdatum und Name', [1, 12].map(function (i) { return R.fragebogenHinweise(dFB[i].werte).svNummer; }), [undefined, undefined]);
 
   gruppe('Rolle: neue Person');
-  gleich('Die neue Person behält ihre Nummer', L.sicht({ sicht: { rolle: 'Neu', pid: 2 } }), { rolle: 'Neu', pid: 2 });
+  gleich('Die neue Person behält ihre Nummer', L.sicht({ sicht: { rolle: 'Neu', pid: 2 } }), { rolle: 'Neu', anzeige: 'Neu', pid: 2, unternehmen: '' });
   gleich('Sie sieht keinen Vorgang', d.vorgaenge.filter(function (v) { return L.darfSehen(dR('Neu', 2), v); }).length, 0);
   gleich('Sie sieht nur sich selbst', d.personen.filter(function (p) { return L.darfPerson(dR('Neu', 2), p); }).map(function (p) { return p.id; }), [2]);
 
@@ -944,6 +944,30 @@
   gleich('Ist alles durch, gilt „Alle Phasen“', L.phasenAuswahl(PA, PK, 'ende', '', 'Alle', false).wahl, 'alle');
   gleich('Hat die laufende Phase keine Schritte, gilt „Alle Phasen“', L.phasenAuswahl(PA, ['vor', 'start', 'probe', 'leer'], 'leer', '', 'Alle', false).wahl, 'alle');
 
+  gruppe('Feedback 19: Rollen je Unternehmen');
+  var RD = KP.beispieldaten();
+  function als(r, x) { RD.sicht = { rolle: r, pid: (x && x.pid) || 0, unternehmen: (x && x.unternehmen) || '' }; }
+  function sichtbarV() { return RD.vorgaenge.filter(function (v) { return L.darfSehen(RD, v); }).map(function (v) { return v.id; }); }
+  als('Admin', { unternehmen: 'Pixelwerk' });
+  gleich('Admin rechnet wie Personal, angezeigt als Admin', [L.sicht(RD).rolle, L.sicht(RD).anzeige, L.sicht(RD).unternehmen].join(' '), 'Personal Admin Pixelwerk');
+  wahr('Admin sieht nur Vorgänge aus seinem Unternehmen', sichtbarV().length > 0 && RD.vorgaenge.filter(function (v) { return L.darfSehen(RD, v); }).every(function (v) { var p = L.person(RD, v.pid); return p.unternehmen === 'Pixelwerk' || (v.d.neu && v.d.neu.unternehmen === 'Pixelwerk'); }));
+  wahr('Admin sieht keine Person aus einem anderen Unternehmen', RD.personen.every(function (p) { return L.darfPerson(RD, p) === (p.unternehmen === 'Pixelwerk'); }));
+  wahr('Admin sieht nur Geräte von Personen aus seinem Unternehmen', RD.geraete.every(function (g) { return !L.darfGeraet(RD, g) || (g.pid && L.person(RD, g.pid).unternehmen === 'Pixelwerk'); }));
+  wahr('Admin: Zähler zählen nur das eigene Unternehmen', L.zahlen(RD).offen <= sichtbarV().length);
+  wahr('Admin: Kalender nur mit eigenen Personen', L.termine(RD, '2026-11-01', '2027-03-31').every(function (t) { return !t.pid || L.person(RD, t.pid).unternehmen === 'Pixelwerk'; }));
+  wahr('Admin hakt Schritte von Personal ab', L.eigenFuer(RD, 'Personal', RD.vorgaenge[0], L.person(RD, RD.vorgaenge[0].pid), 'x'));
+  var nAlle = RD.vorgaenge.length;
+  als('Geschaeftsfuehrung');
+  gleich('Geschäftsführung sieht alle Vorgänge', sichtbarV().length, nAlle);
+  wahr('Geschäftsführung hakt nichts ab', !L.eigenFuer(RD, 'Personal', RD.vorgaenge[0], L.person(RD, RD.vorgaenge[0].pid), 'x') && !L.eigenFuer(RD, 'Team', RD.vorgaenge[0], L.person(RD, RD.vorgaenge[0].pid), 'x'));
+  als('Personal');
+  gleich('Personal sieht alle Vorgänge', sichtbarV().length, nAlle);
+  als('Mitarbeitende', { pid: 4 });
+  gleich('Mitarbeitende sehen keinen Vorgang', sichtbarV().length, 0);
+  wahr('Mitarbeitende sehen nur sich selbst', RD.personen.every(function (p) { return L.darfPerson(RD, p) === (p.id === 4); }));
+  wahr('Jede Rolle hat eine Demo-Person', L.ROLLEN.every(function (r) { return KP.DEMO.some(function (x) { return x.rolle === r; }); }));
+  wahr('Es gibt einen Admin für ein kleines Unternehmen', KP.DEMO.some(function (x) { return x.rolle === 'Admin' && RD.personen.filter(function (p) { return p.unternehmen === x.unternehmen; }).length <= 5; }));
+
   gruppe('Speicher');
   (function () {
     var S = KP.speicher, alt = S.browserAdapter(), m = S.merkAdapter({ a: '1' });
@@ -960,7 +984,7 @@
     gleich('Wirft der Adapter, läuft die Seite weiter', [S.holen('a'), S.legen('a', '1')], [null, false]);
     var fehler = ''; try { S.nutze({ holen: function () {} }); } catch (err) { fehler = err.message; }
     gleich('Ein halber Adapter wird abgelehnt', fehler, 'Ein Adapter braucht holen und legen.');
-    gleich('Vier Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['daten', 'entwuerfe', 'thema', 'tour']);
+    gleich('Fünf Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['anmeldung', 'daten', 'entwuerfe', 'thema', 'tour']);
     S.nutze(alt);
     gleich('Danach gilt wieder der Browser', S.adapterName(), 'Browser');
   })();

@@ -4,42 +4,65 @@ Stand: 03.12.2026
 
 Diese Datei beschreibt die Rollen der Personalansicht, was jede Rolle sieht und abhaken darf, und wie daraus beim Einbau in Kontor echte Rechte werden. Sie ist die Vorlage für die Einrichtung in Entra und für die Prüfung durch den Datenschutz. Sie ist keine Rechtsberatung.
 
-**Wichtig vorab:** Im Prototyp ist die Rolle nur eine Ansicht. Der Umschalter „Ansicht als“ blendet aus, er schützt nichts. Alle Beispieldaten liegen im Browser und sind erfunden. Echter Schutz entsteht erst in Kontor, über die Anmeldung und über die Rechte in den Quellsystemen.
+**Wichtig vorab:** Im Prototyp meldest du dich als Demo-Person an, ohne Passwort. Die Anmeldung blendet aus, sie schützt nichts. Alle Beispieldaten liegen im Browser und sind erfunden. Echter Schutz entsteht erst in Kontor, über die Anmeldung und über die Rechte in den Quellsystemen.
 
 ## 1. Die Rollen
 
 | Rolle | Wer ist das | Aufgabe in der Personalansicht |
 |---|---|---|
 | Personal | Personalabteilung | Legt Eintritte, Austritte und Wechsel an, hakt eigene Schritte und Schritte für das Team ab, prüft Fragebögen, pflegt Checklisten und Geräte. |
+| Geschäftsführung | Geschäftsführung der Gruppe | Sieht alle Vorgänge, alle Personen und den Stand. Hakt nichts ab und legt nichts an. |
+| Admin | Wer die Personalarbeit für ein einzelnes Unternehmen macht | Darf alles wie Personal, aber nur für das eigene Unternehmen. Checklisten und Einstellungen gelten für alle und bleiben bei Personal. |
 | IT | Wer Konten, Programme und Zugänge einrichtet | Sieht die eigenen Schritte und erledigt sie. |
 | Hardware | Wer Geräte bestellt, einrichtet und zurücknimmt | Sieht die eigenen Schritte und die Geräteliste. |
 | Lohn und Buchhaltung | Wer an- und abmeldet und abrechnet | Sieht die eigenen Schritte und die Angaben aus dem Fragebogen, verdeckt. |
 | Teamleitung | Vorgesetzte Person | Sieht die Vorgänge des eigenen Teams und hakt Team-Schritte ab. |
+| Mitarbeitende | Alle anderen im Unternehmen | Sehen nur das eigene Stammdatenblatt. |
 | Neue Person | Wer bald anfängt | Sieht nur den eigenen Fragebogen. |
+
+Im Prototyp gibt es für jede Rolle eine Demo-Person (`KP.DEMO` in `js/daten.js`). Der Admin gehört zu Pixelwerk, einem kleinen Unternehmen mit drei Personen. In der Leiste oben steht „Angemeldet als“, daneben „Abmelden“ und „Als andere Demo-Person anmelden“.
+
+### Unternehmen
+
+Personal und Geschäftsführung sehen alle Unternehmen. Ein Admin sieht nur sein eigenes. Alle anderen Rollen hängen nicht am Unternehmen, sondern an ihrer Aufgabe.
+
+| Rolle | Nordlicht Software | Pixelwerk | Andere Unternehmen der Gruppe |
+|---|---|---|---|
+| Personal | alles | alles | alles |
+| Geschäftsführung | alles lesen | alles lesen | alles lesen |
+| Admin Pixelwerk | nichts | alles wie Personal | nichts |
+| Admin eines anderen Unternehmens | nichts | nichts | nur das eigene |
+| Teamleitung | eigenes Team | eigenes Team | eigenes Team |
+| IT, Hardware, Lohn | Vorgänge mit eigenem Schritt | Vorgänge mit eigenem Schritt | Vorgänge mit eigenem Schritt |
+| Mitarbeitende | nur sich selbst | nur sich selbst | nur sich selbst |
+
+Für den Admin gilt das überall: in den Listen, in der Suche, in den Zahlen im Menü, im Kalender, auf der Geräteseite, bei „Jedes Jahr“ und in den Auswahllisten der Formulare. Ein Vorgang gehört zum Unternehmen der Person. Bei einem Wechsel in ein anderes Unternehmen sieht ihn auch der Admin des neuen Unternehmens. Die Regel steht in `js/logik.js` (`imUnternehmen`, `darfSehen`, `darfPerson`, `darfGeraet`) und ist getestet.
 
 ## 2. Wer sieht welche Seite
 
-| Seite | Personal | IT | Hardware | Lohn | Teamleitung | Neue Person |
-|---|---|---|---|---|---|---|
-| Übersicht | ja | ja, eigene Schritte | ja, eigene Schritte | ja, eigene Schritte | ja, eigenes Team | nein |
-| Vorgänge und Zeitplan | alle | nur mit eigenem Schritt | nur mit eigenem Schritt | nur mit eigenem Schritt | nur eigenes Team | nein |
-| Kalender | alle | eigene Vorgänge | eigene Vorgänge | eigene Vorgänge | eigenes Team | nein |
-| Personen und Stammdatenblatt | alle | alle, ohne geschützte Angaben | alle, ohne geschützte Angaben | alle, geschützte Angaben verdeckt | sich selbst und das eigene Team | nein |
-| Neuer Eintritt, Austritt, Wechsel | ja | nein | nein | nein | nein | nein |
-| Entwürfe | nur die eigenen | nein | nein | nein | nein | nein |
-| Geräte | ja | ja | ja | nein | nein | nein |
-| Jedes Jahr | ja | nein | nein | nein | nein | nein |
-| Checklisten | ja | nein | nein | nein | nein | nein |
-| Einstellungen | ja | nein | nein | nein | nein | nein |
-| Fragebogen | ausfüllen vom Papier, prüfen, freigeben | nein | nein | lesen, verdeckt | nein | nur der eigene |
+| Seite | Personal | Geschäftsführung | Admin | IT | Hardware | Lohn | Teamleitung | Mitarbeitende | Neue Person |
+|---|---|---|---|---|---|---|---|---|---|
+| Übersicht | ja | ja, alles | ja, eigenes Unternehmen | ja, eigene Schritte | ja, eigene Schritte | ja, eigene Schritte | ja, eigenes Team | nein | nein |
+| Vorgänge und Zeitplan | alle | alle, lesen | eigenes Unternehmen | nur mit eigenem Schritt | nur mit eigenem Schritt | nur mit eigenem Schritt | nur eigenes Team | nein | nein |
+| Kalender | alle | alle | eigenes Unternehmen | eigene Vorgänge | eigene Vorgänge | eigene Vorgänge | eigenes Team | nein | nein |
+| Personen und Stammdatenblatt | alle | alle, ohne geschützte Angaben | eigenes Unternehmen | alle, ohne geschützte Angaben | alle, ohne geschützte Angaben | alle, geschützte Angaben verdeckt | sich selbst und das eigene Team | nur sich selbst | nein |
+| Neuer Eintritt, Austritt, Wechsel | ja | nein | ja, eigenes Unternehmen | nein | nein | nein | nein | nein | nein |
+| Entwürfe | nur die eigenen | nein | nur die eigenen | nein | nein | nein | nein | nein | nein |
+| Geräte | ja | ja, lesen | eigenes Unternehmen | ja | ja | nein | nein | nein | nein |
+| Jedes Jahr | ja | nein | eigenes Unternehmen | nein | nein | nein | nein | nein | nein |
+| Checklisten | ja | nein | nein | nein | nein | nein | nein | nein | nein |
+| Einstellungen | ja | nein | nein | nein | nein | nein | nein | nein | nein |
+| Fragebogen | ausfüllen vom Papier, prüfen, freigeben | nein | wie Personal, eigenes Unternehmen | nein | nein | lesen, verdeckt | nein | nein | nur der eigene |
 
 „Nur mit eigenem Schritt“ heißt: IT, Hardware und Lohn sehen einen Vorgang erst, wenn in seinem Zeitplan mindestens ein Schritt für sie steht. So entschieden am 02.12.2026. Die Regel steht in `js/logik.js` (`darfSehen`) und ist getestet.
 
-Im Zeitplan, auf der Übersicht und im Kalender sehen IT, Hardware und Lohn nur ihre eigenen Schritte und die Schritte anderer, auf die sie warten. Die IT sieht zum Beispiel, ob der Vertrag unterschrieben ist, aber nicht die Entscheidung zur Probezeit. So entschieden am 03.12.2026. Welche Schritte das je Rolle sind, steht in `js/logik.js` (`WARTET`, `schrittSichtbar`). Personal und Teamleitung sehen alle Schritte.
+Im Zeitplan, auf der Übersicht und im Kalender sehen IT, Hardware und Lohn nur ihre eigenen Schritte und die Schritte anderer, auf die sie warten. Die IT sieht zum Beispiel, ob der Vertrag unterschrieben ist, aber nicht die Entscheidung zur Probezeit. So entschieden am 03.12.2026. Welche Schritte das je Rolle sind, steht in `js/logik.js` (`WARTET`, `schrittSichtbar`). Personal, Admin, Geschäftsführung und Teamleitung sehen alle Schritte.
 
 Lohn sieht einen Wechsel, wenn sich Stunden oder Beschäftigungsart ändern. Dann steht dort der Schritt „Abrechnung anpassen“ für Lohn. Einen reinen Teamwechsel sieht Lohn nicht.
 
 ## 3. Wer darf was tun
+
+Der Admin darf hier alles, was Personal darf, aber nur im eigenen Unternehmen. Checklisten ändert er nicht. Die Geschäftsführung und Mitarbeitende dürfen nichts davon.
 
 | Aktion | Personal | IT | Hardware | Lohn | Teamleitung | Neue Person |
 |---|---|---|---|---|---|---|
@@ -94,11 +117,14 @@ Empfehlung: Weg A, wenn Kenjo die Angaben vollständig abfragen kann. Sonst Weg 
 
 ## 6. So werden daraus Rechte in Kontor
 
-Kontor meldet Personen über Entra an und kennt App-Rollen. Für die Personalansicht braucht es eine neue Rolle (Arbeitsname `Personal.Nutzen`). Vergeben werden Rollen in Entra von der IT.
+Kontor meldet Personen über Entra an und kennt App-Rollen. Für die Personalansicht braucht es neue Rollen (Arbeitsnamen unten). Vergeben werden Rollen in Entra von der IT. Wie das technisch aussieht, steht in [`KONTOR-EINBAU.md`](KONTOR-EINBAU.md), Kapitel „Anmeldung und Rechte“.
 
 | Rolle im Prototyp | In Kontor | Anmerkung |
 |---|---|---|
 | Personal | neue App-Rolle `Personal.Nutzen` | Sieht nur den Bereich „Personal“, keine Technikbereiche. |
+| Geschäftsführung | neue App-Rolle `Personal.Lesen` | Nur lesen, alle Unternehmen. |
+| Admin | neue App-Rolle `Personal.Admin` plus Unternehmen | Das Unternehmen kommt aus einer Gruppe in Entra oder dem Attribut „Firmenname“. Ohne Unternehmen sieht der Admin nichts. |
+| Mitarbeitende | keine eigene Rolle | Wer angemeldet ist und keine andere Rolle hat, sieht nur das eigene Stammdatenblatt. |
 | IT | vorhandene Rollen der IT | Die IT arbeitet weiter in ihren Bereichen. Die Personalansicht braucht sie nicht, ihre Schritte melden sich von selbst zurück. |
 | Hardware | eigene App-Rolle oder Teil der IT | Zu klären: Gibt es das Hardware-Team als eigene Gruppe? |
 | Lohn und Buchhaltung | eigene App-Rolle, nur lesend | Nur nötig, wenn Lohn in Kontor arbeiten soll. Sonst bleibt Lohn in Kenjo. |
@@ -120,11 +146,14 @@ An die Personalabteilung:
 1. Soll Lohn und Buchhaltung in Kontor arbeiten oder weiter nur in Kenjo?
 2. Darf die Teamleitung das Geburtsdatum sehen (für Glückwünsche) oder nicht?
 3. Wer außer Personal darf sehen, warum jemand geht (Art des Austritts)?
+4. Welche Unternehmen bekommen einen eigenen Admin, und wer ist das?
+5. Soll die Geschäftsführung geschützte Angaben sehen? Im Prototyp sieht sie sie nicht.
 
 An die Kontor-Entwicklung und die IT:
 
 1. Welcher der drei Wege für den Fragebogen ist mit dem Kenjo-Tarif des Unternehmens möglich?
 2. Gibt es Hardware als eigene Gruppe in Entra?
+4. Woher kommt das Unternehmen eines Admins: aus einer Gruppe je Unternehmen oder aus dem Attribut „Firmenname“?
 3. Wo liegt der Verlauf, wenn Kontor keinen eigenen Speicher hat? Siehe [`KONTOR-EINBAU.md`](KONTOR-EINBAU.md), Kapitel 4.
 
 An den Datenschutz:

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = KP.logik, LISTEN = KP.LISTEN, HEUTE = KP.HEUTE;
-  var SP = KP.speicher, SPEICHER = SP.SCHLUESSEL.daten, THEMA = SP.SCHLUESSEL.thema, ENTWURF = SP.SCHLUESSEL.entwuerfe, TOUR = SP.SCHLUESSEL.tour;
+  var SP = KP.speicher, SPEICHER = SP.SCHLUESSEL.daten, THEMA = SP.SCHLUESSEL.thema, ENTWURF = SP.SCHLUESSEL.entwuerfe, TOUR = SP.SCHLUESSEL.tour, ANMELDUNG = SP.SCHLUESSEL.anmeldung;
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Kleine Helfer ---------- */
@@ -179,15 +179,21 @@
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
   /* Rollen: Was heißt die Rolle, was darf sie sehen, was steht in der Seitenleiste. */
-  var ROLLE_NAME = { Personal: 'Personal', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung', Teamleitung: 'Teamleitung', Neu: 'Neue Person (Fragebogen)' };
+  var ROLLE_NAME = { Personal: 'Personal', Geschaeftsfuehrung: 'Geschäftsführung', Admin: 'Admin', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung', Teamleitung: 'Teamleitung', Mitarbeitende: 'Mitarbeitende', Neu: 'Neue Person (Fragebogen)' };
   var ROLLE_TEXT = {
     Personal: 'Du planst und behältst den Überblick. Konten, Programme und Zugänge richtet die IT ein.',
+    Geschaeftsfuehrung: 'Du siehst alle Vorgänge und den Stand. Abhaken und Melden macht die Personalabteilung.',
+    Admin: 'Du machst die Personalarbeit für ein Unternehmen und siehst nur dessen Personen, Vorgänge und Geräte.',
+    Mitarbeitende: 'Du siehst dein eigenes Stammdatenblatt. Fragen beantwortet die Personalabteilung.',
     IT: 'Du richtest Konten, Programme und Zugänge ein. Geplant und gemeldet wird in der Personalabteilung.',
     Hardware: 'Du bestellst Geräte, richtest sie ein und nimmst sie am Ende zurück.',
     Lohn: 'Du meldest an und ab und stellst die Papiere aus.',
     Teamleitung: 'Du siehst dein Team: wer kommt, wer geht und was bei dir liegt.',
     Neu: 'Du füllst deinen Fragebogen aus. Mehr siehst du vor deinem ersten Tag nicht.' };
-  var ROLLE_SEITEN = { IT: 'uebersicht vorgaenge vorgang kalender personen person geraete', Hardware: 'uebersicht vorgaenge vorgang kalender personen person geraete', Lohn: 'uebersicht vorgaenge vorgang kalender personen person', Teamleitung: 'uebersicht vorgaenge vorgang kalender personen person', Neu: 'fragebogen' };
+  var ROLLE_SEITEN = { IT: 'uebersicht vorgaenge vorgang kalender personen person geraete', Hardware: 'uebersicht vorgaenge vorgang kalender personen person geraete', Lohn: 'uebersicht vorgaenge vorgang kalender personen person', Teamleitung: 'uebersicht vorgaenge vorgang kalender personen person', Neu: 'fragebogen',
+    Geschaeftsfuehrung: 'uebersicht vorgaenge vorgang kalender personen person geraete', Mitarbeitende: 'person' };
+  /* Ein Admin darf alles wie Personal, aber nicht an den Vorlagen und Einstellungen, die für alle Unternehmen gelten. */
+  var ADMIN_OHNE = ['checklisten', 'einstellungen'];
   function rolle() { return L.sicht(d); }
   function istPersonal() { return rolle().rolle === 'Personal'; }
   /* Steuer, Sozialversicherung, Bank und Gesundheit sehen nur Personal und Lohn. */
@@ -207,7 +213,32 @@
     Teamleitung: ['privatMail', 'mobil']
   };
   function zeigtAngabe(k) { return (AUSGEBLENDET[rolle().rolle] || []).indexOf(k) < 0; }
-  function darfSeite(seite) { var r = rolle().rolle; return r === 'Personal' || (ROLLE_SEITEN[r] || '').split(' ').indexOf(seite) >= 0; }
+  function darfSeite(seite) {
+    var si = rolle(), r = si.rolle;
+    if (seite === 'anmelden') return true;
+    if (si.anzeige === 'Admin' && ADMIN_OHNE.indexOf(seite) >= 0) return false;
+    return r === 'Personal' || (ROLLE_SEITEN[r] || '').split(' ').indexOf(seite) >= 0;
+  }
+  /* ---------- Anmeldung im Prototyp ----------
+     Wer nicht angemeldet ist, sieht nur die Anmeldeseite. Angemeldet wird als Demo-Person, ohne Passwort. */
+  function angemeldet() { return !!hole(ANMELDUNG); }
+  function demoFuer(si) {
+    var x = KP.DEMO.filter(function (dm) { return dm.rolle === si.anzeige && (!dm.pid || si.rolle === 'Teamleitung' || si.rolle === 'Neu' || dm.pid === si.pid); })[0] || { titel: ROLLE_NAME[si.anzeige] };
+    var p = (si.rolle === 'Teamleitung' || si.rolle === 'Neu' || si.rolle === 'Mitarbeitende') ? L.person(d, si.pid) : (x.pid ? L.person(d, x.pid) : null);
+    return { name: p ? p.vorname + ' ' + p.nachname : (x.name || ROLLE_NAME[si.anzeige]), titel: si.anzeige === 'Admin' ? 'Admin bei ' + si.unternehmen : (si.rolle === 'Teamleitung' && p ? 'Teamleitung ' + p.team : x.titel), p: p };
+  }
+  function sAnmelden() {
+    return '<section class="anmelden"><div class="anmelden-karte karte polster">' +
+      '<img class="logo nur-hell" src="assets/logo-s2s-hell.png" alt="Solutions2Share" width="152" height="44"><img class="logo nur-dunkel" src="assets/logo-s2s-dunkel.png" alt="Solutions2Share" width="152" height="44">' +
+      '<h1>Kontor Personal</h1><p class="unter">Eintritte, Austritte und Wechsel an einem Ort.</p>' +
+      '<div class="meldung info demo-hinweis">' + icon('info') + '<span><strong>Demo.</strong> Das ist ein Klick-Prototyp mit erfundenen Daten. Es gibt kein Passwort und keine echte Anmeldung. Wähle eine Demo-Person, um Kontor mit ihren Rechten zu sehen.</span></div>' +
+      '<h2 class="ms-titel">' + icon('schloss') + 'Mit Microsoft anmelden (Demo)</h2>' +
+      '<ul class="demo-liste">' + KP.DEMO.map(function (dm) {
+        var p = dm.pid ? L.person(d, dm.pid) : null, name = p ? p.vorname + ' ' + p.nachname : dm.name;
+        return '<li><button type="button" class="demo-person" data-akt="anmelden" data-rolle="' + dm.rolle + '" data-pid="' + (dm.pid || 0) + '" data-firma="' + esc(dm.unternehmen || '') + '">' +
+          '<span class="avatar" aria-hidden="true">' + esc(name.split(' ').map(function (t) { return t.charAt(0); }).join('').slice(0, 2)) + '</span><span class="demo-text"><strong>' + esc(name) + '</strong><span>' + esc(dm.titel) + '</span><small>' + esc(dm.text) + '</small></span>' + icon('pfeil') + '</button></li>';
+      }).join('') + '</ul><p class="hinweis">In Kontor meldest du dich mit deinem Microsoft-Konto an. Rolle und Unternehmen kommen dann von dort.</p></div></section>';
+  }
   /* „Du“ steht dort, wo die eigene Rolle dran ist. */
   function werKurz(wer, eigen) { var r = rolle().rolle; return (r === 'Teamleitung' ? wer === 'Team' && eigen !== false : wer === r) ? 'Du' : WER[wer]; }
   function rolleWer() { var r = rolle().rolle; return r === 'Teamleitung' ? 'Team' : r; }
@@ -400,8 +431,10 @@
   function dl(zeilen) {
     return '<dl class="angaben">' + zeilen.filter(function (z) { return z && z[1] !== undefined && z[1] !== ''; }).map(function (z) { return '<div><dt>' + esc(z[0]) + '</dt><dd>' + (z[2] ? z[1] : (/^[^\s@]+@[^\s@]+$/.test(String(z[1])) ? mailHtml(z[1]) : esc(z[1]))) + '</dd></div>'; }).join('') + '</dl>';
   }
+  /* Für welche Unternehmen darf die angemeldete Person anlegen? Ein Admin nur für seins. */
+  function meineFirmen() { var u = rolle().unternehmen; return u ? [u] : LISTEN.unternehmen; }
   function personOptionen(filter) {
-    return d.personen.filter(filter).sort(nachName).map(function (p) { return { w: p.id, t: p.vorname + ' ' + p.nachname + ' · ' + p.team }; });
+    return d.personen.filter(function (p) { return filter(p) && L.darfPerson(d, p); }).sort(nachName).map(function (p) { return { w: p.id, t: p.vorname + ' ' + p.nachname + ' · ' + p.team }; });
   }
   function istIntern(p) { var k = L.status(d, p).k; return k === 'aktiv' || k === 'wechselt'; }
   /* ---------- Formulare in freier Reihenfolge ---------- */
@@ -599,7 +632,7 @@
     ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'], ['entwuerfe', 'Entwürfe', 'entwurf'],
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
   ];
-  var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
+  var TITEL = { anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { if (L.schrittSichtbar(d, v, t)) a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
@@ -623,16 +656,22 @@
   }
   /* Der Umschalter „Ansicht als“. Er wird nur neu gebaut, wenn sich etwas ändert, damit der Fokus bleibt. */
   function zeichneSicht() {
-    var si = rolle(), le = L.leitungen(d), neue = fbPersonen(), sig = si.rolle + '|' + si.pid + '|' + le.map(function (p) { return p.id; }).join(',') + '|' + neue.map(function (p) { return p.id; }).join(',');
+    var si = rolle(), le = L.leitungen(d), neue = fbPersonen(), an = angemeldet(), sig = an + '|' + si.anzeige + '|' + si.unternehmen + '|' + si.pid + '|' + le.map(function (p) { return p.id; }).join(',') + '|' + neue.map(function (p) { return p.id; }).join(',');
     if (ui.sichtSig === sig) return;
     ui.sichtSig = sig;
-    $('sicht').innerHTML = '<div class="sicht-innen"><span class="sicht-marke">Nur im Prototyp</span><label for="sichtRolle">Ansicht als</label>' +
-      '<select id="sichtRolle">' + L.ROLLEN.map(function (r) { return '<option value="' + r + '"' + (r === si.rolle ? ' selected' : '') + '>' + ROLLE_NAME[r] + '</option>'; }).join('') + '</select>' +
+    document.body.classList.toggle('abgemeldet', !an);
+    if (!an) { $('sicht').innerHTML = ''; $('rolleBox').innerHTML = ''; return; }
+    var dm = demoFuer(si);
+    $('sicht').innerHTML = '<div class="sicht-innen"><span class="sicht-marke">Demo</span><span class="sicht-wer">Angemeldet als <strong>' + esc(dm.name) + '</strong> · ' + esc(dm.titel) + '</span>' +
+      '<button type="button" class="btn still klein" data-akt="abmelden">' + icon('zurueck') + 'Abmelden</button>' +
+      '<label for="sichtRolle" class="sicht-label">Als andere Demo-Person anmelden</label>' +
+      '<select id="sichtRolle">' + L.ROLLEN.map(function (r) { var x = KP.DEMO.filter(function (y) { return y.rolle === r; })[0], p = x && x.pid ? L.person(d, x.pid) : null; return '<option value="' + r + '"' + (r === si.anzeige ? ' selected' : '') + '>' + ROLLE_NAME[r] + (x && r !== 'Teamleitung' && r !== 'Neu' ? ' · ' + esc(p ? p.vorname + ' ' + p.nachname : x.name) : '') + '</option>'; }).join('') + '</select>' +
+      (si.anzeige === 'Admin' ? '<label class="unsichtbar" for="sichtFirma">Welches Unternehmen?</label><select id="sichtFirma">' + LISTEN.unternehmen.map(function (u) { return '<option' + (u === si.unternehmen ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' : '') +
       (si.rolle === 'Teamleitung' ? '<label class="unsichtbar" for="sichtPid">Welche Teamleitung?</label><select id="sichtPid">' + le.map(function (p) { return '<option value="' + p.id + '"' + (p.id === si.pid ? ' selected' : '') + '>' + esc(p.vorname + ' ' + p.nachname + ' · ' + p.team) + '</option>'; }).join('') + '</select>' : '') +
       (si.rolle === 'Neu' ? '<label class="unsichtbar" for="sichtNeu">Welche neue Person?</label><select id="sichtNeu">' + neue.map(function (p) { return '<option value="' + p.id + '"' + (p.id === si.pid ? ' selected' : '') + '>' + esc(p.vorname + ' ' + p.nachname) + '</option>'; }).join('') + '</select>' : '') +
-      '<span class="sicht-text">In Kontor gibt es diesen Umschalter nicht. Dort entscheidet deine Anmeldung, was du siehst und abhaken darfst. ' + wort('rolle', 'Mehr dazu') + '</span></div>';
-    $('rolleBox').innerHTML = '<strong>Deine Rolle: ' + ROLLE_NAME[si.rolle] + '</strong>' + ROLLE_TEXT[si.rolle];
-    document.body.classList.toggle('andere-rolle', si.rolle !== 'Personal');
+      '<span class="sicht-text">Nur im Prototyp. In Kontor meldest du dich mit Microsoft an. ' + wort('rolle', 'Mehr dazu') + '</span></div>';
+    $('rolleBox').innerHTML = '<strong>Deine Rolle: ' + ROLLE_NAME[si.anzeige] + (si.unternehmen ? ', ' + esc(si.unternehmen) : '') + '</strong>' + ROLLE_TEXT[si.anzeige];
+    document.body.classList.toggle('andere-rolle', si.anzeige !== 'Personal');
   }
   function setzeSicht(r, pid, feld) {
     var le = L.leitungen(d);
@@ -649,13 +688,16 @@
       var neue = fbPersonen();
       if (!neue.some(function (p) { return p.id === pid; })) pid = (neue.filter(function (p) { var st = R.fragebogenStand(fbRec(p.id)); return st === 'gesendet' || st === 'teilweise' || st === 'zurueck'; })[0] || neue[0] || { id: 0 }).id;
     }
-    d.sicht = { rolle: r, pid: r === 'Teamleitung' || r === 'Neu' ? pid : 0 }; speichern(); ui.fVersuch = {}; ui.fbOffen = {};
+    if (r === 'Mitarbeitende') pid = (KP.DEMO.filter(function (x) { return x.rolle === 'Mitarbeitende'; })[0] || {}).pid || 0;
+    var firma = r === 'Admin' ? (feld === 'sichtFirma' ? $('sichtFirma').value : ((d.sicht && d.sicht.unternehmen) || 'Pixelwerk')) : '';
+    d.sicht = { rolle: r, pid: r === 'Teamleitung' || r === 'Neu' || r === 'Mitarbeitende' ? pid : 0, unternehmen: firma }; speichern(); ui.fVersuch = {}; ui.fbOffen = {};
     ui.vWer = 'Alle'; ui.hFilter = 'alle'; ui.demo = false; ui.gehalten = {};
-    var si = rolle(), wer = si.rolle === 'Teamleitung' ? L.name(d, si.pid) + ', Teamleitung' : (si.rolle === 'Neu' ? L.name(d, si.pid) + ', neu bei uns' : ROLLE_NAME[si.rolle]);
+    var si = rolle(), dm = demoFuer(si), wer = dm.name + ' (' + dm.titel + ')';
     if (si.rolle === 'Neu') { if (route.seite === 'fragebogen' && !route.id) zeichne(true); else geheZu('#/fragebogen'); }
+    else if (si.rolle === 'Mitarbeitende') { if (route.seite === 'person' && Number(route.id) === si.pid) zeichne(true); else geheZu('#/person/' + si.pid); }
     else if (route.seite === 'fragebogen' && !route.id) geheZu('#/uebersicht');
     else if (!darfSeite(route.seite) || route.seite === 'vorgang' || route.seite === 'person') { if (route.seite === 'uebersicht') zeichne(true); else geheZu('#/uebersicht'); } else zeichne(true);
-    toast('Du siehst Kontor jetzt als ' + wer + '.', 'info');
+    toast('Du bist jetzt angemeldet als ' + wer + '.', 'info');
     /* Wer mit der Tastatur umschaltet, bleibt am Umschalter. */
     if (feld) { ui.fokusNach = feld; if ($(feld)) $(feld).focus({ preventScroll: true }); }
   }
@@ -684,7 +726,7 @@
         treffer.push('<a href="#/person/' + p.id + '">' + avatar(p) + '<span class="tr-text"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span><span class="tr-art">Person</span></a>');
     });
     d.geraete.forEach(function (g) {
-      if (darfSeite('geraete') && (g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
+      if (darfSeite('geraete') && L.darfGeraet(d, g) && (g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
         treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn === 'wird vergeben' ? L.name(d, g.pid) : g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.name(d, g.pid) : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
     });
     box.innerHTML = treffer.length ? treffer.slice(0, 8).join('') : '<p class="tr-leer">Nichts gefunden. Versuche es mit einem Namen, einem Team oder einer Seriennummer.</p>';
@@ -709,7 +751,7 @@
   function gruss() { var h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : (h < 18 ? 'Hallo' : 'Guten Abend'); }
   function topf(t) { var n = L.tage(t.faellig); return n < 0 ? 'ueber' : (n === 0 ? 'heute' : (n <= 7 ? 'woche' : 'spaeter')); }
   function fbHinweis() {
-    var wartet = fbPersonen().filter(function (p) { return R.fragebogenStand(fbRec(p.id)) === 'vollstaendig'; });
+    var wartet = fbPersonen().filter(function (p) { return L.darfPerson(d, p) && R.fragebogenStand(fbRec(p.id)) === 'vollstaendig'; });
     if (!wartet.length) return '';
     return '<div class="meldung info" id="fb-hinweis">' + icon('entwurf') + '<span>' + (wartet.length === 1 ? 'Der Fragebogen von ' + esc(wartet[0].vorname + ' ' + wartet[0].nachname) + ' wartet auf deine Prüfung. <a href="#/person/' + wartet[0].id + '">Jetzt prüfen</a>' : wartet.length + ' Fragebögen warten auf deine Prüfung: ' + wartet.map(function (p) { return '<a href="#/person/' + p.id + '">' + esc(p.vorname + ' ' + p.nachname) + '</a>'; }).join(', ')) + '</span></div>';
   }
@@ -1259,7 +1301,7 @@
         (!mitUrlaub && e.art ? '<div class="meldung info">' + icon('info') + '<span>' + (e.art === 'freelancer' ? 'Freelancer haben keinen Urlaubsanspruch bei uns. Stunden und Tage sind nur ein Richtwert für die Planung.' : 'Urlaub und Arbeitszeit regelt der Dienstleister im Ausland. Die Angaben hier dienen der Planung im Team.') + '</span></div>' : '');
     } else if (e.step === 4) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">Wohin gehört die Person? Daraus ergibt sich, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.</p><div class="felder">' +
-        feld({ label: 'Unternehmen', pfad: 'e.unternehmen', wert: e.unternehmen, optionen: LISTEN.unternehmen, pflicht: true, fehler: F.unternehmen }) +
+        feld({ label: 'Unternehmen', pfad: 'e.unternehmen', wert: e.unternehmen, optionen: meineFirmen(), pflicht: true, fehler: F.unternehmen, hinweis: rolle().unternehmen ? 'Als Admin legst du nur für ' + esc(rolle().unternehmen) + ' an.' : '' }) +
         feld({ label: 'Team', pfad: 'e.team', wert: e.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
         feld({ label: 'Position', pfad: 'e.position', wert: e.position, fehler: F.position, platz: 'z. B. Account Executive', mehr: ' maxlength="80"' }) +
         feld({ label: 'Vorgesetzte Person', pfad: 'e.chef', wert: e.chef, zahl: true, optionen: intern, leer: 'Noch offen', fehler: F.chef, hinweis: F.chef ? '' : teamHinweis(e.chef, e.team), achtung: true, wofuer: 'Sie begrüßt die Person am ersten Tag und steht so im Zeitplan.' }) +
@@ -1295,7 +1337,7 @@
         geburt: { label: 'Geburtsdatum', typ: 'date', mehr: ' min="1940-01-01"' }, eintritt: { label: 'Erster Arbeitstag', typ: 'date', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN },
         art: { label: 'Beschäftigungsart', optionen: R.ARTEN.map(function (a) { return { w: a.k, t: a.name }; }) }, beruf: { label: 'Ausbildungsberuf', mehr: ' maxlength="80"' },
         stunden: { label: 'Wochenstunden', typ: 'number', zahl: true, mehr: ' min="1" max="48" step="0.5" inputmode="decimal"' }, tageZahl: { label: 'Arbeitstage pro Woche', typ: 'number', zahl: true, mehr: ' min="1" max="6" step="1" inputmode="numeric"' },
-        unternehmen: { label: 'Unternehmen', optionen: LISTEN.unternehmen }, team: { label: 'Team', optionen: LISTEN.teams }, position: { label: 'Position', mehr: ' maxlength="80"' },
+        unternehmen: { label: 'Unternehmen', optionen: meineFirmen() }, team: { label: 'Team', optionen: LISTEN.teams }, position: { label: 'Position', mehr: ' maxlength="80"' },
         erlaubnis: { label: 'Braucht die Person eine Arbeitserlaubnis?', optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }] },
         land: { label: 'Land', optionen: LISTEN.laender.map(function (l) { return { w: l, t: landT(l) }; }) }, modell: { label: 'Arbeitsmodell', optionen: LISTEN.modelle }, buero: { label: 'Büro', optionen: bueros }
       };
@@ -1611,8 +1653,8 @@
   }
   function sGeraete() {
     var q = ui.gSuche.trim().toLowerCase(), n = ui.gNeu;
-    var filter = ['Alle'].concat(LISTEN.geraeteStatus).map(function (s) { return { w: s, t: G_TEXT[s] || s, n: d.geraete.filter(function (g) { return s === 'Alle' || g.status === s; }).length }; });
-    var zeilen = d.geraete.filter(function (g) { return (ui.gFilter === 'Alle' || g.status === ui.gFilter) && (!q || (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? L.name(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) >= 0); });
+    var filter = ['Alle'].concat(LISTEN.geraeteStatus).map(function (s) { return { w: s, t: G_TEXT[s] || s, n: d.geraete.filter(function (g) { return L.darfGeraet(d, g) && (s === 'Alle' || g.status === s); }).length }; });
+    var zeilen = d.geraete.filter(function (g) { return L.darfGeraet(d, g) && (ui.gFilter === 'Alle' || g.status === ui.gFilter) && (!q || (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? L.name(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) >= 0); });
     var form = '';
     if (n) {
       var gf = n.versuch ? gFehler(n) : {}, altG = n.id ? findeG(n.id) : null, ohne = altG && altG.sn === 'wird vergeben';
@@ -1781,7 +1823,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen, entwuerfe: sEntwuerfe };
+  var SEITEN = { anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen, entwuerfe: sEntwuerfe };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
   var zeichnet = false, zeichneNochmal = false;
@@ -1793,8 +1835,11 @@
   }
   function zeichneJetzt(neu) {
     if (FORMULARE[route.seite]) speichereEntwurf();
-    if (rolle().rolle === 'Neu' && (route.seite !== 'fragebogen' || route.id)) { location.hash = '#/fragebogen'; return; }
-    var html = darfSeite(route.seite) ? (SEITEN[route.seite] || sUebersicht)() : sGesperrt();
+    if (!angemeldet()) { if (route.seite !== 'anmelden') { location.hash = '#/anmelden'; return; } }
+    else if (route.seite === 'anmelden') { location.hash = rolle().rolle === 'Neu' ? '#/fragebogen' : (rolle().rolle === 'Mitarbeitende' ? '#/person/' + rolle().pid : '#/uebersicht'); return; }
+    else if (rolle().rolle === 'Neu' && (route.seite !== 'fragebogen' || route.id)) { location.hash = '#/fragebogen'; return; }
+    else if (rolle().rolle === 'Mitarbeitende' && (route.seite !== 'person' || Number(route.id) !== rolle().pid)) { location.hash = '#/person/' + rolle().pid; return; }
+    var html = !angemeldet() ? sAnmelden() : (darfSeite(route.seite) ? (SEITEN[route.seite] || sUebersicht)() : sGesperrt());
     var ziel = $('ansicht');
     if (neu) { ziel.innerHTML = '<div class="seiteninhalt einblenden">' + html + '</div>'; }
     else { var t = document.createElement('div'); t.innerHTML = '<div class="seiteninhalt">' + html + '</div>'; gleicheAb(ziel, t); }
@@ -2099,6 +2144,15 @@
       toast(k === 'vollzeit' ? 'Vollzeit sind jetzt ' + R.zahlText(w) + ' Std. pro Woche. Das gilt für neue Einträge.' : 'Neue Verträge starten jetzt mit ' + R.zahlText(w) + ' Urlaubstagen.', 'ok', zurueckAuf(vorher));
     },
     wofuer: function (el) { ui.wofuer = ui.wofuer === el.dataset.id ? '' : el.dataset.id; zeichne(); var k = $('ansicht').querySelector('.wofuer-knopf[data-id="' + el.dataset.id + '"]'); if (k) k.focus({ preventScroll: true }); },
+    anmelden: function (el) {
+      lege(ANMELDUNG, 'ja'); ui.sichtSig = '';
+      setzeSicht(el.dataset.rolle, Number(el.dataset.pid) || 0, '');
+      if (el.dataset.firma) { d.sicht.unternehmen = el.dataset.firma; speichern(); }
+      var r = rolle().rolle; if (r !== 'Neu' && r !== 'Mitarbeitende') geheZu('#/uebersicht');
+      ui.sichtSig = ''; zeichne(true);
+      if (r === 'Personal' && hole(TOUR) !== 'gesehen') setTimeout(function () { if (ui.tour === null && !ui.modal && route.seite === 'uebersicht') tourZeige(0); }, 450);
+    },
+    abmelden: function () { if (FORMULARE[route.seite]) speichereEntwurf(); lege(ANMELDUNG, null); ui.sichtSig = ''; menue(false); geheZu('#/anmelden'); toast('Du bist abgemeldet.', 'info'); },
     vonPruefen: function (el) {
       var art = el.dataset.art, k = el.dataset.key;
       ui.vonPruefen = { art: art, fehlt: !!el.dataset.fehlt };
@@ -2563,6 +2617,7 @@
     if (ev.target.id === 'sichtRolle') setzeSicht(ev.target.value, rolle().pid, 'sichtRolle');
     if (ev.target.id === 'sichtPid') setzeSicht('Teamleitung', Number(ev.target.value), 'sichtPid');
     if (ev.target.id === 'sichtNeu') setzeSicht('Neu', Number(ev.target.value), 'sichtNeu');
+    if (ev.target.id === 'sichtFirma') setzeSicht('Admin', 0, 'sichtFirma');
   });
   document.addEventListener('submit', function (ev) {
     var f = ev.target.dataset.form; if (!f) return;
@@ -2685,5 +2740,5 @@
   seitenwechsel();
   aktHash = location.hash || '#/uebersicht';
   /* Beim allerersten Öffnen der Übersicht startet die Tour von selbst. */
-  if (route.seite === 'uebersicht' && hole(TOUR) !== 'gesehen' && istPersonal()) setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
+  if (angemeldet() && route.seite === 'uebersicht' && hole(TOUR) !== 'gesehen' && istPersonal()) setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
 })();

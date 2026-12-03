@@ -58,6 +58,32 @@ Empfehlung: zuerst klären, wie Möglichkeit 1 heute gebaut ist. Trägt sie, ist
 
 Was auch immer es wird: `js/speicher.js` zeigt die Schnittstelle, die die Oberfläche braucht. Im Prototyp ist sie bewusst klein und arbeitet sofort (`holen`, `legen`). In Kontor antwortet ein Dienst mit Verzögerung. Die Oberfläche muss dort also auf Antworten warten, Ladezustände zeigen und mit Fehlern umgehen. Das ist der größte Unterschied zum Prototyp.
 
+## 4a. Anmeldung und Rechte
+
+Im Prototyp meldest du dich als Demo-Person an (`KP.DEMO` in `js/daten.js`). Die Anmeldung liegt nur im Browser (`speicher.js`, Schlüssel `anmeldung`). In Kontor kommt beides aus Entra.
+
+**Rollen als App-Rollen in Entra.** Kontor hat eine App-Registrierung. Dort legt die IT diese App-Rollen an und weist sie Personen oder Gruppen zu:
+
+| App-Rolle (Arbeitsname) | Rolle im Prototyp | Bemerkung |
+|---|---|---|
+| `Personal.Nutzen` | Personal | Alle Unternehmen. |
+| `Personal.Lesen` | Geschäftsführung | Nur lesen, alle Unternehmen. |
+| `Personal.Admin` | Admin | Braucht zusätzlich ein Unternehmen, siehe unten. |
+| `Personal.IT`, `Personal.Hardware`, `Personal.Lohn` | IT, Hardware, Lohn | Oder vorhandene Rollen der IT weiterverwenden. |
+| keine | Teamleitung | Ergibt sich aus `manager` im Verzeichnis. |
+| keine | Mitarbeitende | Jede angemeldete Person ohne andere Rolle. |
+
+Die Rollen stehen im Anmelde-Token im Feld `roles`. Kontor liest sie beim Anmelden und gibt sie an die Personalansicht weiter. Das ersetzt `d.sicht`.
+
+**Unternehmen des Admins.** Zwei Wege, beide funktionieren mit Graph:
+
+1. **Gruppe je Unternehmen**, zum Beispiel „Personal-Admin Pixelwerk“. Wer in der Gruppe ist und die Rolle `Personal.Admin` hat, ist Admin für Pixelwerk. Vorteil: Die IT pflegt alles an einer Stelle. Gruppen kommen im Token als `groups` mit, bei vielen Gruppen über Graph (`/me/memberOf`).
+2. **Attribut `companyName`** am Benutzer. Der Admin ist Admin für das Unternehmen, in dem er selbst angestellt ist. Vorteil: nichts zusätzlich zu pflegen. Nachteil: Wer für zwei Unternehmen arbeitet, geht so nicht.
+
+Empfehlung: Weg 1, weil er auch einen Admin für mehrere Unternehmen erlaubt.
+
+**Filter auf dem Server.** Im Prototyp filtern `darfSehen`, `darfPerson`, `darfGeraet` und `imUnternehmen` in `js/logik.js` im Browser. In Kontor gehört genau diese Regel auf den Server: Er schickt einem Admin nur Personen, Vorgänge und Geräte seines Unternehmens, auch in Suche, Zählern und Kalender. Ausblenden in der Oberfläche reicht nicht. Die Funktionen aus `logik.js` lassen sich dort als Vorlage übernehmen, die Tests in `tests/logik.test.js` (Gruppe „Feedback 19“) als Prüfliste.
+
 ## 5. Was sich fast eins zu eins übernehmen lässt
 
 - **Fälligkeiten.** Jeder Schritt hat einen Abstand in Tagen zum Stichtag. Wochenenden und Feiertage verschieben den Termin: vor dem Stichtag nach vorn, danach nach hinten. Der Grund steht am Schritt. Gesetzliche Fristen bleiben als „spätestens am“ sichtbar.

@@ -58,7 +58,7 @@ def lauf(pw, name):
     def go(h):
         s.evaluate("h => { location.hash = h; }", h); s.wait_for_timeout(350)
     def frisch(h='#/uebersicht'):
-        s.goto(BASE); s.evaluate("localStorage.clear(); localStorage.setItem('kontor-personal-tour', 'gesehen')"); s.goto(BASE + h); s.reload(); s.wait_for_selector('#ansicht .seiteninhalt'); s.wait_for_timeout(300)
+        s.goto(BASE); s.evaluate("localStorage.clear(); localStorage.setItem('kontor-personal-tour', 'gesehen'); localStorage.setItem('kontor-personal-anmeldung', 'ja')"); s.goto(BASE + h); s.reload(); s.wait_for_selector('#ansicht .seiteninhalt'); s.wait_for_timeout(300)
     def breit(): return s.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     def daten(js): return s.evaluate("() => { const d = JSON.parse(localStorage.getItem('kontor-personal-daten-v7')) || KP.beispieldaten(); return " + js + "; }")
     def stufe(n): s.click('.stufe button[data-nr="%d"]' % n); s.wait_for_timeout(200)

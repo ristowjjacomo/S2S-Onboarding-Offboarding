@@ -222,6 +222,20 @@ KP.FRAGEBOGEN = {
 };
 
 /* „Was bedeutet das?“: kurze Erklärungen für Begriffe, die neu sein könnten. */
+/* Demo-Personen für die Anmeldung im Prototyp. Alle Namen sind erfunden. Wer eine pid hat, steht auch in den Beispieldaten.
+   In Kontor kommt die Rolle aus der Anmeldung mit Microsoft (App-Rollen in Entra), das Unternehmen aus einer Gruppe oder einem Attribut. */
+KP.DEMO = [
+  { rolle: 'Personal', name: 'Katrin Albers', titel: 'Personalabteilung', text: 'Plant Eintritte, Austritte und Wechsel. Sieht alles.' },
+  { rolle: 'Geschaeftsfuehrung', name: 'Robert Hahn', titel: 'Geschäftsführung', text: 'Sieht alles, hakt aber nichts ab.' },
+  { rolle: 'Admin', name: 'Felix Moser', unternehmen: 'Pixelwerk', titel: 'Admin bei Pixelwerk', text: 'Macht die Personalarbeit für Pixelwerk. Sieht nur Pixelwerk.' },
+  { rolle: 'Teamleitung', pid: 7, titel: 'Teamleitung Sales', text: 'Sieht nur das eigene Team.' },
+  { rolle: 'IT', name: 'Selin Arslan', titel: 'IT', text: 'Richtet Konten, Programme und Zugänge ein.' },
+  { rolle: 'Hardware', name: 'Ben Kraus', titel: 'Hardware', text: 'Bestellt Geräte und nimmt sie zurück.' },
+  { rolle: 'Lohn', name: 'Ute Lorenz', titel: 'Lohn und Buchhaltung', text: 'Meldet an und ab und stellt Papiere aus.' },
+  { rolle: 'Mitarbeitende', pid: 4, titel: 'Mitarbeiter', text: 'Sieht nur das eigene Stammdatenblatt.' },
+  { rolle: 'Neu', pid: 2, titel: 'Neu bei uns', text: 'Füllt vor dem ersten Tag den Fragebogen aus.' }
+];
+
 KP.WORTE = {
   kenjo: { titel: 'Kenjo', text: 'Kenjo ist unser Personalsystem. Dort liegen Verträge, Anschrift, Bankdaten und Urlaub. Kontor speichert davon nichts.', mehr: 'Steht an einem Schritt „in Kenjo erledigen“, dann machst du ihn dort und hakst ihn hier nur ab.' },
   phase: { titel: 'Phase', text: 'Ein Vorgang läuft in Abschnitten ab, zum Beispiel „Vor dem ersten Tag“ oder „Erste Woche“. Die Phase zeigt, wo ihr gerade steht.', mehr: 'Was vorbei und erledigt ist, klappt im Zeitplan zu. Ein Klick auf die Zeile klappt es wieder auf.' },
@@ -244,7 +258,7 @@ KP.WORTE = {
   jugend: { titel: 'Unter 18 Jahren', text: 'Für Jugendliche gilt der Jugendarbeitsschutz: höchstens 8 Stunden am Tag und 40 in der Woche, 5 Tage, zwischen 6 und 20 Uhr, mehr Urlaub.', mehr: 'Vor dem ersten Tag brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Kontor erkennt das am Geburtsdatum, das du im Eintritt einträgst. Die Schritte dazu stehen dann im Zeitplan.' },
   fragebogen: { titel: 'Fragebogen', text: 'Die neue Person trägt ihre Angaben selbst ein: Anschrift, Steuer-ID, Krankenkasse, Bankverbindung. Du prüfst sie und gibst sie frei.', mehr: 'Vor dem ersten Tag hat die Person noch kein Konto bei uns. Sie bekommt deshalb einen Link an ihre private Adresse, der nur einmal gilt. Bringt sie die Angaben auf Papier, trägst du sie selbst ein.' },
   datenort: { titel: 'Wo die Angabe später liegt', text: 'Kenjo ist das Personalsystem. Dort liegen alle sensiblen Angaben wie Steuer-ID, Sozialversicherung, Bank und Gesundheit. Sehen dürfen sie nur Personal und Lohn.', mehr: 'In Microsoft 365 stehen Name und dienstliche Nummer, die sieht jeder im Unternehmen. Kontor merkt sich nur die private Adresse, bis die Person ihr Konto hat.' },
-  rolle: { titel: 'Ansicht als', text: 'Hier im Prototyp schaltest du um, wie Kontor für die IT, das Hardware-Team, Lohn und Buchhaltung oder eine Teamleitung aussieht.', mehr: 'In Kontor gibt es den Umschalter nicht. Dort entscheidet die Anmeldung.' },
+  rolle: { titel: 'Angemeldet als', text: 'Hier im Prototyp meldest du dich als Demo-Person an, ohne Passwort. So siehst du, wie Kontor für Personal, Geschäftsführung, einen Admin, eine Teamleitung, IT, Hardware, Lohn oder Mitarbeitende aussieht.', mehr: 'In Kontor meldest du dich mit deinem Microsoft-Konto an. Deine Rolle und dein Unternehmen kommen von dort.' },
   unterweisung: { titel: 'Wie oft ist was fällig?', text: 'Die Einweisung in den Arbeitsschutz wiederholt sich jedes Jahr. Die Augenuntersuchung bieten wir nach dem ersten Jahr und danach alle drei Jahre an. Die Immatrikulation brauchen wir zu jedem Semester, den Arbeitsplan alle drei Monate.', mehr: 'Grundlagen und Quellen stehen in docs/RECHERCHE.md. Was im Einzelfall gilt, prüft die Personalabteilung.' }
 };
 

@@ -371,8 +371,24 @@ KP.logik = (function () {
   }
   /* ---------- Rollen ---------- */
   /* Im Prototyp lässt sich die Ansicht umschalten. In Kontor regelt das später die Anmeldung. */
-  var ROLLEN = ['Personal', 'IT', 'Hardware', 'Lohn', 'Teamleitung', 'Neu'];
-  function sicht(d) { var s = (d && d.sicht) || {}; return { rolle: ROLLEN.indexOf(s.rolle) >= 0 ? s.rolle : 'Personal', pid: Number(s.pid) || 0 }; }
+  /* Rollen in Kontor. „Admin“ ist die Personalarbeit für genau ein Unternehmen: gleiche Rechte wie Personal, aber nur dort.
+     Die Geschäftsführung sieht alles und hakt nichts ab. Mitarbeitende sehen nur das eigene Stammdatenblatt. „Neu“ ist die neue Person mit ihrem Fragebogen. */
+  var ROLLEN = ['Personal', 'Geschaeftsfuehrung', 'Admin', 'Teamleitung', 'IT', 'Hardware', 'Lohn', 'Mitarbeitende', 'Neu'];
+  function sicht(d) {
+    var s = (d && d.sicht) || {}, r = ROLLEN.indexOf(s.rolle) >= 0 ? s.rolle : 'Personal';
+    return { rolle: r === 'Admin' ? 'Personal' : r, anzeige: r, pid: Number(s.pid) || 0, unternehmen: r === 'Admin' ? (s.unternehmen || 'Pixelwerk') : '' };
+  }
+  /* Gehört die Person (oder beim Wechsel ihr neues Ziel) zum Unternehmen des Admins? Ohne Unternehmen gilt: ja. */
+  function imUnternehmen(s, p, v) {
+    if (!s.unternehmen) return true;
+    if (!p) return false;
+    return p.unternehmen === s.unternehmen || (!!v && v.art === 'Wechsel' && !!v.d && !!v.d.neu && v.d.neu.unternehmen === s.unternehmen);
+  }
+  function darfGeraet(d, g) {
+    var s = sicht(d);
+    if (!s.unternehmen) return true;
+    return !!g.pid && imUnternehmen(s, person(d, g.pid));
+  }
   /* Wer führt gerade ein Team? Alle, die bei jemandem als vorgesetzte Person stehen. */
   function leitungen(d) {
     var ids = {}; d.personen.forEach(function (p) { if (p.chef && !p.austritt) ids[p.chef] = true; });
@@ -384,16 +400,23 @@ KP.logik = (function () {
   /* Wer sieht einen Vorgang? Personal alle. Die Teamleitung die aus ihrem Team. IT, Hardware und Lohn nur die, in denen ein eigener Schritt steht. Die neue Person keinen. */
   function darfSehen(d, v, p) {
     var s = sicht(d);
-    if (s.rolle === 'Neu') return false;
+    if (s.rolle === 'Neu' || s.rolle === 'Mitarbeitende') return false;
     if (s.rolle === 'Teamleitung') return imTeam(v, p || person(d, v.pid), s.pid);
-    if (s.rolle === 'Personal') return true;
+    if (s.rolle === 'Personal') return imUnternehmen(s, p || person(d, v.pid), v);
+    if (s.rolle === 'Geschaeftsfuehrung') return true;
     return aufgaben(d, v).some(function (t) { return t.wer === s.rolle; });
   }
-  function darfPerson(d, p) { var s = sicht(d); if (s.rolle === 'Neu') return !!p && p.id === s.pid; return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid)); }
+  function darfPerson(d, p) {
+    var s = sicht(d);
+    if (s.rolle === 'Neu' || s.rolle === 'Mitarbeitende') return !!p && p.id === s.pid;
+    if (s.unternehmen) return imUnternehmen(s, p);
+    return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid));
+  }
   /* Darf die Rolle diesen Schritt abhaken? Personal hakt auch für das Team ab, alle anderen nur das Eigene. */
   function eigenFuer(d, wer, v, p, key) {
     var s = sicht(d);
     if (s.rolle === 'Personal') return wer === 'Personal' || wer === 'Team';
+    if (s.rolle === 'Geschaeftsfuehrung' || s.rolle === 'Mitarbeitende' || s.rolle === 'Neu') return false;
     if (s.rolle === 'Teamleitung') return wer === 'Team' && imTeam(v, p, s.pid) && (!nurNeueLeitung(v, p, key) || Number(v.d.neu.chef) === s.pid);
     return wer === s.rolle;
   }
@@ -408,7 +431,8 @@ KP.logik = (function () {
   };
   function schrittSichtbar(d, v, t) {
     var r = sicht(d).rolle;
-    if (r === 'Personal' || r === 'Teamleitung') return true;
+    if (r === 'Personal' || r === 'Teamleitung' || r === 'Geschaeftsfuehrung') return true;
+    if (r === 'Mitarbeitende') return false;
     if (r === 'Neu') return false;
     return t.wer === r || (((WARTET[v.art] || {})[r]) || []).indexOf(t.key) >= 0;
   }
@@ -490,6 +514,7 @@ KP.logik = (function () {
       liste.push({ pid: p.id, name: p.vorname + ' ' + p.nachname, art: art, titel: titel, faellig: faellig, letzte: letzte || '', pflicht: pflicht, lage: n < 0 ? 'ueberfaellig' : (n <= (bald || 30) ? 'bald' : 'ok') });
     }
     d.personen.forEach(function (p) {
+      if (!darfPerson(d, p)) return;
       if (p.austritt && p.austritt < h) return;
       if (p.eintritt > h) return;
       if (p.typ !== 'Freelancer') dazu(p, 'unterweisung', 'In den Arbeitsschutz einweisen', plusMonate(p.unterweisung || p.eintritt, 12), p.unterweisung || p.eintritt, 'arbeitsschutz');
@@ -533,6 +558,7 @@ KP.logik = (function () {
       });
     });
     if (sicht(d).rolle === 'Personal') wiederkehrend(d, heute).forEach(function (w) {
+      if (!darfPerson(d, person(d, w.pid))) return;
       if (w.faellig < von || w.faellig > bis) return;
       liste.push({ datum: w.faellig, art: 'jahr', vorgang: 'Jedes Jahr', vid: 0, pid: w.pid, name: w.name, vorname: w.name.split(' ')[0], text: w.titel, erledigt: '', lage: w.lage === 'ok' ? 'geplant' : w.lage, eigen: true, wer: 'Personal', key: w.art });
     });
@@ -672,7 +698,7 @@ KP.logik = (function () {
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
-    ROLLEN: ROLLEN, sicht: sicht, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,
+    ROLLEN: ROLLEN, sicht: sicht, imUnternehmen: imUnternehmen, darfGeraet: darfGeraet, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,
     schaltjahr: schaltjahr, alterAm: alterAm, altersPruefung: altersPruefung, stundenGrenze: stundenGrenze, verteile: verteile, summeJeTag: summeJeTag, datumLesen: datumLesen, datumMaske: datumMaske,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
 })();
