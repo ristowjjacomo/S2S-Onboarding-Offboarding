@@ -159,7 +159,7 @@ An die Personalabteilung:
 
 1. Soll Lohn und Buchhaltung in Kontor arbeiten oder weiter nur in Kenjo?
 2. Darf die Teamleitung das Geburtsdatum sehen (für Glückwünsche) oder nicht?
-3. Wer außer Personal darf sehen, warum jemand geht (Art des Austritts)?
+3. Wer außer Personal darf sehen, warum jemand geht (Art des Austritts)? Im Prototyp sehen das nur Personal, Admin und Geschäftsführung. Teamleitung, IT, Hardware und Lohn sehen es nicht.
 4. Welche Unternehmen bekommen einen eigenen Admin, und wer ist das?
 5. Soll die Geschäftsführung geschützte Angaben sehen? Im Prototyp sieht sie sie nicht.
 
@@ -167,8 +167,8 @@ An die Kontor-Entwicklung und die IT:
 
 1. Welcher der drei Wege für den Fragebogen ist mit dem Kenjo-Tarif des Unternehmens möglich?
 2. Gibt es Hardware als eigene Gruppe in Entra?
-4. Woher kommt das Unternehmen eines Admins: aus einer Gruppe je Unternehmen oder aus dem Attribut „Firmenname“?
-3. Wo liegt der Verlauf, wenn Kontor keinen eigenen Speicher hat? Siehe [`KONTOR-EINBAU.md`](KONTOR-EINBAU.md), Kapitel 4.
+3. Woher kommt das Unternehmen eines Admins: aus einer Gruppe je Unternehmen oder aus dem Attribut „Firmenname“?
+4. Wo liegt der Verlauf, wenn Kontor keinen eigenen Speicher hat? Siehe [`KONTOR-EINBAU.md`](KONTOR-EINBAU.md), Kapitel 4.
 
 An den Datenschutz:
 

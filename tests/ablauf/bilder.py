@@ -63,6 +63,13 @@ BILDER = [
     ('34-entwuerfe', '#/eintritt', B, lambda: (eintritt_teil(), stufe(2), tippe('#f-e-eintritt', '2027-04-01'), go('#/vorgaenge?filter=Entw%C3%BCrfe')), True),
     ('35-einstellungen', '#/einstellungen', B, None, True),
     ('36-arbeitszeit', '#/eintritt', B, lambda: (eintritt_teil(), stufe(2), klick('.wahl-knopf', 'Werkstudent'), tippe('#f-e-eintritt', '2027-03-01'), stufe(3)), True),
+    ('38-stelle-ausschreiben', '#/stelle/neu', B, lambda: (tippe('#f-s-titel', 'Support-Profi'), w(0.4)), False),
+    ('39-bewerbungen', '#/stelle/1', B, None, True),
+    ('40-bewerbung-einschaetzen', '#/stelle/1?bewerbung=4', B, lambda: (w(0.4), klick('[data-pfad="bf.urteil"][data-wert="passt"]'), tippe('#f-bf-grund', 'Kennt unser Produkt aus dem Support und erklärt ruhig und klar.'), w(0.3)), False),
+    ('41-zusage', '#/stelle/1', B, lambda: (klick('.b-karte[data-bid="1"] [data-akt="bZusage"]'), w(0.5)), False),
+    ('42-anleitung', '#/anleitung', B, None, False),
+    ('43-handy-checklisten', '#/checklisten', H, None, False),
+    ('44-ausstattung-je-team', '#/checklisten?tab=Ausstattung&team=Sales', B, None, False),
     ('37-handy-fragebogen', '#/uebersicht', H, lambda: (rolle('Neu', 2), stufe(4)), False),
 ]
 for name, adresse, breite, vor, ganz in BILDER:

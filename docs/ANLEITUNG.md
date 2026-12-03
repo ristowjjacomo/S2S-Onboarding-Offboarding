@@ -1,0 +1,240 @@
+# Anleitung: Kontor Personal
+
+Stand: 03.12.2026. Diese Datei entsteht aus `js/anleitung.js`, genau wie die Seite „Anleitung“ im Prototyp. Live: https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
+
+## Inhalt
+
+1. [Was ist Kontor Personal?](#was)
+2. [So findest du dich zurecht](#zurecht)
+3. [Was du in deiner Rolle tust](#rollen)
+4. [Eine Stelle ausschreiben](#stelle)
+5. [Bewerbungen einschätzen](#bewerbungen)
+6. [Zusage geben](#zusage)
+7. [Einen Eintritt anlegen](#eintritt)
+8. [Der Fragebogen der neuen Person](#fragebogen)
+9. [Einen Austritt melden](#austritt)
+10. [Einen Wechsel melden](#wechsel)
+11. [Geräte](#geraete)
+12. [Der Kalender](#kalender)
+13. [Checklisten einstellen](#checklisten)
+14. [Häufige Fragen](#fragen)
+
+<a id="was"></a>
+
+## 1. Was ist Kontor Personal?
+
+Kontor Personal ist die Ansicht für die Personalarbeit in Kontor. Damit planst du Eintritte, Austritte und Wechsel, schreibst Stellen aus und siehst jederzeit, was erledigt ist und was noch fehlt.
+
+Zu jedem Vorgang rechnet Kontor einen Zeitplan aus. Jeder Schritt hat ein Datum und eine Rolle, die ihn erledigt: Personal, IT, Hardware, Lohn oder die Teamleitung. Schritte, die das Gesetz vorgibt, tragen die Marke **Pflicht**. Ein Klick darauf zeigt den Grund und die Quelle.
+
+**Das hier ist ein Prototyp.** Alle Namen, Mailadressen und Seriennummern sind erfunden. Was du klickst, bleibt nur in deinem Browser. Mit „Beispieldaten zurücksetzen“ unten links fängst du von vorn an. Das „Heute“ des Prototyps ist der 02.12.2026.
+
+<a id="zurecht"></a>
+
+## 2. So findest du dich zurecht
+
+![Die Übersicht: links deine Aufgaben, in der Mitte der Kalender, rechts wer kommt, geht und wechselt](screenshots/01-uebersicht-hell.png)
+
+- **Links** steht das Menü. Du siehst nur die Seiten, die zu deiner Rolle gehören.
+- **Oben** suchst du nach Personen, Geräten und Seriennummern. Die Taste / springt direkt ins Suchfeld.
+- **Oben rechts** öffnet das Fragezeichen diese Anleitung. Daneben stellst du hell oder dunkel ein.
+- Die **Übersicht** zeigt links deine Aufgaben, in der Mitte den Kalender und rechts, wer bald kommt, geht oder wechselt. Am Handy stehen deine Aufgaben zuerst.
+- Die **kurze Tour** unten links zeigt dir die wichtigsten Stellen in einer Minute.
+- Im Prototyp wählst du oben in der Leiste, als wer du angemeldet bist. So siehst du die Seiten mit den Augen jeder Rolle.
+
+<a id="rollen"></a>
+
+## 3. Was du in deiner Rolle tust
+
+Jede Rolle sieht nur, was sie für ihre Arbeit braucht. Den Abschnitt zu deiner Rolle erkennst du an der Marke „Das bist du gerade“.
+
+### Personal
+
+- Du legst Eintritte, Austritte und Wechsel an und schreibst Stellen aus.
+- Du prüfst die Fragebögen der neuen Leute und gibst sie frei.
+- Du hakst deine Schritte ab und erinnerst die anderen Rollen, wenn etwas liegen bleibt.
+- Du pflegst die [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten) und die [Einstellungen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/einstellungen).
+
+### Teamleitung
+
+- Du siehst dein Team: wer kommt, wer geht, wer wechselt.
+- Du hakst die Schritte für das Team ab, zum Beispiel die Begrüßung am ersten Tag und die Gespräche in der Probezeit.
+- Bei deinen Stellen schätzt du Bewerbungen ein: „Passt“, „Unsicher“ oder „Passt nicht“, immer mit einer kurzen Begründung. Du siehst nur deine eigene Einschätzung.
+
+### IT
+
+- Du siehst einen Vorgang erst, wenn ein Schritt für dich darin steht.
+- Du richtest Konten, Programme und Zugänge ein und sperrst sie am letzten Tag.
+- Private Mailadresse, Mobilnummer, Probezeit, Gespräche und Bewerbungen siehst du nicht.
+
+### Hardware
+
+- Du bestellst Geräte, richtest sie ein, gibst sie aus und nimmst sie zurück.
+- Auf der Seite [Geräte](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/geraete) siehst du, was im Lager liegt und was gekauft werden muss.
+
+### Lohn und Buchhaltung
+
+- Du siehst deine Schritte, zum Beispiel die Anmeldung bei der Krankenkasse.
+- Steuer, Sozialversicherung und Bank stehen verdeckt da. Du deckst eine Angabe nur auf, wenn du sie brauchst. Das steht dann im Verlauf.
+
+### Geschäftsführung
+
+- Du siehst alle Vorgänge, Personen und Stellen und den Stand.
+- Du liest nur. Abhaken und Anlegen bleibt bei den anderen Rollen.
+
+### Admin eines Unternehmens
+
+- Du machst die Personalarbeit für ein einzelnes Unternehmen der Gruppe.
+- Du darfst alles wie Personal, siehst aber nur dein Unternehmen.
+- Checklisten und Einstellungen gelten für alle Unternehmen. Die ändert nur Personal.
+
+<a id="stelle"></a>
+
+## 4. Eine Stelle ausschreiben
+
+1. Öffne [Stellen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/stellen) und klick auf „Neue Stelle“.
+2. Trag den Titel ein. Fehlt „(m/w/d)“, ergänzt ein Klick das. Kontor speichert ab dem ersten Wort als Entwurf.
+3. Wähl Unternehmen, Team und die vorgesetzte Person. Die Teamleitung sieht die Stelle dann bei sich.
+4. Gib Arbeitszeit, Start und Einsendeschluss an. Kontor prüft Wörter, die Menschen ausschließen könnten, und schlägt Besseres vor.
+5. Im letzten Schritt prüfst du alles und schreibst die Stelle aus.
+
+![Das Formular für eine neue Stelle mit dem Hinweis auf (m/w/d)](screenshots/38-stelle-ausschreiben-hell.png)
+
+<a id="bewerbungen"></a>
+
+## 5. Bewerbungen einschätzen
+
+Auf der Seite einer Stelle liegen die Bewerbungen in Spalten: Eingegangen, Ansehen, Gespräch, Zweites Gespräch, Zusage und Absage. Am Rechner ziehst du eine Karte in die nächste Spalte, sonst nimmst du den Knopf „Weiter“. Jeder Schritt lässt sich rückgängig machen.
+
+![Die Bewerbungen einer Stelle in Spalten](screenshots/39-bewerbungen-hell.png)
+
+1. Klick auf einen Namen. Rechts öffnet sich die Bewerbung.
+2. Wähl „Passt“, „Unsicher“ oder „Passt nicht“ und schreib in einem Satz, warum. Alter, Herkunft, Familie oder Religion gehören nicht in die Begründung.
+3. Für ein Gespräch trägst du Datum und Uhrzeit ein. „Zeit vorschlagen“ findet die erste freie Stunde. Das Gespräch steht dann im Kalender.
+
+![Eine geöffnete Bewerbung mit Einschätzung und Termin](screenshots/40-bewerbung-einschaetzen-hell.png)
+
+Personal sieht alle Einschätzungen und die Summe. Die Teamleitung sieht nur ihre eigene. So entscheidet jede Person für sich.
+
+<a id="zusage"></a>
+
+## 6. Zusage geben
+
+1. Klick bei der Bewerbung auf „Zusage“. Kontor fragt kurz nach und reserviert die Ausstattung aus der Vorlage des Teams.
+2. Sind alle Plätze vergeben, fragt Kontor, ob die übrigen Bewerbungen eine Absage bekommen. Du kannst das auch später entscheiden.
+3. Kontor legt dabei einen Entwurf für den Eintritt an. Name, private Mail, Team, Büro, Stunden und Start sind schon eingetragen. Du findest ihn unter [Vorgänge](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/vorgaenge) und machst dort weiter.
+
+![Die Rückfrage vor einer Zusage](screenshots/41-zusage-hell.png)
+
+Eine Absage löscht Kontor nach 6 Monaten. Mit Einwilligung bleibt die Bewerbung 24 Monate im Talentpool.
+
+<a id="eintritt"></a>
+
+## 7. Einen Eintritt anlegen
+
+1. Klick auf [Neuer Eintritt](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/eintritt). Kommt die Person aus einer Zusage, öffnest du ihren Entwurf unter [Vorgänge](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/vorgaenge).
+2. Geh die Schritte durch: Person, Vertrag, Arbeitszeit, Zuordnung, Ausstattung, Erster Tag. Pflichtfelder werden rot, wenn etwas fehlt, und sagen dir, was.
+3. Rechts siehst du, was Kontor daraus macht. Am Ende prüfst du alles und legst den Eintritt nach einer Rückfrage an.
+4. Kontor rechnet den Zeitplan aus und verteilt die Schritte an die Rollen.
+
+![Das Formular für einen neuen Eintritt](screenshots/05-neuer-eintritt-hell.png)
+
+Hörst du mittendrin auf, bleibt alles als Entwurf unter [Vorgänge](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/vorgaenge) liegen.
+
+<a id="fragebogen"></a>
+
+## 8. Der Fragebogen der neuen Person
+
+1. Im Zeitplan des Eintritts klickst du auf „Fragebogen senden“. Er geht an die private Mailadresse.
+2. Die neue Person füllt ihn aus: Anschrift, Steuer, Sozialversicherung, Bank, Notfallkontakt. Kontor prüft dabei Prüfziffern und fragt nur, was für ihre Beschäftigung nötig ist.
+3. Du prüfst die Angaben auf dem Stammdatenblatt. Passt etwas nicht, gibst du den Fragebogen mit einem Satz zurück. Passt alles, gibst du ihn frei.
+
+![Der Fragebogen aus Sicht der neuen Person](screenshots/32-fragebogen-hell.png)
+
+![Der Fragebogen beim Prüfen durch Personal](screenshots/33-fragebogen-pruefen-hell.png)
+
+<a id="austritt"></a>
+
+## 9. Einen Austritt melden
+
+1. Klick auf [Austritt melden](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/austritt) und wähl die Person, den letzten Arbeitstag und die Art des Austritts.
+2. Leg fest, wer die Mails weiter liest und wer die Dateien bekommt.
+3. Wähl, wie die Geräte zurückkommen: Abgabe im Büro oder Versandkarton nach Hause.
+4. Prüf alles und melde den Austritt.
+
+![Das Formular für einen Austritt](screenshots/06-austritt-melden-hell.png)
+
+**Vertraulich:** Ein angefangener Austritt ist nur für Personal und Geschäftsführung sichtbar. Warum jemand geht, sehen nur Personal, Admin und Geschäftsführung. IT, Hardware und Lohn sehen den Austritt erst, wenn ein Schritt für sie darin steht, und dann nur ihre Schritte. Im Kalender gilt dasselbe.
+
+<a id="wechsel"></a>
+
+## 10. Einen Wechsel melden
+
+Ein Wechsel ist alles, was sich für eine Person ändert, ohne dass sie geht: neues Team, neue Stunden, eine andere Beschäftigungsart oder das Ende des Studiums.
+
+1. Klick auf [Wechsel melden](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/wechsel) und wähl die Person und den Tag.
+2. Trag ein, was sich ändert. Kontor zeigt dir sofort, welche Folgen das hat, zum Beispiel neue Rechte oder eine andere Anmeldung bei der Krankenkasse.
+3. Prüf alles und leg den Wechsel an.
+
+![Das Formular für einen Wechsel](screenshots/07-wechsel-melden-hell.png)
+
+<a id="geraete"></a>
+
+## 11. Geräte
+
+Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, Rückgabe offen, frei im Lager. Auf der Seite [Geräte](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/geraete) wählst du erst ein Büro oder einen Typ, dann erscheint die Liste.
+
+- Oben steht, was gekauft werden muss, weil es im Lager fehlt.
+- Jedes Team hat eine feste Ausstattung. Du pflegst sie unter [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten?tab=Ausstattung).
+- Fehlt eine Seriennummer, trägst du sie direkt in der Liste ein.
+
+![Die Geräteseite mit Lager je Büro](screenshots/08-geraete-hell.png)
+
+<a id="kalender"></a>
+
+## 12. Der Kalender
+
+Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feiertage. Du findest ihn klein in der Mitte der Übersicht und groß unter [Kalender](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/kalender).
+
+- Mit den Schaltern blendest du einzelne Arten aus. Kontor merkt sich deine Wahl.
+- Die Woche gibt es als Liste und als Zeitraster von Montag bis Freitag.
+- „Zeit vorschlagen“ sucht die erste freie Stunde. In Kontor kommt später dein Outlook-Kalender dazu.
+- Du siehst nur, was du sehen darfst. Gespräche mit Bewerbern sehen nur Personal, Geschäftsführung und die Teamleitung der Stelle.
+
+![Der Kalender in der Wochenansicht](screenshots/18-kalender-woche-hell.png)
+
+<a id="checklisten"></a>
+
+## 13. Checklisten einstellen
+
+1. Öffne [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten) und wähl oben Eintritt, Austritt, Wechsel, Schülerpraktikum oder Ausstattung je Team.
+2. Darunter stehen Karten für die Phasen. Jede sagt, wie viele Schritte darin sind und wie viele davon Pflicht.
+3. Klick auf eine Phase. Jetzt schaltest du Schritte an oder aus und verschiebst sie mit Minus und Plus um einen Tag.
+
+![Die Checklisten mit Karten für jede Phase](screenshots/09-checklisten-hell.png)
+
+<a id="fragen"></a>
+
+## 14. Häufige Fragen
+
+**Ich sehe eine Seite nicht, die meine Kollegin sieht. Warum?**
+Jede Rolle sieht nur ihre Seiten. Im Prototyp wechselst du die Rolle oben in der Leiste.
+
+**Was heißt „Pflicht“ bei einem Schritt?**
+Das Gesetz schreibt den Schritt vor. Ein Klick auf die Marke zeigt den Grund und die Quelle.
+
+**Ich habe aus Versehen etwas abgehakt.**
+Unten erscheint eine Meldung mit „Rückgängig“. Später klickst du einfach noch einmal auf den Haken.
+
+**Wo ist mein angefangener Eintritt?**
+Unter [Vorgänge](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/vorgaenge) bei den Entwürfen. Kontor speichert beim Tippen.
+
+**Kann ich einen Zeitplan drucken?**
+Ja. Im Vorgang gibt es „Drucken“. Diese Anleitung druckst du mit dem Knopf oben, auch als PDF.
+
+**Sind das echte Daten?**
+Nein. Alles im Prototyp ist erfunden. Was du änderst, bleibt in deinem Browser und betrifft niemanden sonst.
+
+**Wie fange ich von vorn an?**
+Klick unten links auf „Beispieldaten zurücksetzen“.
+

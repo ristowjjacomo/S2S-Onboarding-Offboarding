@@ -219,7 +219,7 @@
   function zeigtAngabe(k) { return (AUSGEBLENDET[rolle().rolle] || []).indexOf(k) < 0; }
   function darfSeite(seite) {
     var si = rolle(), r = si.rolle;
-    if (seite === 'anmelden') return true;
+    if (seite === 'anmelden' || seite === 'anleitung') return true;
     if (si.anzeige === 'Admin' && ADMIN_OHNE.indexOf(seite) >= 0) return false;
     return r === 'Personal' || (ROLLE_SEITEN[r] || '').split(' ').indexOf(seite) >= 0;
   }
@@ -642,7 +642,7 @@
     ['-', 'Melden'], ['stellen', 'Stellen', 'stelle'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
   ];
-  var TITEL = { stellen: 'Stellen', stelle: 'Stelle', anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
+  var TITEL = { anleitung: 'Anleitung', stellen: 'Stellen', stelle: 'Stelle', anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { if (L.schrittSichtbar(d, v, t)) a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen', stelle: 'stellen' }[route.seite] || route.seite;
@@ -1101,7 +1101,9 @@
           if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gilt bis ' + L.de(p.planBis)]);
           z.push(['Notiz für IT und Team', v.d.notiz || '']);
         } else {
-          z.push(['Art des Austritts', v.d.austrittArt], ['Postfach', v.d.postfach === 'shared' ? 'bleibt für das Team lesbar' : 'wird nach 30 Tagen gelöscht'], ['Liest die Mails weiter', v.d.zugriff ? L.name(d, v.d.zugriff) : ''], ['Dateien gehen an', v.d.dateien ? L.name(d, v.d.dateien) : 'niemanden'], ['Abwesenheitsnotiz', v.d.notiz ? 'ja' : 'nein'], ['Geräte zurück', v.d.geraete === false ? 'keine Geräte' : (v.d.rueckgabe === 'Versand' ? 'per Versandkarton' : 'Abgabe im Büro')]);
+          /* Warum jemand geht, sehen nur Personal, Admin und Geschäftsführung. */
+          if (istPersonal() || rolle().rolle === 'Geschaeftsfuehrung') z.push(['Art des Austritts', v.d.austrittArt]);
+          z.push(['Postfach', v.d.postfach === 'shared' ? 'bleibt für das Team lesbar' : 'wird nach 30 Tagen gelöscht'], ['Liest die Mails weiter', v.d.zugriff ? L.name(d, v.d.zugriff) : ''], ['Dateien gehen an', v.d.dateien ? L.name(d, v.d.dateien) : 'niemanden'], ['Abwesenheitsnotiz', v.d.notiz ? 'ja' : 'nein'], ['Geräte zurück', v.d.geraete === false ? 'keine Geräte' : (v.d.rueckgabe === 'Versand' ? 'per Versandkarton' : 'Abgabe im Büro')]);
         }
         innen = '<section class="karte polster"><h2>Angaben zum ' + v.art + '</h2>' + dl(z) + '</section>';
       }
@@ -2195,6 +2197,33 @@
   }
 
 
+  /* ---------- Seite: Anleitung (Feedback 21). Inhalt in js/anleitung.js ---------- */
+  function anlText(x) {
+    return esc(x).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\[([^\]]+)\]\((#[^)]*)\)/g, function (m, t, h) { return '<a href="' + h.replace(/&amp;/g, '&') + '">' + t + '</a>'; });
+  }
+  function anlBild(t) {
+    var pfad = 'docs/screenshots/' + t.name;
+    return '<figure class="anl-bild"><img class="nur-hell" src="' + pfad + '-hell.png" alt="' + esc(t.alt) + '" loading="lazy"><img class="nur-dunkel" src="' + pfad + '-dunkel.png" alt="' + esc(t.alt) + '" loading="lazy"><figcaption>' + esc(t.alt) + '</figcaption></figure>';
+  }
+  function sAnleitung() {
+    var meine = rolle().anzeige, kap = KP.ANLEITUNG || [];
+    var inhalt = '<nav class="anl-inhalt" aria-label="Inhalt der Anleitung"><h2>Inhalt</h2><ol>' + kap.map(function (k) { return '<li><a href="#/anleitung?k=' + k.id + '" data-akt="anlSprung" data-ziel="anl-' + k.id + '">' + esc(k.titel) + '</a></li>'; }).join('') + '</ol></nav>';
+    var text = kap.map(function (k, i) {
+      return '<section class="anl-kapitel" id="anl-' + k.id + '" aria-labelledby="anl-h-' + k.id + '"><h2 id="anl-h-' + k.id + '"><span class="anl-nr">' + (i + 1) + '</span>' + esc(k.titel) + '</h2>' + k.teile.map(function (t) {
+        if (t.t === 'p') return '<p>' + anlText(t.x) + '</p>';
+        if (t.t === 'schritte') return '<ol class="anl-schritte">' + t.x.map(function (x) { return '<li>' + anlText(x) + '</li>'; }).join('') + '</ol>';
+        if (t.t === 'punkte') return '<ul class="anl-punkte">' + t.x.map(function (x) { return '<li>' + anlText(x) + '</li>'; }).join('') + '</ul>';
+        if (t.t === 'bild') return anlBild(t);
+        if (t.t === 'rolle') { var ich = t.rolle === meine; return '<div class="anl-rolle' + (ich ? ' ich' : '') + '"><h3>' + esc(t.titel) + (ich ? ' <span class="pille ton-info">Das bist du gerade</span>' : '') + '</h3><ul class="anl-punkte">' + t.x.map(function (x) { return '<li>' + anlText(x) + '</li>'; }).join('') + '</ul></div>'; }
+        if (t.t === 'frage') return '<details class="anl-frage"' + (ui.druck ? ' open' : '') + '><summary>' + esc(t.f) + '</summary><p>' + anlText(t.a) + '</p></details>';
+        return '';
+      }).join('') + '</section>';
+    }).join('');
+    return '<div class="druck-kopf nur-druck anl-druck"><img src="assets/logo-s2s.png" alt="Solutions2Share" width="180"><strong>Anleitung: Kontor Personal</strong><span>Prototyp mit erfundenen Daten · Stand ' + L.de(HEUTE) + '</span></div>' +
+      kopf('Anleitung', 'So arbeitest du mit Kontor Personal: was jede Rolle tut und wie die wichtigsten Abläufe gehen. Alles im Prototyp ist erfunden.', '<button type="button" class="btn sekundaer" data-akt="drucken" title="Im Druckfenster kannst du auch „Als PDF speichern“ wählen.">' + icon('drucker') + 'Drucken oder als PDF sichern</button>') +
+      '<div class="anleitung">' + inhalt + '<div class="anl-text">' + text + '</div></div>';
+  }
+
   /* ---------- Seite: Jedes Jahr wieder ---------- */
   var JAHR_ART = { unterweisung: 'Arbeitsschutz', vorsorge: 'Augenuntersuchung', imma: 'Immatrikulation', plan: 'Arbeitsplan' };
   var JAHR_KNOPF = { unterweisung: 'Einweisung war heute', vorsorge: 'Heute angeboten', imma: 'Liegt vor', plan: 'Verlängern' };
@@ -2375,7 +2404,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { stellen: sStellen, stelle: sStelle, anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
+  var SEITEN = { anleitung: sAnleitung, stellen: sStellen, stelle: sStelle, anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
   var zeichnet = false, zeichneNochmal = false;
@@ -2568,6 +2597,7 @@
     alleSchritte: function () { ui.vWer = 'Alle'; ui.vPflicht = false; if (route.seite === 'vorgang') { try { history.replaceState(null, '', '#/vorgang/' + route.id + '?phase=alle'); } catch (err) { /* egal */ } route.q = new URLSearchParams('phase=alle'); } zeichne(); },
     kalHeute: function () { ui.kTag = HEUTE; ui.kNur = 'alle'; zeichne(); },
     drucken: function () { window.print(); },
+    anlSprung: function (el, e) { if (e) e.preventDefault(); var z = $(el.dataset.ziel); if (z) { var h = z.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } z.scrollIntoView({ block: 'start' }); } },
     sichtPersonal: function () { setzeSicht('Personal', 0); },
     umschalten: function (el) { var neu = !lese(ui, el.dataset.pfad); setze(ui, el.dataset.pfad, neu); nachSetzen(el.dataset.pfad, neu); zeichne(); },
     hFilter: function (el) { ui.hFilter = ui.hFilter === el.dataset.wert ? 'alle' : el.dataset.wert; zeichne(); AKT.rolleZu({ dataset: { ziel: 'aufgaben' } }); },
@@ -3247,7 +3277,7 @@
     { ziel: ['.nav-punkt[href="#/wiederkehrend"]', '[data-akt="menue"]'], titel: 'Was jedes Jahr wiederkommt', text: 'Unter „Jedes Jahr“ steht, wann die nächste Einweisung in den Arbeitsschutz oder die nächste Immatrikulation fällig ist.' },
     { ziel: ['#sicht'], titel: 'Mit anderen Augen sehen', text: 'Mit „Ansicht als“ schaust du dir Kontor aus Sicht der IT, des Hardware-Teams, der Lohnbuchhaltung oder einer Teamleitung an. Den Umschalter gibt es nur hier im Prototyp.' },
     { ziel: ['.suche'], titel: 'Schnell finden', text: 'Tippe einen Namen, ein Team oder eine Seriennummer ein, um direkt zur Person oder zum Gerät zu springen.' },
-    { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Über das Fragezeichen siehst du dir die Tour jederzeit noch einmal an. Mit „Beispieldaten zurücksetzen“ unten links fängst du wieder von vorn an.' }
+    { ziel: ['#tourKnopf', '#anleitungKnopf'], titel: 'Das war es schon', text: 'Über den runden Knopf mit dem Dreieck siehst du dir die Tour jederzeit noch einmal an. Das Fragezeichen daneben öffnet die Anleitung mit allen Abläufen und Bildern. Mit „Beispieldaten zurücksetzen“ unten links fängst du wieder von vorn an.' }
   ];
   function tourZiel(liste) {
     for (var i = 0; i < (liste || []).length; i++) {

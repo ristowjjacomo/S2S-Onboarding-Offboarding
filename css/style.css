@@ -1869,3 +1869,57 @@ a.chip { text-decoration: none; }
 .cl-teams .phase-text { gap: 0; }
 .cl-teams .cl-satz { margin: 1px 0 2px; }
 .cl-teams .phase.alle .cl-satz { display: none; }
+
+/* ---------- Feedback 21: Anleitung ---------- */
+a.rund { display: inline-grid; place-items: center; color: var(--text); text-decoration: none; }
+.anleitung { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; align-items: start; }
+.anl-inhalt { position: sticky; top: 88px; }
+.anl-inhalt h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--leise); margin: 0 0 10px; }
+.anl-inhalt ol { list-style: none; padding: 0; margin: 0; counter-reset: anl; }
+.anl-inhalt li { counter-increment: anl; }
+.anl-inhalt a { display: block; padding: 6px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; }
+.anl-inhalt a::before { content: counter(anl) '. '; color: var(--leise); }
+.anl-inhalt a:hover { background: var(--hover); }
+.anl-text { max-width: 760px; }
+.anl-kapitel { padding: 4px 0 30px; border-bottom: 1px solid var(--linie2); margin-bottom: 26px; scroll-margin-top: 90px; }
+.anl-kapitel:last-child { border-bottom: 0; }
+.anl-kapitel h2 { display: flex; align-items: center; gap: 12px; font-size: 22px; margin: 0 0 12px; }
+.anl-kapitel h2:focus { outline: none; }
+.anl-nr { flex: 0 0 30px; height: 30px; border-radius: 99px; display: grid; place-items: center; background: var(--akzent-weich); color: var(--akzent-text); font-size: 14px; font-weight: 700; }
+.anl-kapitel p, .anl-kapitel li { font-size: 15.5px; line-height: 1.65; }
+.anl-schritte, .anl-punkte { padding-left: 22px; margin: 10px 0 14px; }
+.anl-schritte li, .anl-punkte li { margin: 6px 0; padding-left: 4px; }
+.anl-schritte li::marker { color: var(--akzent-text); font-weight: 700; }
+.anl-bild { margin: 18px 0 22px; }
+.anl-bild img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--linie); box-shadow: var(--schatten); max-height: 560px; object-fit: cover; object-position: top; }
+.anl-bild figcaption { font-size: 13px; color: var(--leise); margin-top: 8px; }
+.nur-dunkel { display: none !important; }
+[data-theme="dunkel"] .nur-hell { display: none !important; }
+[data-theme="dunkel"] .nur-dunkel { display: block !important; }
+.anl-rolle { padding: 14px 18px; border-radius: 14px; background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie); margin: 12px 0; }
+.anl-rolle.ich { box-shadow: inset 0 0 0 2px var(--akzent); }
+.anl-rolle h3 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.anl-rolle .anl-punkte { margin: 4px 0 0; }
+.anl-frage { border-bottom: 1px solid var(--linie2); padding: 12px 0; }
+.anl-frage summary { cursor: pointer; font-weight: 600; font-size: 15.5px; }
+.anl-frage p { margin: 8px 0 0; }
+.anl-druck img { display: block; margin-bottom: 8pt; }
+@media (max-width: 980px) {
+  .anleitung { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .anl-inhalt { position: static; padding: 14px 16px; border-radius: 14px; background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie); }
+}
+@media print {
+  .anl-inhalt, #anleitungKnopf { display: none !important; }
+  .anleitung { display: block; }
+  .anl-text { max-width: none; }
+  .nur-hell { display: block !important; } .nur-dunkel { display: none !important; }
+  .anl-bild { break-inside: avoid; }
+  .anl-bild img { max-height: 120mm; box-shadow: none; }
+  .anl-kapitel { break-inside: auto; border-bottom: 0; }
+  .anl-kapitel h2 { break-after: avoid; }
+  .anl-frage { break-inside: avoid; }
+  .anl-frage:not([open]) > p { display: block; }
+  .anl-rolle { box-shadow: none !important; border: .5pt solid #999; break-inside: avoid; }
+}
+.anl-kapitel p { margin: 0 0 12px; }
+.anl-rolle h3 { text-transform: none; letter-spacing: 0; color: var(--text); }
