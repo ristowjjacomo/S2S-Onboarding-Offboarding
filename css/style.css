@@ -1837,3 +1837,35 @@ details.technik > summary .ic { width: 16px; height: 16px; }
   .ueb-links .schritt-mitte { flex: 1 1 150px; }
   .ueb-links .schritt-rechts { flex: 1 0 100%; justify-content: flex-start; padding-left: 38px; }
 }
+
+/* ---------- Feedback 22: Checklisten erst auswählen ---------- */
+.cl-phasen { padding: 0; margin: 4px 0 18px; }
+.phase a { width: 100%; height: 100%; display: flex; align-items: flex-start; gap: 10px; text-align: left; color: var(--text); padding: 12px 14px; border-radius: 14px; background: var(--bg); position: relative; text-decoration: none; }
+.phase a:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--akzent); }
+.phase a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.phase.gewaehlt a { box-shadow: inset 0 0 0 2px var(--akzent); background: var(--akzent-weich); }
+.phase.gewaehlt a .phase-nr { background: var(--akzent); color: var(--auf-akzent); }
+.phase.gewaehlt a .phase-text strong { color: var(--akzent-text); }
+.cl-phasen .phase { flex: 1 1 170px; }
+.cl-satz { font-size: 12.5px; color: var(--leise); line-height: 1.4; margin: 2px 0 4px; }
+.cl-phasen .phase-stand { font-weight: 600; color: var(--text); }
+.chip-zahl { font-size: 12px; opacity: .75; margin-left: 2px; }
+a.chip { text-decoration: none; }
+.cl-liste .karte-kopf p { max-width: 760px; }
+.vorlagen-teams.eins { grid-template-columns: minmax(0, 560px); }
+.cl-phasen .phase a { background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie); }
+.cl-phasen .phase a:hover { box-shadow: inset 0 0 0 1.5px var(--akzent); }
+.cl-phasen .phase.gewaehlt a { box-shadow: inset 0 0 0 2px var(--akzent); background: var(--akzent-weich); }
+.cl-teams .phasen { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.cl-teams .phase a { padding: 10px 12px; }
+.cl-teams .cl-satz { font-size: 12px; }
+.cl-teams .phase.alle .phase-nr { display: none; }
+@media (max-width: 700px) {
+  .cl-phasen .phasen, .cl-teams .phasen { display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 8px; }
+  .cl-phasen .phase { flex: 0 0 72%; scroll-snap-align: start; }
+  .cl-teams .phase { flex: 0 0 58%; }
+  .cl-phasen .phase.alle { flex-basis: 52%; }
+}
+.cl-teams .phase-text { gap: 0; }
+.cl-teams .cl-satz { margin: 1px 0 2px; }
+.cl-teams .phase.alle .cl-satz { display: none; }

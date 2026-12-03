@@ -960,7 +960,38 @@ KP.logik = (function () {
     return r;
   }
 
-  return { KAL_ARTEN: KAL_ARTEN, kalArt: kalArt, kalFilter: kalFilter, minuten: minuten, uhrzeit: uhrzeit, zeitVorschlag: zeitVorschlag, zeitraster: zeitraster, GESPRAECH_MIN: GESPRAECH_MIN,
+  /* ---------- Checklisten: erst auswählen, dann einstellen (Feedback 22) ---------- */
+  var CL_ARTEN = ['Eintritt', 'Austritt', 'Wechsel', 'Schülerpraktikum'];
+  var PHASE_SATZ = {
+    Eintritt: { pre: 'Vertrag, Konto, Gerät und Anmeldungen, damit am ersten Tag alles bereitliegt.', tag1: 'Begrüßen, Gerät ausgeben, die ersten Einweisungen.', woche1: 'Ankommen im Team und die Unterweisungen der ersten Woche.', orient: 'Einarbeitung und das erste Feedback.', integ: 'Gespräche bis zum Ende der Probezeit und die Entscheidung.' },
+    Austritt: { meldung: 'Austritt bestätigen, Fristen klären, Zeugnis anstoßen.', uebergabe: 'Aufgaben und Wissen übergeben, Termin für die Geräte.', letzter: 'Geräte zurück, Zugänge sperren, verabschieden.', nach: 'Mails sichern, Lizenzen freigeben, abmelden.' },
+    Wechsel: { vor: 'Neue Rechte, Ausstattung und Gespräche vorbereiten.', tag: 'Am Tag des Wechsels umstellen.', nach: 'Alte Zugänge entfernen und nachfragen, wie es läuft.' }
+  };
+  function clBasis(art) { return art === 'Schülerpraktikum' ? 'Eintritt' : art; }
+  /* Die Schritte einer Checkliste mit ihrer Nummer in d.vorlagen. Für das Schülerpraktikum die Schritte des Eintritts, die dafür gelten. */
+  function clSchritte(d, art) {
+    var basis = clBasis(art), alle = ((d.vorlagen || {})[basis] || []).map(function (t, i) { return { t: t, i: i }; });
+    if (art !== 'Schülerpraktikum') return alle;
+    var p = { art: 'schuelerpraktikum', typ: 'Praktikant', geburt: '2011-06-01', modell: 'Office' }, v = { art: 'Eintritt', datum: '2027-03-01', d: { geraet: 'Laptop Windows', notiz: 'x' } };
+    var jeNachFall = ['geraet', 'homeoffice', 'zuhause', 'notiz'];
+    return alle.filter(function (x) { return SCHUELER_OHNE.indexOf(x.t.key) < 0 && (!x.t.bed || jeNachFall.indexOf(x.t.bed) >= 0 || passt(x.t.bed, v, p)); });
+  }
+  /* Eine Karte je Phase: Satz, Zahl der Schritte (eingeschaltet) und wie viele davon Pflicht sind. Phasen ohne Schritte fallen weg. */
+  function clPhasen(d, art) {
+    var basis = clBasis(art), s = clSchritte(d, art);
+    return (PHASEN[basis] || []).map(function (ph) {
+      var drin = s.filter(function (x) { return x.t.phase === ph[0]; }), an = drin.filter(function (x) { return x.t.aktiv; });
+      return { key: ph[0], name: ph[1], satz: (PHASE_SATZ[basis] || {})[ph[0]] || '', anzahl: an.length, gesamt: drin.length, aus: drin.length - an.length, pflicht: an.filter(function (x) { return !!x.t.pflicht; }).length };
+    }).filter(function (x) { return x.gesamt; });
+  }
+  /* Welche Phase ist gewählt? Unbekanntes wird zur ersten Phase. */
+  function clWahl(phasen, wunsch) {
+    if (wunsch === 'alle') return 'alle';
+    return phasen.some(function (x) { return x.key === wunsch; }) ? wunsch : (phasen[0] ? phasen[0].key : 'alle');
+  }
+
+  return { CL_ARTEN: CL_ARTEN, PHASE_SATZ: PHASE_SATZ, clBasis: clBasis, clSchritte: clSchritte, clPhasen: clPhasen, clWahl: clWahl,
+    KAL_ARTEN: KAL_ARTEN, kalArt: kalArt, kalFilter: kalFilter, minuten: minuten, uhrzeit: uhrzeit, zeitVorschlag: zeitVorschlag, zeitraster: zeitraster, GESPRAECH_MIN: GESPRAECH_MIN,
     STELLE_STATUS: STELLE_STATUS, STUFEN: STUFEN, URTEILE: URTEILE, LOESCH_MONATE: LOESCH_MONATE, stufeName: stufeName, stufeNr: stufeNr, stelle: stelle, bewerbung: bewerbung, bewerbungenVon: bewerbungenVon, zusagenVon: zusagenVon, plaetzeFrei: plaetzeFrei, stelleStatus: stelleStatus, stelleOffen: stelleOffen, countdown: countdown, auswahlZeit: auswahlZeit, loeschAm: loeschAm, loeschText: loeschText, urteilVon: urteilVon, einschaetzungSumme: einschaetzungSumme, aggHinweise: aggHinweise, titelNeutral: titelNeutral, titelOhneMwd: titelOhneMwd, darfStelle: darfStelle, darfEntscheiden: darfEntscheiden, darfEinschaetzen: darfEinschaetzen, eintrittAusBewerbung: eintrittAusBewerbung, gespraeche: gespraeche, wocheVon: wocheVon, reserviertFuer: reserviertFuer,
     phasenAuswahl: phasenAuswahl, freieTage: freieTage, verlegtSatz: verlegtSatz, gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     ostern: ostern, feiertag: feiertag, feiertagOrte: feiertagOrte, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,

@@ -11,7 +11,7 @@ def stufe(n): klick('.stufe button[data-nr="%d"]' % n); w(0.4)
 go('#/eintritt'); stufe(2); klick('.wahl-knopf', 'Auszubildende'); w(0.3)
 t = text('#ansicht')
 pruef('1: Kein Hinweis mehr, dass Kontor Schritte für die Ausbildung plant', 'plant für die Ausbildung' not in t and 'Kontor plant' not in t, t[:300])
-go('#/checklisten'); w(0.3)
+go('#/checklisten?tab=Eintritt&phase=alle'); w(0.3)
 t = text('#ansicht')
 pruef('1: Die Checkliste zeigt die drei Erinnerungen für Personal', all(x in t for x in ['Erinnerung: Ausbildungsvertrag bei der Kammer', 'Erinnerung: Ausbildungsplan', 'Erinnerung: Bei der Berufsschule anmelden']), t[:300])
 pruef('1: Die Erinnerungen lassen sich ausschalten', zahl('.vorlage[data-key="Eintrittihk"] .schalter') == 1)
@@ -35,7 +35,7 @@ pruef('5: Schritt Vertrag zeigt Schule, Ansprechperson und den Kasten', all(x in
 pruef('5: Keine Probezeit und keine Arbeitserlaubnis im Schülerpraktikum', not da('[data-pfad="e.probezeit"]') and not da('[data-pfad="e.erlaubnis"]'), t[:600])
 t = geburt('1940-01-01')
 pruef('5: Über 80 nur ein Hinweis', 'Bitte prüfe das Jahr' in t and not da('#f-e-geburt[aria-invalid="true"]'), t[:300])
-go('#/checklisten'); w(0.3); t = text('#ansicht')
+go('#/checklisten?tab=Eintritt&phase=alle'); w(0.3); t = text('#ansicht')
 pruef('5: Checkliste hat die Schritte für das Schülerpraktikum', 'Praktikumsvereinbarung mit der Schule' in t and 'nur Schülerpraktikum' in t)
 
 # 2. und 3. Arbeitszeit verteilen, Berufsschule

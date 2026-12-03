@@ -1148,6 +1148,28 @@
     gleich('IT sieht keine Gespräche im Kalender', L.termine(KD, '2026-11-30', '2026-12-31', H3).filter(function (x) { return x.art === 'gespraech'; }).length, 0);
   })();
 
+  gruppe('Feedback 22: Checklisten erst auswählen');
+  (function () {
+    var D = { vorlagen: KP.vorlagenStandard() };
+    var ph = L.clPhasen(D, 'Eintritt');
+    gleich('Eintritt: fünf Phasen, die erste ist „Vor dem ersten Tag“', [ph.length, ph[0].key, ph[0].name], [5, 'pre', 'Vor dem ersten Tag']);
+    wahr('Jede Phase hat einen Satz', ph.every(function (x) { return x.satz.length > 10; }));
+    gleich('Summe der Phasen = alle eingeschalteten Schritte', ph.reduce(function (a, x) { return a + x.anzahl; }, 0), D.vorlagen.Eintritt.filter(function (t) { return t.aktiv; }).length);
+    gleich('Pflicht gezählt', ph.reduce(function (a, x) { return a + x.pflicht; }, 0), D.vorlagen.Eintritt.filter(function (t) { return t.aktiv && t.pflicht; }).length);
+    D.vorlagen.Eintritt[0].aktiv = false;
+    var ph2 = L.clPhasen(D, 'Eintritt'), p0 = ph2.filter(function (x) { return x.key === D.vorlagen.Eintritt[0].phase; })[0];
+    wahr('Ausgeschaltet zählt als „aus“, nicht mehr mit', p0.aus === 1 && p0.gesamt === p0.anzahl + 1);
+    gleich('Austritt und Wechsel: Phasen in Reihenfolge', [L.clPhasen(D, 'Austritt').map(function (x) { return x.key; }), L.clPhasen(D, 'Wechsel').map(function (x) { return x.key; })], [['meldung', 'uebergabe', 'letzter', 'nach'], ['vor', 'tag', 'nach']]);
+    var sp = L.clSchritte(D, 'Schülerpraktikum'), keys = sp.map(function (x) { return x.t.key; });
+    wahr('Schülerpraktikum: weniger Schritte als der Eintritt', sp.length > 5 && sp.length < D.vorlagen.Eintritt.length);
+    wahr('Schülerpraktikum: ohne Vertrag und ohne Lohn-Anmeldung', keys.indexOf('vertrag') < 0 && keys.indexOf('elstam') < 0);
+    wahr('Schülerpraktikum: mit den eigenen Schritten', sp.some(function (x) { return x.t.bed === 'schueler'; }));
+    wahr('Schülerpraktikum: nichts nur für Werkstudenten oder Freelancer', !sp.some(function (x) { return x.t.bed === 'student' || x.t.bed === 'freelancer'; }));
+    wahr('Schülerpraktikum: die Nummern zeigen in die Eintritts-Liste', sp.every(function (x) { return D.vorlagen.Eintritt[x.i] === x.t; }));
+    gleich('Wahl: leer = erste Phase, „alle“ bleibt, Unsinn = erste', [L.clWahl(ph, ''), L.clWahl(ph, 'alle'), L.clWahl(ph, 'quatsch'), L.clWahl(ph, 'woche1')], ['pre', 'alle', 'pre', 'woche1']);
+    gleich('Wahl ohne Phasen: alle', L.clWahl([], ''), 'alle');
+  })();
+
   /* Ausgabe */
   var html = gruppen.map(function (g) {
     return '<h2>' + g.name + '</h2><ul>' + g.zeilen.map(function (z) { return '<li class="' + (z.ok ? 'ok' : 'fehler') + '">' + z.text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>'; }).join('') + '</ul>';

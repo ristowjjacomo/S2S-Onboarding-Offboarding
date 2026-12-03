@@ -2176,12 +2176,16 @@
   }
 
   /* ---------- Checklisten: Ausstattung je Team (Feedback 4) ---------- */
-  function sAusstattung(tabs) {
-    var hl = ui.clTeam || '';
-    return kopf('Checklisten', 'Hier legst du fest, welche Schritte zu einem Vorgang gehören und was jedes Team an Ausstattung bekommt.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
-      '<div class="werkzeug">' + chips(tabs, 'Ausstattung', 'clTab', 'Bereich wählen') + '</div>' +
+  function sAusstattung() {
+    var wahl = ui.clTeam === 'alle' ? 'alle' : (LISTEN.teams.indexOf(ui.clTeam) >= 0 ? ui.clTeam : LISTEN.teams[0]), hl = ui.clTeam && ui.clTeam !== 'alle' ? ui.clTeam : '';
+    var karten = LISTEN.teams.map(function (t) { var v = L.vorlage(d, t), teile = L.teileVon(v); return { key: t, name: t, satz: v.geraet || 'Kein Gerät', href: clLink('Ausstattung', '', t), stand: teile.length === 1 ? '1 Teil' : teile.length + ' Teile' }; });
+    karten.alleHref = clLink('Ausstattung', '', 'alle'); karten.alleStand = LISTEN.teams.length + ' Teams';
+    return kopf('Checklisten', 'Wähl oben die Checkliste und darunter das Team. Dann stellst du nur dessen Ausstattung ein.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
+      clTabs() +
+      clKarten(karten, wahl, 'Alle Teams', true) +
       '<div class="meldung info">' + icon('info') + '<span>Jedes Team hat eine feste Vorlage. Beim Eintritt zieht Kontor sie über das Team und gleicht sie mit dem Lager im zuständigen Büro ab. Änderungen gelten für neue Eintritte. Pflegen dürfen Personal und IT.</span></div>' +
-      '<ul class="vorlagen-teams">' + LISTEN.teams.map(function (t, i) {
+      '<ul class="vorlagen-teams' + (wahl === 'alle' ? '' : ' eins') + '">' + LISTEN.teams.map(function (t, i) {
+        if (wahl !== 'alle' && t !== wahl) return '';
         var v = L.vorlage(d, t), id = 'vt-' + i;
         return '<li class="karte polster vt' + (hl === t ? ' hervor' : '') + '" id="' + id + '" data-key="vt-' + esc(t) + '"><h2>' + esc(t) + '</h2>' +
           '<div class="feld"><label for="' + id + '-g">Gerät</label><select id="' + id + '-g" data-vorlage-team="' + esc(t) + '" data-vorlage-feld="geraet">' + LISTEN.geraeteWahl.map(function (w) { return '<option' + (w === v.geraet ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></div>' +
@@ -2189,6 +2193,7 @@
           '<div class="feld"><label for="' + id + '-s">Besondere Programme</label><input id="' + id + '-s" type="text" maxlength="120" value="' + esc(v.software || '') + '" data-vorlage-team="' + esc(t) + '" data-vorlage-feld="software" placeholder="keine"></div></li>';
       }).join('') + '</ul>';
   }
+
 
   /* ---------- Seite: Jedes Jahr wieder ---------- */
   var JAHR_ART = { unterweisung: 'Arbeitsschutz', vorsorge: 'Augenuntersuchung', imma: 'Immatrikulation', plan: 'Arbeitsplan' };
@@ -2215,33 +2220,57 @@
   }
 
   /* ---------- Seite: Checklisten ---------- */
-  function sChecklisten() {
-    var art = ui.clTab, liste = d.vorlagen[art] || [];
-    var laufend = d.vorgaenge.filter(function (v) { return v.art === art && L.stand(d, v).offen > 0; }).length;
-    var bezug = { Eintritt: 'ersten Arbeitstag', Austritt: 'letzten Arbeitstag', Wechsel: 'Tag des Wechsels' }[art];
-    var tabs = ['Eintritt', 'Austritt', 'Wechsel'].map(function (t) { return { w: t, t: t, n: d.vorlagen[t].filter(function (s) { return s.aktiv; }).length }; }).concat([{ w: 'Ausstattung', t: 'Ausstattung je Team', n: LISTEN.teams.length }]);
-    if (art === 'Ausstattung') return sAusstattung(tabs);
-    return kopf('Checklisten', 'Hier legst du fest, welche Schritte zu einem Vorgang gehören und wann sie dran sind.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
-      '<div class="werkzeug">' + chips(tabs, art, 'clTab', 'Vorgangsart wählen') + '</div>' +
-      '<div class="meldung info">' + icon('info') + '<span>Änderungen gelten sofort für alle Zeitpläne' + (laufend ? ', auch für ' + (laufend === 1 ? 'den einen laufenden ' + art : 'die ' + laufend + ' laufenden ' + (art === 'Wechsel' ? 'Wechsel' : art + 'e')) : '') + '. Gezählt wird ab dem ' + bezug + ', wenn nichts anderes dabeisteht. Schritte mit „Pflicht“ gibt das Gesetz vor, ein Klick zeigt den Grund. Mit dem Schalter nimmst du einen Schritt heraus, mit Minus und Plus verschiebst du ihn um einen Tag.</span></div>' +
-      '<section class="karte"><ul class="vorlagen">' + L.PHASEN[art].map(function (ph) {
-        var drin = liste.map(function (t, i) { return { t: t, i: i }; }).filter(function (x) { return x.t.phase === ph[0]; })
-          .sort(function (a, b) { var o = { meldung: 0, '': 1, probezeit: 2 }; return (o[a.t.ab || ''] - o[b.t.ab || '']) || (a.t.tage - b.t.tage) || (a.i - b.i); });
-        if (!drin.length) return '';
-        return '<li class="gruppe ph-kopf" data-key="clph-' + art + ph[0] + '"><span>' + esc(ph[1]) + '</span><span class="ph-zeit">' + schritteWort(drin.filter(function (x) { return x.t.aktiv; }).length) + '</span></li>' + drin.map(function (x) {
-          var t = x.t, i = x.i;
-          return '<li class="vorlage' + (t.aktiv ? '' : ' aus') + '" data-key="' + art + t.key + '">' +
-            '<button type="button" class="schalter' + (t.aktiv ? ' an' : '') + '" role="switch" aria-checked="' + t.aktiv + '" aria-label="' + esc(t.text) + (t.aktiv ? ' ausschalten' : ' einschalten') + '" data-akt="clSchalter" data-nr="' + i + '"><span></span></button>' +
-            '<div class="vorlage-mitte"><strong>' + esc(t.text) + '</strong><span class="schritt-meta">' + pille(WER_LANG[t.wer], t.wer) + (t.pflicht ? pflichtKnopf(t.pflicht, t.text) : '') + (t.wo === 'Kenjo' ? '<span class="ort-kenjo">in Kenjo erledigen</span>' : '') +
-              (t.bed ? '<span class="bedingung">' + LISTEN.bedingung[t.bed] + '</span>' : '') + (t.aktiv ? '' : '<span class="bedingung">ausgeschaltet</span>') + '</span>' +
-              (t.hilfe ? '<span class="vorlage-warum"><b>Warum?</b> ' + esc(t.hilfe) + '</span>' : '') + '</div>' +
-            '<div class="tage">' +
-              '<button type="button" class="rund klein" data-akt="clTage" data-nr="' + i + '" data-um="-1" aria-label="' + esc(t.text) + ': einen Tag früher">' + icon('minus') + '</button>' +
-              '<span class="tage-text">' + L.wannText(t) + '</span>' +
-              '<button type="button" class="rund klein" data-akt="clTage" data-nr="' + i + '" data-um="1" aria-label="' + esc(t.text) + ': einen Tag später">' + icon('plus') + '</button>' + '</div></li>';
-        }).join('');
-      }).join('') + '</ul></section>';
+  function clLink(tab, phase, team) { return '#/checklisten?tab=' + encodeURIComponent(tab) + (phase ? '&phase=' + encodeURIComponent(phase) : '') + (team ? '&team=' + encodeURIComponent(team) : ''); }
+  function clTabs() {
+    var tabs = L.CL_ARTEN.map(function (t) { return { w: t, t: t, n: L.clSchritte(d, t).filter(function (x) { return x.t.aktiv; }).length }; }).concat([{ w: 'Ausstattung', t: 'Ausstattung je Team', n: LISTEN.teams.length }]);
+    return '<div class="werkzeug"><div class="chips" role="group" aria-label="Checkliste wählen">' + tabs.map(function (x) {
+      var an = ui.clTab === x.w;
+      return '<a class="chip' + (an ? ' an' : '') + '" href="' + clLink(x.w) + '"' + (an ? ' aria-current="page"' : '') + '>' + esc(x.t) + ' <span class="chip-zahl">' + x.n + '</span></a>';
+    }).join('') + '</div></div>';
   }
+  /* Karten wie die Phasen im Zeitplan. Am Handy wischbar. */
+  function clKarten(karten, wahl, alleText, team) {
+    return '<div class="phasen-box cl-phasen' + (team ? ' cl-teams' : '') + '" id="cl-phasen"><ol class="phasen" aria-label="Erst auswählen, dann einstellen">' + karten.map(function (x, i) {
+      var an = wahl === x.key;
+      return '<li class="phase' + (an ? ' gewaehlt' : '') + '" data-key="clk-' + esc(x.key) + '"><a href="' + x.href + '"' + (an ? ' aria-current="true"' : '') + '>' + (team ? '' : '<span class="phase-nr">' + (i + 1) + '</span>') + '<span class="phase-text"><strong>' + esc(x.name) + '</strong>' +
+        '<span class="cl-satz">' + esc(x.satz) + '</span><span class="phase-stand">' + x.stand + '</span></span></a></li>';
+    }).join('') + '<li class="phase alle' + (wahl === 'alle' ? ' gewaehlt' : '') + '" data-key="clk-alle"><a href="' + karten.alleHref + '"' + (wahl === 'alle' ? ' aria-current="true"' : '') + '><span class="phase-nr">' + icon('liste') + '</span><span class="phase-text"><strong>' + alleText + '</strong><span class="cl-satz">Für alle, die doch die ganze Liste wollen.</span><span class="phase-stand">' + karten.alleStand + '</span></span></a></li></ol></div>';
+  }
+  function clZeile(art, t, i) {
+    return '<li class="vorlage' + (t.aktiv ? '' : ' aus') + '" data-key="' + art + t.key + '">' +
+      '<button type="button" class="schalter' + (t.aktiv ? ' an' : '') + '" role="switch" aria-checked="' + t.aktiv + '" aria-label="' + esc(t.text) + (t.aktiv ? ' ausschalten' : ' einschalten') + '" data-akt="clSchalter" data-nr="' + i + '"><span></span></button>' +
+      '<div class="vorlage-mitte"><strong>' + esc(t.text) + '</strong><span class="schritt-meta">' + pille(WER_LANG[t.wer], t.wer) + (t.pflicht ? pflichtKnopf(t.pflicht, t.text) : '') + (t.wo === 'Kenjo' ? '<span class="ort-kenjo">in Kenjo erledigen</span>' : '') +
+        (t.bed ? '<span class="bedingung">' + LISTEN.bedingung[t.bed] + '</span>' : '') + (t.aktiv ? '' : '<span class="bedingung">ausgeschaltet</span>') + '</span>' +
+        (t.hilfe ? '<span class="vorlage-warum"><b>Warum?</b> ' + esc(t.hilfe) + '</span>' : '') + '</div>' +
+      '<div class="tage">' +
+        '<button type="button" class="rund klein" data-akt="clTage" data-nr="' + i + '" data-um="-1" aria-label="' + esc(t.text) + ': einen Tag früher">' + icon('minus') + '</button>' +
+        '<span class="tage-text">' + L.wannText(t) + '</span>' +
+        '<button type="button" class="rund klein" data-akt="clTage" data-nr="' + i + '" data-um="1" aria-label="' + esc(t.text) + ': einen Tag später">' + icon('plus') + '</button>' + '</div></li>';
+  }
+  function sChecklisten() {
+    var art = L.CL_ARTEN.indexOf(ui.clTab) >= 0 || ui.clTab === 'Ausstattung' ? ui.clTab : 'Eintritt';
+    if (art === 'Ausstattung') return sAusstattung();
+    var basis = L.clBasis(art), schritte = L.clSchritte(d, art), phasen = L.clPhasen(d, art), wahl = L.clWahl(phasen, ui.clPhase);
+    var laufend = d.vorgaenge.filter(function (v) { return v.art === basis && L.stand(d, v).offen > 0; }).length;
+    var bezug = { Eintritt: 'ersten Arbeitstag', Austritt: 'letzten Arbeitstag', Wechsel: 'Tag des Wechsels' }[basis];
+    var karten = phasen.map(function (x) { return { key: x.key, name: x.name, satz: x.satz, href: clLink(art, x.key), stand: schritteWort(x.anzahl) + (x.pflicht ? ', davon ' + x.pflicht + ' Pflicht' : '') + (x.aus ? ' · ' + x.aus + ' aus' : '') }; });
+    karten.alleHref = clLink(art, 'alle');
+    karten.alleStand = schritteWort(schritte.filter(function (x) { return x.t.aktiv; }).length) + ', davon ' + schritte.filter(function (x) { return x.t.aktiv && x.t.pflicht; }).length + ' Pflicht';
+    var sortiert = function (drin) { return drin.slice().sort(function (a, b) { var o = { meldung: 0, '': 1, probezeit: 2 }; return (o[a.t.ab || ''] - o[b.t.ab || '']) || (a.t.tage - b.t.tage) || (a.i - b.i); }); };
+    var zeigen = (wahl === 'alle' ? phasen : phasen.filter(function (x) { return x.key === wahl; })).map(function (ph) {
+      var drin = sortiert(schritte.filter(function (x) { return x.t.phase === ph.key; }));
+      return (wahl === 'alle' ? '<li class="gruppe ph-kopf" data-key="clph-' + art + ph.key + '"><span>' + esc(ph.name) + '</span><span class="ph-zeit">' + schritteWort(ph.anzahl) + '</span></li>' : '') + drin.map(function (x) { return clZeile(basis, x.t, x.i); }).join('');
+    }).join('');
+    var gewaehlt = phasen.filter(function (x) { return x.key === wahl; })[0];
+    return kopf('Checklisten', 'Wähl oben die Checkliste und darunter die Phase. Dann stellst du nur die Schritte dieser Phase ein.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
+      clTabs() +
+      (art === 'Schülerpraktikum' ? '<div class="meldung info">' + icon('info') + '<span>Das Schülerpraktikum nutzt die Checkliste des Eintritts. Hier stehen nur die Schritte, die dafür gelten. Was du hier änderst, gilt auch beim Eintritt.</span></div>' : '') +
+      clKarten(karten, wahl, 'Alle Phasen') +
+      '<section class="karte cl-liste" aria-labelledby="cl-titel"><header class="karte-kopf"><div><h2 id="cl-titel">' + (gewaehlt ? esc(gewaehlt.name) : 'Alle Phasen') + '</h2><p>' + (gewaehlt ? esc(gewaehlt.satz) + ' ' : '') +
+        'Änderungen gelten sofort für alle Zeitpläne' + (laufend ? ', auch für ' + (laufend === 1 ? 'den einen laufenden ' + basis : 'die ' + laufend + ' laufenden ' + (basis === 'Wechsel' ? 'Wechsel' : basis + 'e')) : '') + '. Gezählt wird ab dem ' + bezug + '. Mit dem Schalter nimmst du einen Schritt heraus, mit Minus und Plus verschiebst du ihn um einen Tag.</p></div></header>' +
+        (zeigen ? '<ul class="vorlagen">' + zeigen + '</ul>' : leer('liste', 'In dieser Phase gibt es keinen Schritt.')) + '</section>';
+  }
+
 
   /* Welche laufenden Vorgänge trifft eine Änderung an der Checkliste? */
   function clBetroffen(art, key) {
@@ -3140,7 +3169,7 @@
     },
     /* Checklisten */
     clSchalter: function (el) {
-      var art = ui.clTab, t = d.vorlagen[art][Number(el.dataset.nr)], wen = clBetroffen(art, t.key);
+      var art = L.clBasis(ui.clTab), t = d.vorlagen[art][Number(el.dataset.nr)], wen = clBetroffen(art, t.key);
       var tun = function () {
         var vorher = merke(); t.aktiv = !t.aktiv; speichern(); zeichne();
         toast('„' + t.text + '“ ' + (t.aktiv ? 'gehört wieder zu allen Zeitplänen.' : 'ist aus allen Zeitplänen herausgenommen.'), t.aktiv ? 'ok' : 'info', zurueckAuf(vorher));
@@ -3150,7 +3179,7 @@
         inhalt: dl([['Schritt', t.text], ['Zuständig', WER_LANG[t.wer]], t.pflicht && t.aktiv ? ['Achtung', 'Diesen Schritt gibt das Gesetz vor.'] : null, ['Betrifft', wen.join(', ') || 'gerade keinen laufenden Vorgang']]) + '<p class="modal-danach">Künftige Vorgänge bekommen die Änderung ebenfalls. Mit dem Schalter machst du sie jederzeit rückgängig.</p>', ok: tun });
     },
     clTage: function (el) {
-      var art = ui.clTab, t = d.vorlagen[art][Number(el.dataset.nr)], um = Number(el.dataset.um);
+      var art = L.clBasis(ui.clTab), t = d.vorlagen[art][Number(el.dataset.nr)], um = Number(el.dataset.um);
       if (Math.abs(t.tage + um) > 120) { toast('Mehr als 120 Tage Abstand gehen nicht. Bitte trage höchstens 120 ein.', 'info'); return; }
       if (t.ab === 'meldung' && t.tage + um < 0) { toast('Früher als am Tag der Meldung geht es nicht.', 'info'); return; }
       var wen = clBetroffen(art, t.key);
@@ -3469,7 +3498,8 @@
       var gb = hole(SP.SCHLUESSEL.geraeteBuero);
       if (!teile[1] && gb && (LISTEN.bueros.indexOf(gb) >= 0 || gb === 'Homeoffice')) gSetzeLink({ buero: [gb] });
     }
-    if (route.seite === 'checklisten' && q.get('tab')) { ui.clTab = q.get('tab'); ui.clTeam = q.get('team') || ''; try { history.replaceState(null, '', '#/checklisten'); } catch (err) { /* geht auch ohne */ } }
+    /* Checkliste, Phase und Team stehen in der Adresse. So geht die Zurück-Taste. */
+    if (route.seite === 'checklisten') { ui.clTab = q.get('tab') || 'Eintritt'; ui.clPhase = q.get('phase') || ''; ui.clTeam = q.get('team') || ''; }
     if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { entwurfFuer('a', pid); }
     if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { entwurfFuer('x', pid); }
     /* Wer die Rolle wechselt, sieht nicht den offenen Entwurf einer anderen Person im Formular. */
