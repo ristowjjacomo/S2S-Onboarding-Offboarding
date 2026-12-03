@@ -1307,7 +1307,7 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
 .fb-tabelle td .btn { margin: -7px 0 -7px 10px; vertical-align: middle; }
 .fb-tabelle td { vertical-align: middle; }
 .fb-tabelle .fb-ort { width: 1%; text-align: right; font-weight: 400; }
-.fb-wert { font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.fb-wert { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .fb-wert.verdeckt { letter-spacing: .04em; color: var(--leise); }
 .fehlt-wert { color: var(--warn-text); font-weight: 600; }
 .fb-tabelle .leise { color: var(--leise); font-weight: 400; }
@@ -1337,7 +1337,6 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
 .meldung.ruhig > .ic { color: var(--akzent-text); }
 .meldung.ruhig .link-knopf { font-size: inherit; vertical-align: baseline; text-decoration: underline; }
 .entwurf-liste { list-style: none; margin: 0; padding: 0; gap: 12px; }
-.entwurf-zeile { grid-template-columns: 44px minmax(0, 1.3fr) minmax(120px, .5fr) minmax(0, 1.5fr) auto; align-items: center; }
 .entwurf-bild { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--akzent-weich); color: var(--akzent-text); }
 .entwurf-bild.t-warn { background: var(--warn-weich, var(--flaeche2)); color: var(--warn-text, var(--text)); }
 .entwurf-bild.t-info { background: var(--info-weich, var(--flaeche2)); color: var(--info-text, var(--text)); }
@@ -1615,4 +1614,28 @@ body.abgemeldet .leiste { justify-content: flex-end; }
   .g-orte .g-tabelle, .g-orte .g-ort .hinweis { display: none; }
   .g-ort-kopf { margin: 0; padding: 14px 16px; min-height: 48px; align-items: center; }
   .vorlagen-teams { grid-template-columns: 1fr; }
+}
+
+/* ---------- Entwürfe in den Vorgängen (Feedback 14) ---------- */
+.vorgang-zeile.entwurf-zeile { border: 1.5px dashed var(--akzent-linie, var(--linie)); background: var(--flaeche); box-shadow: none; }
+.vorgang-zeile.entwurf-zeile.klickbar { cursor: pointer; }
+.vorgang-zeile.entwurf-zeile.klickbar:hover { border-color: var(--akzent); }
+.vorgang-zeile.entwurf-zeile .entwurf-bild { width: 40px; height: 40px; border-radius: 12px; }
+.entwurf-name { all: unset; font-weight: 600; font-size: 15px; color: var(--text); cursor: pointer; border-radius: 6px; }
+.entwurf-name:hover { text-decoration: underline; }
+.entwurf-name:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; }
+.vorgang-zeile .z-haupt .entwurf-name { display: inline; }
+.entwurf-zeile .z-stand { gap: 6px; }
+.entwurf-zeile .entwurf-weg { align-self: flex-start; margin-top: 2px; padding-left: 0; }
+.entwurf-zeile .entwurf-warn { margin-top: 4px; font-size: 12.5px; }
+.phase-marke.entwurf { border: 1px dashed var(--akzent-linie, var(--linie)); box-shadow: none; }
+.mensch-entwurf .mensch-unter { white-space: normal; overflow: visible; }
+.mensch.mensch-entwurf { border: 1.5px dashed var(--akzent-linie, var(--linie)); box-shadow: none; width: 100%; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+div.mensch.mensch-entwurf { cursor: default; }
+.mensch.mensch-entwurf:hover { border-color: var(--akzent); }
+.mensch-entwurf .entwurf-bild { display: grid; place-items: center; }
+.mensch-art.m-neutral { color: var(--leise); }
+.kpi.entwurf .kpi-wert { color: var(--leise); }
+@media (max-width: 700px) {
+  .entwurf-zeile .z-stand { flex-wrap: wrap; }
 }

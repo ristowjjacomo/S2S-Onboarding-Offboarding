@@ -18,7 +18,7 @@ def suche(q):
 def nav(): return liste('#nav .nav-punkt > span:not(.nav-zahl)')
 def zeilen_vorgaenge():
     go('#/vorgaenge?filter=Alle'); w(0.4)
-    return zahl('#ansicht .vorgang-zeile')
+    return zahl('#ansicht .vorgang-zeile:not(.entwurf-zeile)')
 def kalender_namen():
     go('#/kalender'); w(0.4)
     return ev("[...document.querySelectorAll('#ansicht [href^=\"#/vorgang/\"]')].map(a => a.getAttribute('href'))")

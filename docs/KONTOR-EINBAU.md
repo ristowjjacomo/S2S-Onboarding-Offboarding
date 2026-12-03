@@ -42,7 +42,7 @@ Der Prototyp hält alles in einem Objekt. In Kontor verteilt es sich auf die Sys
 | `vorlagen` | Schritte je Vorgangsart mit Zuständigkeit, Abstand in Tagen, Bedingung, Pflicht | Gibt es heute nirgends. Siehe Kapitel 4 | Personal |
 | `einstellungen` | Vollzeit-Stunden, Urlaubstage, Stammbüro je Unternehmen (`stammbuero`) | Kenjo oder Kontor-Einstellungen | Personal |
 | `personen` | Zuständiges Büro (`buero`), Begründung bei Abweichung (`bueroGrund`) | Graph: `officeLocation`, Begründung in der Liste der Personalansicht | Personal. Vier Werte: Fürth, Wismar, Paphos, Tbilisi |
-| Entwürfe | Angefangene Formulare | Je angemeldeter Person | Personalansicht |
+| Entwürfe | Angefangene Formulare mit Ersteller (`von`: Rolle, Person, Unternehmen), Schritt, letztes Feld, Zeitpunkt | Liste der Personalansicht, damit Personal auch Entwürfe aus anderen Browsern sieht | Personalansicht. Sichtbar für Ersteller, Personal und Geschäftsführung. Ein angefangener Austritt bleibt so vertraulich. |
 
 Jede Person gehört zu genau einem Büro, auch im Homeoffice. Von dort kommt die Ausstattung, dort wird abgerechnet. Die Regel (Stammbüro, Vorschlag, wann eine Begründung nötig ist, Verschieben statt bestellen) steht in `js/logik.js` (`stammbuero`, `bueroVorschlag`, `bueroGrundNoetig`, `verschiebenVorschlag`) und ist getestet.
 

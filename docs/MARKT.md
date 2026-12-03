@@ -489,6 +489,48 @@ Was der Klick-Prototyp aus Kapitel 5 schon umsetzt, wo er bewusst abweicht und w
 - **Abgleich mit Kenjo.** Webhooks sind nicht belegt. Für den Einbau ist ein Abgleich im Takt die sichere Annahme. Die API steht laut Preisseite nur im Tarif Connect zur Verfügung. Welchen Tarif das Unternehmen hat, ist zu klären.
 - **Elektronische Unterschrift.** Der Prototyp zeigt nur den Stand des Vertrags (versendet, unterschrieben). Die Unterschrift selbst bleibt beim Signaturanbieter oder in Kenjo.
 
+## 7. Vor dem Eintritt: Stellen und Bewerbungen
+
+Recherche vom 03.12.2026. Personio ließ sich wieder nur über Suchauszüge lesen.
+
+### So lösen es andere
+
+- **Kenjo** (das Werkzeug, über das heute die Bewerbungen kommen)
+  - Eine Stelle hat Titel, Firma, Abteilung, Büro, Art der Anstellung und eine Beschreibung. ([Stelle anlegen](https://help.kenjo.io/en/articles/597228-create-a-job-opening))
+  - Bewerbungen laufen durch eine Pipeline mit eigenen Stufen. Karten lassen sich ziehen. ([Pipeline](https://help.kenjo.io/en/articles/597224-set-up-job-opening-recruiting-pipelines))
+  - Bewerten geht über Scorecards. ([Scorecards](https://help.kenjo.io/en/articles/597220-review-and-score-candidate-profiles))
+  - Zum Hiring Team gehören Hiring Manager und Hiring Member. Für jede Person lässt sich einzeln einstellen, ob sie sehen, bewerten, kommentieren, die Stufe wechseln, einstellen oder ablehnen darf. ([Hiring Team](https://help.kenjo.io/en/articles/597230-set-up-a-hiring-team))
+  - Aus einer eingestellten Person wird ein Mitarbeiterprofil. Abgelehnte Bewerbungen löscht oder anonymisiert man von Hand. Eine automatische Frist ist nicht dokumentiert. ([Löschen](https://help.kenjo.io/en/articles/597216-delete-or-anonymize-candidate-data))
+  - Die Karriereseite liegt bei Kenjo. Über die API lassen sich offene Stellen lesen und Bewerbungen anlegen. ([Karriereseite](https://help.kenjo.io/en/articles/597239-set-up-a-career-site-with-kenjo), [API](https://help.kenjo.io/en/articles/597386-build-a-custom-career-site-with-api))
+- **Personio**
+  - Bewerbungen durchlaufen Phasen. ([Phasen](https://support.personio.de/hc/en-us/articles/207150429))
+  - In der Phase „Eingestellt“ legt Personio das Mitarbeiterprofil an, mit dem Status „Onboarding“. ([Einstellung](https://support.personio.de/hc/en-us/articles/360000751198))
+  - Einen Talentpool gibt es nur als Kategorie. ([Talentpool](https://support.personio.de/hc/de/articles/360000721058))
+- **Factorial**
+  - Eine Pipeline je Stelle. „Hired“ macht die Person zum Mitarbeiter und startet das Onboarding. ([Pipeline](https://help.factorialhr.com/about-the-hiring-pipeline))
+  - Rollen im Hiring Team: Owner, Recruiter, Hiring Manager, Reviewer. ([Rollen](https://help.factorialhr.com/en_US/understanding-hiring-team-roles))
+  - Für Bewerberdaten gibt es eine Aufbewahrungsgrenze. 30 Tage vorher erinnert Factorial daran, die Einwilligung einzuholen. ([Einwilligung](https://factorialhr.de/product-launches/gdpr-consent-reminders-for-candidates))
+- **JOIN**
+  - Eine Aufbewahrungsfrist gilt für das ganze Konto. Die Einwilligung der Bewerber wird eigens abgefragt. ([Frist](https://join.com/en/glossary/candidate-data-retention), [Einwilligung](https://help.join.com/legal-and-data-privacy/candidate-consent))
+
+### Was das Recht vorgibt
+
+- Wer sich benachteiligt fühlt, muss Ansprüche binnen 2 Monaten schriftlich geltend machen ([§ 15 Abs. 4 AGG](https://www.gesetze-im-internet.de/agg/__15.html)) und dann binnen 3 Monaten klagen ([§ 61b ArbGG](https://www.gesetze-im-internet.de/arbgg/__61b.html)). Daraus ergibt sich die übliche Praxis, Unterlagen abgelehnter Bewerbungen nach etwa 6 Monaten zu löschen. ([Übersicht](https://www.dr-datenschutz.de/aufbewahrungsfrist-wann-sind-bewerbungen-zu-loeschen/))
+- Länger aufbewahren, etwa in einem Talentpool, geht nur mit ausdrücklicher Einwilligung. ([Hamburger Datenschutzbeauftragter, 06.06.2024](https://datenschutz-hamburg.de/fileadmin/user_upload/HmbBfDI/Datenschutz/Informationen/240606_Information_Bewerberdatenschutz_und_Recruiting.pdf))
+- Stellen sind neutral auszuschreiben ([§ 11 AGG](https://www.gesetze-im-internet.de/agg/__11.html) mit den Merkmalen aus [§ 1 AGG](https://www.gesetze-im-internet.de/agg/__1.html)). Schon „junges, dynamisches Team“ kann ein Indiz für eine Benachteiligung wegen des Alters sein. ([BAG 8 AZR 406/14](https://www.bundesarbeitsgericht.de/entscheidung/8-azr-406-14/))
+
+### Was der Prototyp daraus macht
+
+| Thema | Markt | Prototyp |
+|---|---|---|
+| Stufen | frei wählbare Pipeline | feste Stufen: Eingegangen, Ansehen, Gespräch, Zweites Gespräch, Zusage, Absage. Weniger Einstellungen, gleicher Ablauf für alle. |
+| Bewerten | Scorecards, Sterne | nur „Passt“, „Passt nicht“, „Unsicher“, immer mit Begründung und Hinweis auf das AGG. Zahlen täuschen eine Genauigkeit vor, die es nicht gibt. |
+| Rechte | je Person einstellbar | fest: Personal entscheidet, die Teamleitung schätzt ein und kommentiert, IT, Hardware und Lohn sehen nichts. |
+| Übergang zum Onboarding | „Eingestellt“ legt ein Profil an | „Zusage geben“ legt einen vorausgefüllten Entwurf „Neuer Eintritt“ an und reserviert die Ausstattung. Angelegt wird erst nach dem Prüfen. |
+| Löschfrist | von Hand (Kenjo) oder kontoweit (JOIN, Factorial) | Kontor zeigt „Wird am … gelöscht“, 6 Monate nach der Absage. Talentpool nur mit Einwilligung. |
+| Bewerbungseingang | Karriereseite | bleibt bei Kenjo. Im Prototyp sind die Bewerbungen nur nachgebildet. Lebenslauf und Anhänge bleiben in Kenjo, Kontor verlinkt nur. |
+| Ausstattung | nicht Teil des Recruitings | Schon an der Stelle zeigt Kontor die Ausstattung aus der Team-Vorlage und ob sie im Büro da ist. So ist früh klar, was gekauft werden muss. |
+
 ---
 
 ## Quellen

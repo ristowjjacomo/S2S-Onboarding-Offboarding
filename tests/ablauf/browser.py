@@ -12,7 +12,7 @@ BASE = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].startswith('http') else 
 WURZEL = BASE.rsplit('/', 1)[0]
 NUR = [a for a in sys.argv[1:] if not a.startswith('http')]
 NUR = NUR[0].split(',') if NUR else ['chrome', 'firefox', 'webkit', 'iphone', 'android']
-SEITEN = ['uebersicht', 'vorgaenge', 'vorgang/1', 'kalender', 'personen', 'person/1', 'eintritt', 'austritt', 'wechsel', 'entwuerfe', 'geraete', 'wiederkehrend', 'checklisten', 'einstellungen']
+SEITEN = ['uebersicht', 'vorgaenge', 'vorgang/1', 'kalender', 'personen', 'person/1', 'eintritt', 'austritt', 'wechsel', 'geraete', 'wiederkehrend', 'checklisten', 'einstellungen']
 erg = []
 
 def pruef(name, ok, info=''):
@@ -114,9 +114,9 @@ def lauf(pw, name):
     s.click('.form-fuss .primaer'); s.wait_for_selector('.modal'); s.click('.modal .primaer'); s.wait_for_timeout(600)
     pruef(P('Wechsel: gemeldet'), daten("d.vorgaenge.length") == n + 1 and daten("d.vorgaenge[d.vorgaenge.length - 1].art") == 'Wechsel')
     # Entwürfe
-    go('#/eintritt'); s.fill('#f-e-vorname', 'Halb'); stufe(2); s.fill('#f-e-eintritt', '2027-04-01'); go('#/entwuerfe')
+    go('#/eintritt'); s.fill('#f-e-vorname', 'Halb'); stufe(2); s.fill('#f-e-eintritt', '2027-04-01'); go('#/vorgaenge?filter=Entw%C3%BCrfe')
     pruef(P('Entwürfe: der angefangene Eintritt steht in der Liste'), s.locator('.entwurf-zeile', has_text='Eintritt von Halb').count() == 1 and breit())
-    s.locator('.entwurf-zeile', has_text='Eintritt von Halb').locator('[data-akt=entwurfAuf]').click(); s.wait_for_timeout(600)
+    s.locator('.entwurf-zeile', has_text='Eintritt von Halb').locator('.entwurf-name').click(); s.wait_for_timeout(600)
     pruef(P('Entwürfe: Weitermachen im selben Schritt, Eingaben da'), s.locator('#stufe-titel').inner_text() == 'Vertrag' and s.input_value('#f-e-eintritt') == '2027-04-01', s.locator('#stufe-titel').inner_text())
     # Fragebogen
     frisch(); rolle('Neu', 2)

@@ -127,7 +127,7 @@
     try { var x = JSON.parse(roh); if (x && Array.isArray(x.liste)) return { liste: x.liste, akt: Object.assign({ e: '', a: '', x: '' }, x.akt) }; } catch (err) { /* kein Entwurf */ }
     return { liste: roh === null ? [beispielEntwurf()] : [], akt: { e: '', a: '', x: '' } };
   }
-  /* Damit die Seite „Entwürfe“ beim ersten Öffnen nicht leer ist, liegt ein angefangener Eintritt bereit. Wer ihn löscht, ist ihn los. */
+  /* Damit unter „Vorgänge“ gleich ein Entwurf zu sehen ist, liegt ein angefangener Eintritt bereit. Wer ihn löscht, ist ihn los. */
   function beispielEntwurf() {
     var f = Object.assign(leerE(), { step: 4, vorname: 'Frieda', nachname: 'Lorenz', privatMail: 'frieda.lorenz@beispiel.example', art: 'teilzeit', typ: 'Mitarbeiter', eintritt: '2027-02-01', probezeit: 6, stunden: 30, tageZahl: 4, unternehmen: LISTEN.unternehmen[0] });
     return { id: 'beispiel', beispiel: true, art: 'e', f: f, v: { 1: true, 2: true, 3: true }, seit: L.plusTage ? L.plusTage(HEUTE, -5) : HEUTE, am: L.plusTage ? L.plusTage(HEUTE, -2) : HEUTE, ms: 0, zeit: '16:42', feld: 'f-e-team' };
@@ -151,7 +151,7 @@
       if (!angefangen(ui[art], F_LEER[art])) { if (i >= 0) liste.splice(i, 1); EN.akt[art] = ''; EN.zeit[art] = ''; return; }
       if (i < 0) {
         id = EN.akt[art] = id || 'n' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-        liste.push({ id: id, art: art, f: JSON.parse(js), v: ui[art + 'Versuch'], seit: HEUTE, am: HEUTE, ms: Date.now(), zeit: uhr(), feld: '' });
+        liste.push({ id: id, art: art, f: JSON.parse(js), v: ui[art + 'Versuch'], seit: HEUTE, am: HEUTE, ms: Date.now(), zeit: uhr(), feld: '', von: entwurfVon() });
         i = liste.length - 1;
       }
       var n = liste[i];
@@ -177,7 +177,7 @@
   /* ---------- Bausteine ---------- */
   var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', heute: 'akzent', bald: 'warn', geplant: 'neutral',
     kommt: 'akzent', geht: 'warn', aktiv: 'ok', wechselt: 'info', weg: 'neutral',
-    Frei: 'neutral', Reserviert: 'akzent', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Unterwegs: 'info', 'Unterwegs zwischen Büros': 'info', Ausgegeben: 'ok', 'Rückgabe offen': 'err', vorhanden: 'ok', bestellen: 'warn',
+    Frei: 'neutral', Reserviert: 'akzent', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Unterwegs: 'info', 'Unterwegs zwischen Büros': 'info', Ausgegeben: 'ok', 'Rückgabe offen': 'err', vorhanden: 'ok', bestellen: 'warn', Entwurf: 'neutral',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral', Lohn: 'neutral' };
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
@@ -549,7 +549,7 @@
   }
   function entwurfMarke(art) {
     var andere = leseEntwuerfe().liste.filter(function (n) { return n.art === art && n.id !== EN.akt[art]; }).length;
-    var mehr = andere ? '<a class="btn still klein" id="entwurf-mehr" href="#/entwuerfe">' + icon('entwurf') + (andere === 1 ? '1 ' + (angefangen(ui[art], F_LEER[art]) ? 'weiterer ' : '') + 'Entwurf' : andere + ' ' + (angefangen(ui[art], F_LEER[art]) ? 'weitere ' : '') + 'Entwürfe') + '</a>' : '';
+    var mehr = andere ? '<a class="btn still klein" id="entwurf-mehr" href="#/vorgaenge?filter=Entw%C3%BCrfe">' + icon('entwurf') + (andere === 1 ? '1 ' + (angefangen(ui[art], F_LEER[art]) ? 'weiterer ' : '') + 'Entwurf' : andere + ' ' + (angefangen(ui[art], F_LEER[art]) ? 'weitere ' : '') + 'Entwürfe') + '</a>' : '';
     if (!angefangen(ui[art], F_LEER[art])) return mehr;
     return mehr + '<div class="entwurf-marke">' + icon('entwurf') + '<span><strong>' + esc(entwurfName(art, ui[art])) + '</strong><small>Entwurf, begonnen am ' + L.de(EN.seit[art] || HEUTE) + '</small></span>' +
       '<button type="button" class="btn still klein" data-akt="neuerEntwurf" data-art="' + art + '" title="Dieser Entwurf bleibt liegen, und du fängst ein leeres Formular an.">' + icon('plus') + 'Neu anfangen</button></div>';
@@ -632,7 +632,7 @@
   /* ---------- Rahmen: Menü, Suche, Thema ---------- */
   var NAV = [
     ['fragebogen', 'Mein Fragebogen', 'entwurf'], ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
-    ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'], ['entwuerfe', 'Entwürfe', 'entwurf'],
+    ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
   ];
   var TITEL = { anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
@@ -640,8 +640,8 @@
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
     var zz = L.zahlen(d), meine = zz.ueber + zz.heute, offen = zz.offen;
-    var ne = leseEntwuerfe().liste.length;
-    var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen, 'offene Vorgänge'], entwuerfe: [ne, ne === 1 ? 'angefangenes Formular' : 'angefangene Formulare'] };
+    var ne = sichtbareEntwuerfe().length;
+    var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen + ne, ne ? 'offene Vorgänge und Entwürfe' : 'offene Vorgänge'] };
     var sichtbar = NAV.filter(function (n, i) { return n[0] === '-' ? NAV.slice(i + 1).some(function (m, j, rest) { return m[0] !== '-' && navDarf(m[0]) && !rest.slice(0, j).some(function (x) { return x[0] === '-'; }); }) : navDarf(n[0]); });
     var html = sichtbar.map(function (n) {
       if (n[0] === '-') return '<div class="nav-gruppe">' + n[1] + '</div>';
@@ -728,6 +728,11 @@
       if (L.darfPerson(d, p) && (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen).toLowerCase().indexOf(q) >= 0)
         treffer.push('<a href="#/person/' + p.id + '">' + avatar(p) + '<span class="tr-text"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span><span class="tr-art">Person</span></a>');
     });
+    sichtbareEntwuerfe().forEach(function (n) {
+      var st = entwurfStand(n);
+      if ((st.name + ' entwurf').toLowerCase().indexOf(q) >= 0)
+        treffer.push('<a href="#/vorgaenge?filter=Entw%C3%BCrfe&entwurf=' + encodeURIComponent(n.id) + '"><span class="avatar eckig" aria-hidden="true">' + icon(E_ICON[n.art]) + '</span><span class="tr-text"><strong>' + esc(st.name) + '</strong><span>' + entwurfFehlt(n, st) + ', ' + (st.fehl.length ? st.prozent + ' % ausgefüllt' : 'vollständig') + '</span></span><span class="tr-art">Entwurf</span></a>');
+    });
     d.geraete.forEach(function (g) {
       if (darfSeite('geraete') && L.darfGeraet(d, g) && (g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
         treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn === 'wird vergeben' ? L.name(d, g.pid) : g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.name(d, g.pid) : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
@@ -812,8 +817,10 @@
     }
     /* Zuerst, was bald ansteht. Was schon war, kommt danach. */
     var reihe = kommend.filter(function (v) { return v.datum >= HEUTE; }).concat(kommend.filter(function (v) { return v.datum < HEUTE; }).reverse());
+    var ents = sichtbareEntwuerfe();
+    if (ents.length) kpis.push([ents.length === 1 ? 'Entwurf' : 'Entwürfe', ents.length, '#/vorgaenge?filter=Entw%C3%BCrfe', 'entwurf']);
 
-    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? fbHinweis() + entwurfHinweis() + einkaufHinweis() : '') +
+    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? fbHinweis() + einkaufHinweis() : '') +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
         (erster ? '' : '<div class="heute-bild">' + bild('pflanze') + '</div>') +
@@ -822,7 +829,7 @@
         }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten"><b>' + itOffen + '</b> <span>' + (pers ? 'Wartet auf andere' : 'Bei den anderen') + '</span><span class="unsichtbar">, dorthin springen</span></button></div></section>' +
       '<section class="menschen" id="laufend" aria-labelledby="laufend-titel"><header class="abschnitt-kopf"><div><h2 id="laufend-titel">' + (tl ? 'Dein Team: wer kommt, wer geht' : 'Wer kommt, wer geht') + '</h2><p>' + (tl ? 'Alles, was in deinem Team gerade läuft. Ein Klick öffnet den Zeitplan.' : 'Alle laufenden Vorgänge mit ihrer Phase. Ein Klick öffnet den Zeitplan.') + '</p></div>' +
         '<p class="kpis">' + kpis.map(function (k) { return '<a class="kpi ' + k[3] + '" href="' + k[2] + '"><span class="kpi-wert">' + k[1] + '</span> <span class="kpi-label">' + k[0] + '</span></a>'; }).join('') + '</p></header>' +
-        (reihe.length ? '<ul class="menschen-liste">' + reihe.map(mensch).join('') + '</ul>'
+        (reihe.length || ents.length ? '<ul class="menschen-liste">' + reihe.map(mensch).join('') + ents.map(entwurfKarte).join('') + '</ul>'
           : '<div class="karte">' + leer('tuer', tl ? 'In deinem Team steht gerade kein Eintritt, Austritt oder Wechsel an. Sobald sich das ändert, siehst du es hier.' : 'Gerade läuft kein Vorgang. Sobald jemand kommt, geht oder wechselt, siehst du es hier.', pers ? '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') + '</div>') +
       '</section>' +
       '<div class="raster zwei">' +
@@ -868,18 +875,23 @@
       return v.art === f && st.offen > 0;
     }
     var meineV = d.vorgaenge.filter(function (v) { return L.darfSehen(d, v); }), pers = istPersonal();
-    var zaehle = function (f) { return meineV.filter(function (v) { return passtFilter(v, f); }).length; };
+    /* Entwürfe gehören dazu: Sie zählen als offen und stehen oben. */
+    var meineE = sichtbareEntwuerfe();
+    function passtEntwurf(n, f) { return f === 'Offen' || f === 'Alle' || f === 'Entwürfe' || f === E_ART[n.art]; }
+    var zaehle = function (f) { return meineV.filter(function (v) { return passtFilter(v, f); }).length + meineE.filter(function (n) { return passtEntwurf(n, f); }).length; };
+    var ents = meineE.filter(function (n) { return passtEntwurf(n, ui.vFilter) && (!q || (entwurfStand(n).name + ' entwurf').toLowerCase().indexOf(q) >= 0); });
     var zeilen = meineV.filter(function (v) {
       var p = L.person(d, v.pid) || {};
       return passtFilter(v, ui.vFilter) && (!q || (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + v.art).toLowerCase().indexOf(q) >= 0);
     }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
-    var filter = [['Offen', 'Offen'], ['Überfällig', 'Überfällig'], ['Eintritt', 'Eintritte'], ['Austritt', 'Austritte'], ['Wechsel', 'Wechsel'], ['Abgeschlossen', 'Abgeschlossen'], ['Alle', 'Alle']].map(function (f) { return { w: f[0], t: f[1], n: zaehle(f[0]) }; });
+    var filter = [['Offen', 'Offen'], ['Entwürfe', 'Entwürfe'], ['Überfällig', 'Überfällig'], ['Eintritt', 'Eintritte'], ['Austritt', 'Austritte'], ['Wechsel', 'Wechsel'], ['Abgeschlossen', 'Abgeschlossen'], ['Alle', 'Alle']].map(function (f) { return { w: f[0], t: f[1], n: zaehle(f[0]) }; });
     var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vSuche" data-wert="">Suche leeren</button>' : (ui.vFilter === 'Alle' || ui.vFilter === 'Offen' ? (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vFilter" data-wert="Alle">Alle Vorgänge zeigen</button>');
-    var leerSatz = q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang.' : ({ 'Überfällig': 'Nichts überfällig. Alles liegt im Plan.', Abgeschlossen: 'Noch ist kein Vorgang abgeschlossen.', Offen: rolle().rolle === 'Teamleitung' ? 'In deinem Team läuft gerade kein Eintritt, Austritt oder Wechsel.' : 'Gerade läuft kein Vorgang.' }[ui.vFilter] || 'Dazu gibt es gerade keinen Vorgang.');
+    var leerSatz = q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang.' : ({ 'Entwürfe': 'Du hast gerade nichts angefangen. Sobald du ein Formular beginnst und die Seite verlässt, findest du es hier wieder.', 'Überfällig': 'Nichts überfällig. Alles liegt im Plan.', Abgeschlossen: 'Noch ist kein Vorgang abgeschlossen.', Offen: rolle().rolle === 'Teamleitung' ? 'In deinem Team läuft gerade kein Eintritt, Austritt oder Wechsel.' : 'Gerade läuft kein Vorgang.' }[ui.vFilter] || 'Dazu gibt es gerade keinen Vorgang.');
+    if (!q && ui.vFilter === 'Entwürfe') leerKnopf = pers ? '<div class="leer-knoepfe">' + neuLinks() + '</div>' : '';
     return kopf('Vorgänge', rolle().rolle === 'Teamleitung' ? 'Eintritte, Austritte und Wechsel in deinem Team.' : 'Jeder Eintritt, Austritt und Wechsel mit seinem Zeitplan. ' + wort('vorgang', 'Was ist ein Vorgang?'), pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') +
       '<div class="werkzeug">' + chips(filter, ui.vFilter, 'vFilter', 'Vorgänge filtern') +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="vSuche">Vorgänge nach Name durchsuchen</label><input id="vSuche" type="search" data-feld="vSuche" value="' + esc(ui.vSuche) + '" placeholder="Name oder Team"></div></div>' +
-      (zeilen.length ? '<ul class="liste">' + zeilen.map(function (v) {
+      (zeilen.length || ents.length ? '<ul class="liste">' + ents.map(entwurfZeile).join('') + zeilen.map(function (v) {
         var p = L.person(d, v.pid), st = L.stand(d, v), n = st.naechste;
         return '<li data-key="v' + v.id + '"><a class="zeile vorgang-zeile" href="#/vorgang/' + v.id + '">' + avatar(p) +
           '<span class="z-haupt"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span>' +
@@ -1899,34 +1911,50 @@
     return (t === 0 ? 'heute' : (t === -1 ? 'gestern' : 'am ' + L.de(am))) + (n.zeit ? ' um ' + n.zeit + ' Uhr' : '');
   }
   function entwurfListe() { return leseEntwuerfe().liste.slice().sort(function (a, b) { var x = (a.am || a.seit || '') + (a.zeit || ''), y = (b.am || b.seit || '') + (b.zeit || ''); return x < y ? 1 : (x > y ? -1 : (b.ms || 0) - (a.ms || 0)); }); }
-  function entwurfHinweis() {
-    var liste = entwurfListe();
-    if (!liste.length || !istPersonal()) return '';
-    var n = liste[0], st = entwurfStand(n);
-    return '<div class="meldung ruhig" id="entwurf-hinweis">' + icon('entwurf') + '<span>' + (liste.length === 1 ? 'Du hast ein angefangenes Formular: <strong>' + esc(st.name) + '</strong>. ' : 'Du hast ' + liste.length + ' angefangene Formulare. Zuletzt: <strong>' + esc(st.name) + '</strong>. ') +
-      '<button type="button" class="link-knopf" data-akt="entwurfAuf" data-id="' + esc(n.id) + '">Weitermachen</button>' + (liste.length > 1 ? ' oder <a href="#/entwuerfe">alle ansehen</a>' : '') + '</span></div>';
+
+  /* Wer hat den Entwurf angefangen? Daran hängt, wer ihn sieht. */
+  function entwurfVon() { var si = rolle(); return { anzeige: si.anzeige, pid: si.pid, unternehmen: si.unternehmen }; }
+  /* Personal und Geschäftsführung sehen alle Entwürfe. Alle anderen nur die eigenen. Ein angefangener Austritt bleibt so vertraulich. */
+  function entwurfSichtbar(n) {
+    var si = rolle(), v = n.von || { anzeige: 'Personal' };
+    if (si.anzeige === 'Personal' || si.anzeige === 'Geschaeftsfuehrung') return true;
+    return v.anzeige === si.anzeige && (v.pid || 0) === si.pid && (v.unternehmen || '') === si.unternehmen;
   }
-  function sEntwuerfe() {
-    var liste = entwurfListe();
-    var neu = '<a class="btn sekundaer" href="#/eintritt" data-akt="entwurfNeu" data-art="e">' + icon('eintritt') + 'Neuer Eintritt</a><a class="btn sekundaer" href="#/austritt" data-akt="entwurfNeu" data-art="a">' + icon('austritt') + 'Austritt melden</a><a class="btn sekundaer" href="#/wechsel" data-akt="entwurfNeu" data-art="x">' + icon('wechsel') + 'Wechsel melden</a>';
-    if (!liste.length) return kopf('Entwürfe', 'Angefangene Formulare bleiben hier liegen, bis du sie anlegst oder löschst.') +
-      '<section class="karte">' + leer('liste', 'Du hast gerade nichts angefangen. Sobald du ein Formular beginnst und die Seite verlässt, findest du es hier wieder.', '<div class="leer-knoepfe">' + neu + '</div>') + '</section>';
-    return kopf('Entwürfe', (liste.length === 1 ? '1 angefangenes Formular.' : liste.length + ' angefangene Formulare.') + ' Kontor speichert jede Eingabe sofort. Du machst genau dort weiter, wo du aufgehört hast.', '<a class="btn primaer" href="#/eintritt" data-akt="entwurfNeu" data-art="e">' + icon('plus') + 'Neuer Eintritt</a>') +
-      '<ul class="liste entwurf-liste">' + liste.map(function (n) {
-        var st = entwurfStand(n), feld = feldName(n), offen = EN.akt[n.art] === n.id;
-        var wo = st.von > 1 ? 'Schritt ' + st.step + ' von ' + st.von + ', ' + esc(st.schritt) : '';
-        var bei = feld ? 'Du warst zuletzt bei „' + esc(feld) + '“' + (wo ? ' in ' + wo : '') + '.' : (wo ? 'Du warst zuletzt in ' + wo + '.' : '');
-        var fehlt = st.fehl.length ? fehlWort(st.fehl.length) + ': ' + esc(st.fehl.slice(0, 3).map(function (x) { return x.label; }).join(', ')) + (st.fehl.length > 3 ? ' und ' + (st.fehl.length - 3) + ' weitere' : '') : 'Alles da. Du kannst prüfen und ' + (n.art === 'e' ? 'anlegen' : 'melden') + '.';
-        var warn = st.weg ? 'Die Person gibt es nicht mehr. Dieser Entwurf lässt sich nur noch löschen.' : (st.sperre ? st.sperre.text : '');
-        return '<li class="zeile entwurf-zeile" data-key="' + esc(n.id) + '"><span class="entwurf-bild t-' + TON[E_ART[n.art]] + '">' + icon(E_ICON[n.art]) + '</span>' +
-          '<div class="z-haupt"><strong>' + esc(st.name) + '</strong><span>' + pille(E_ART[n.art], E_ART[n.art]) + ' Begonnen am ' + L.de(n.seit || HEUTE) + ' · zuletzt gespeichert ' + wannText(n) + (n.beispiel ? ' · Beispiel' : '') + '</span></div>' +
-          '<div class="entwurf-stand"><span class="entwurf-zahl">' + (st.fehl.length ? st.prozent + ' %' : icon('haken') + 'Vollständig') + '</span>' + '<span class="balken" role="img" aria-label="' + (st.fehl.length ? fehlWort(st.fehl.length) : 'Alle Pflichtangaben sind da') + '"><span class="' + (st.fehl.length ? '' : 'voll') + '" style="width:' + (st.fehl.length ? st.prozent : 100) + '%"></span></span></div>' +
-          '<div class="entwurf-text"><p>' + fehlt + '</p>' + (bei ? '<p class="leise">' + bei + '</p>' : '') + (warn ? '<p class="entwurf-warn">' + icon('warn') + '<span>' + esc(warn) + '</span></p>' : '') + '</div>' +
-          '<div class="z-aktion"><button type="button" class="btn still gefahr-text klein" data-akt="entwurfWeg" data-id="' + esc(n.id) + '" aria-label="' + esc(st.name) + ' löschen">' + icon('muell') + 'Löschen</button>' +
-          (st.weg || st.sperre ? '' : '<button type="button" class="btn primaer klein" data-akt="entwurfAuf" data-id="' + esc(n.id) + '" aria-label="' + esc(st.name) + ' weitermachen">Weitermachen' + icon('pfeil') + '</button>') + '</div></li>';
-      }).join('') + '</ul>' +
-      '<p class="hinweis entwurf-fuss">' + icon('schloss') + '<span>Entwürfe siehst nur du. Für die IT und die anderen Teams passiert erst etwas, wenn du anlegst oder meldest.</span></p>';
+  function sichtbareEntwuerfe() { return entwurfListe().filter(entwurfSichtbar); }
+  function entwurfDarfAuf(n, st) { return darfSeite(E_SEITE[n.art]) && !st.weg && !st.sperre; }
+  function entwurfBalken(st) {
+    return '<span class="balken" role="img" aria-label="' + (st.fehl.length ? st.prozent + ' Prozent ausgefüllt' : 'Alle Pflichtangaben sind da') + '"><span class="' + (st.fehl.length ? '' : 'voll') + '" style="width:' + (st.fehl.length ? st.prozent : 100) + '%"></span></span>';
   }
+  function entwurfFehlt(n, st) { return st.fehl.length ? fehlWort(st.fehl.length).replace(' noch', '') : 'Alles da, bereit zum ' + (n.art === 'e' ? 'Anlegen' : 'Melden'); }
+  /* Ein Entwurf als Zeile in den Vorgängen: gestrichelter Rand, Stand in Prozent, was fehlt und wann zuletzt bearbeitet. */
+  function entwurfZeile(n) {
+    var st = entwurfStand(n), feld = feldName(n), darf = entwurfDarfAuf(n, st), gf = rolle().anzeige === 'Geschaeftsfuehrung';
+    var wo = st.von > 1 ? 'Schritt ' + st.step + ' von ' + st.von + ', ' + st.schritt : '';
+    if (feld && feld === st.schritt) wo = 'Schritt ' + st.step + ' von ' + st.von;
+    var bei = feld ? 'Zuletzt bei „' + esc(feld) + '“' + (wo ? ' · ' + esc(wo) : '') : esc(wo);
+    var warn = st.weg ? 'Die Person gibt es nicht mehr. Du kannst den Entwurf nur noch verwerfen.' : (st.sperre ? st.sperre.text : '');
+    var fehlt = st.fehl.length ? '<span>' + entwurfFehlt(n, st) + '</span><span class="z-klein">' + esc(st.fehl.slice(0, 3).map(function (x) { return x.label; }).join(', ')) + (st.fehl.length > 3 ? ' und ' + (st.fehl.length - 3) + ' weitere' : '') + '</span>' : '<span class="gruen">' + icon('haken') + entwurfFehlt(n, st) + '</span>';
+    return '<li class="entwurf-eintrag" data-key="' + esc(n.id) + '"><div class="zeile vorgang-zeile entwurf-zeile' + (darf ? ' klickbar' : '') + '"' + (darf ? ' data-akt="entwurfAuf" data-id="' + esc(n.id) + '"' : '') + '>' +
+      '<span class="entwurf-bild t-' + TON[E_ART[n.art]] + '">' + icon(E_ICON[n.art]) + '</span>' +
+      '<span class="z-haupt">' + (darf ? '<button type="button" class="entwurf-name" data-akt="entwurfAuf" data-id="' + esc(n.id) + '">' + esc(st.name) + '<span class="unsichtbar">, Entwurf, weitermachen</span></button>' : '<strong>' + esc(st.name) + '</strong>') +
+        '<span>' + (bei || 'Gerade angefangen') + (n.beispiel ? ' · Beispiel' : '') + '</span></span>' +
+      '<span class="z-art">' + pille('Entwurf', 'Entwurf') + '<span class="z-datum">' + E_ART[n.art] + ' · zuletzt bearbeitet ' + wannText(n) + '</span><span class="phase-marke entwurf">Phase: Entwurf</span></span>' +
+      '<span class="z-naechste"><span class="z-klein">Was noch fehlt</span>' + fehlt + (warn ? '<span class="entwurf-warn">' + icon('warn') + '<span>' + esc(warn) + '</span></span>' : '') + '</span>' +
+      '<span class="z-stand">' + entwurfBalken(st) + '<span>' + (st.fehl.length ? st.prozent + ' % ausgefüllt' : 'Vollständig') + '</span>' +
+        (gf ? '' : '<button type="button" class="btn still gefahr-text klein entwurf-weg" data-akt="entwurfWeg" data-id="' + esc(n.id) + '" aria-label="' + esc(st.name) + ' verwerfen">' + icon('muell') + 'Verwerfen</button>') + '</span>' +
+      (darf ? icon('pfeil', 'weiter') : '<span></span>') + '</div></li>';
+  }
+  /* Ein Entwurf als Karte auf der Übersicht, zwischen den laufenden Vorgängen. */
+  function entwurfKarte(n) {
+    var st = entwurfStand(n), darf = entwurfDarfAuf(n, st), tag = darf ? 'button' : 'div';
+    return '<li data-key="ek-' + esc(n.id) + '"><' + tag + (darf ? ' type="button" data-akt="entwurfAuf" data-id="' + esc(n.id) + '"' : '') + ' class="mensch mensch-entwurf">' +
+      '<span class="avatar mittel entwurf-bild t-' + TON[E_ART[n.art]] + '" aria-hidden="true">' + icon(E_ICON[n.art]) + '</span>' +
+      '<span class="mensch-text"><span class="mensch-art m-neutral">Entwurf</span><strong>' + esc(st.name) + '</strong><span class="mensch-wann">' + entwurfFehlt(n, st) + '</span>' +
+      '<span class="mensch-unter">Zuletzt bearbeitet ' + wannText(n) + '</span><span class="phase-marke entwurf"><span class="unsichtbar">Phase: </span>Entwurf</span>' +
+      '<span class="termin-stand">' + entwurfBalken(st) + '<span>' + (st.fehl.length ? st.prozent + ' %' : 'Vollständig') + '</span></span></span></' + tag + '></li>';
+  }
+  var NEU_LINKS = '<a class="btn sekundaer" href="#/eintritt" data-akt="entwurfNeu" data-art="e">' + '{e}Neuer Eintritt</a><a class="btn sekundaer" href="#/austritt" data-akt="entwurfNeu" data-art="a">{a}Austritt melden</a><a class="btn sekundaer" href="#/wechsel" data-akt="entwurfNeu" data-art="x">{x}Wechsel melden</a>';
+  function neuLinks() { return NEU_LINKS.replace('{e}', icon('eintritt')).replace('{a}', icon('austritt')).replace('{x}', icon('wechsel')); }
 
   /* ---------- Ungespeicherte Eingaben ---------- */
   function formJson(s) {
@@ -1953,7 +1981,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen, entwuerfe: sEntwuerfe };
+  var SEITEN = { anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
   var zeichnet = false, zeichneNochmal = false;
@@ -2291,7 +2319,7 @@
     planAuf: function () { ui.planAuf = true; zeichne(); var b = document.querySelector('#seitenfenster .rund'); if (b) b.focus(); },
     planZu: function () { ui.planAuf = false; zeichne(); var b = document.querySelector('[data-akt=planAuf]'); if (b) b.focus({ preventScroll: true }); },
     zuFeld: function (el) { var art = el.dataset.art, k = el.dataset.key; if (ui[art].step !== undefined) ui[art].step = fStufe(art, k); zeichne(); fokusFeld(art, k); },
-    spaeter: function () { speichereEntwurf(); ui.darfWeg = true; geheZu(SEITEN.entwuerfe ? '#/entwuerfe' : '#/uebersicht'); toast('Dein Entwurf ist gespeichert. Du machst weiter, wann es passt.', 'ok'); },
+    spaeter: function () { speichereEntwurf(); ui.darfWeg = true; geheZu('#/vorgaenge?filter=Entw%C3%BCrfe'); toast('Dein Entwurf ist gespeichert. Er steht unter „Vorgänge“. Du machst weiter, wann es passt.', 'ok'); },
     entwurfAuf: function (el) {
       var n = oeffneEntwurf(el.dataset.id);
       if (!n) { zeichne(); toast('Diesen Entwurf gibt es nicht mehr.', 'info'); return; }
@@ -2304,17 +2332,17 @@
       var id = el.dataset.id, n = leseEntwuerfe().liste.filter(function (q) { return q.id === id; })[0];
       if (!n) { zeichne(); return; }
       var st = entwurfStand(n);
-      frage({ titel: 'Entwurf löschen?', text: '„' + st.name + '“ wird gelöscht. Angelegt oder gemeldet wurde damit noch nichts. Direkt danach kannst du es unten noch zurücknehmen.', okLabel: 'Entwurf löschen', neinLabel: 'Behalten', gefahr: true, ok: function () {
+      frage({ titel: 'Entwurf verwerfen?', text: '„' + st.name + '“ wird verworfen. Angelegt oder gemeldet wurde damit noch nichts. Direkt danach kannst du es unten noch zurücknehmen.', okLabel: 'Entwurf verwerfen', neinLabel: 'Behalten', gefahr: true, ok: function () {
         var vorher = JSON.stringify({ liste: leseEntwuerfe().liste, akt: EN.akt });
         var liste = leseEntwuerfe().liste.filter(function (q) { return q.id !== id; });
         if (EN.akt[n.art] === id) { EN.akt[n.art] = ''; ui[n.art] = F_LEER[n.art](); ui[n.art + 'Versuch'] = {}; EN.zeit[n.art] = ''; }
         lege(ENTWURF, JSON.stringify({ liste: liste, akt: EN.akt }));
         zeichne();
-        toast('Der Entwurf „' + st.name + '“ ist gelöscht.', 'ok', function () { lege(ENTWURF, vorher); ladeEntwurf(); zeichne(); toast('Zurückgenommen. Der Entwurf ist wieder da.', 'info'); });
-        var z = $('ansicht').querySelector('.entwurf-zeile .btn.primaer, .leer .btn'); if (z) z.focus({ preventScroll: true });
+        toast('Der Entwurf „' + st.name + '“ ist verworfen.', 'ok', function () { lege(ENTWURF, vorher); ladeEntwurf(); zeichne(); toast('Zurückgenommen. Der Entwurf ist wieder da.', 'info'); });
+        var z = $('ansicht').querySelector('.entwurf-name, .vorgang-zeile, .leer .btn'); if (z) z.focus({ preventScroll: true });
       } });
     },
-    neuerEntwurf: function (el) { var art = el.dataset.art; neuerEntwurf(art); ui.eingang = formJson(); zeichne(true); window.scrollTo(0, 0); toast('Der alte Stand liegt unter „Entwürfe“. Hier ist ein leeres Formular.', 'info'); },
+    neuerEntwurf: function (el) { var art = el.dataset.art; neuerEntwurf(art); ui.eingang = formJson(); zeichne(true); window.scrollTo(0, 0); toast('Der alte Stand liegt als Entwurf unter „Vorgänge“. Hier ist ein leeres Formular.', 'info'); },
     eZurueck: function () {
       if (ui.e.step > 1) { geheStufe('e', ui.e.step - 1); return; }
       var raus = function () { ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); ui.darfWeg = true; geheZu('#/uebersicht'); };
@@ -2681,7 +2709,7 @@
     { ziel: ['#laufend .mensch', '#laufend'], titel: 'Wer kommt, wer geht', text: 'Jede Karte ist eine Person mit ihrem Eintritt, Austritt oder Wechsel. Du siehst die Phase und wie weit ihr seid. Ein Klick öffnet den Zeitplan. Dort kannst du ihn auch drucken.' },
     { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT, beim Hardware-Team oder bei der Lohnbuchhaltung liegt. Dauert es zu lange, erinnerst du mit einem Klick.' },
     { ziel: ['.nav-punkt[href="#/kalender"]', '[data-akt="menue"]'], titel: 'Alles im Kalender', text: 'Der Kalender zeigt jede Fälligkeit und jeden ersten und letzten Tag, als Monat oder als Woche.' },
-    { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus. Daraus entsteht der Zeitplan für alle Beteiligten.' },
+    { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus. Daraus entsteht der Zeitplan für alle Beteiligten. Was du nicht fertig machst, bleibt als Entwurf unter „Vorgänge“ liegen.' },
     { ziel: ['.nav-punkt[href="#/wiederkehrend"]', '[data-akt="menue"]'], titel: 'Was jedes Jahr wiederkommt', text: 'Unter „Jedes Jahr“ steht, wann die nächste Einweisung in den Arbeitsschutz oder die nächste Immatrikulation fällig ist.' },
     { ziel: ['#sicht'], titel: 'Mit anderen Augen sehen', text: 'Mit „Ansicht als“ schaust du dir Kontor aus Sicht der IT, des Hardware-Teams, der Lohnbuchhaltung oder einer Teamleitung an. Den Umschalter gibt es nur hier im Prototyp.' },
     { ziel: ['.suche'], titel: 'Schnell finden', text: 'Tippe einen Namen, ein Team oder eine Seriennummer ein, um direkt zur Person oder zum Gerät zu springen.' },
@@ -2896,11 +2924,14 @@
   }
   function seitenwechsel() {
     var h = decodeURI(location.hash).replace(/^#\/?/, ''), teile = h.split('?'), pfad = teile[0].split('/').filter(Boolean);
+    /* Die alte Seite „Entwürfe“ gibt es nicht mehr. Alte Links landen bei den Entwürfen unter „Vorgänge“. */
+    if (pfad[0] === 'entwuerfe') { pfad = ['vorgaenge']; teile = ['vorgaenge', 'filter=Entwürfe']; try { history.replaceState(null, '', '#/vorgaenge?filter=Entw%C3%BCrfe'); } catch (err) { /* geht auch ohne */ } }
     route = { seite: SEITEN[pfad[0]] ? pfad[0] : 'uebersicht', id: pfad[1] || '', q: new URLSearchParams(teile[1] || '') };
     var q = route.q, pid = Number(q.get('person'));
     ui.gehalten = {}; ui.zuw = ''; ui.neuG = ''; ui.hFilter = 'alle'; ui.planAuf = false; ui.dp = null;
     ui.neuV = ui.neuVNaechster || 0; ui.neuVNaechster = 0;
     if (route.seite === 'vorgaenge' && q.get('filter')) { ui.vFilter = q.get('filter'); ui.vSuche = ''; }
+    if (route.seite === 'vorgaenge' && q.get('entwurf')) { var eid = q.get('entwurf'); setTimeout(function () { AKT.entwurfAuf({ dataset: { id: eid } }); }, 0); }
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; ui.vPflicht = false; ui.zu = {}; }
     if (route.seite === 'kalender' && L.gueltig(q.get('tag'))) ui.kTag = q.get('tag');
     if (route.seite === 'geraete') {
@@ -2911,6 +2942,11 @@
     if (route.seite === 'checklisten' && q.get('tab')) { ui.clTab = q.get('tab'); ui.clTeam = q.get('team') || ''; try { history.replaceState(null, '', '#/checklisten'); } catch (err) { /* geht auch ohne */ } }
     if (route.seite === 'austritt' && pid && L.person(d, pid) && ui.a.pid !== pid) { entwurfFuer('a', pid); }
     if (route.seite === 'wechsel' && pid && L.person(d, pid) && ui.x.pid !== pid) { entwurfFuer('x', pid); }
+    /* Wer die Rolle wechselt, sieht nicht den offenen Entwurf einer anderen Person im Formular. */
+    ['e', 'a', 'x'].forEach(function (art) {
+      var n = EN.akt[art] && leseEntwuerfe().liste.filter(function (x) { return x.id === EN.akt[art]; })[0];
+      if (n && !entwurfSichtbar(n)) { EN.akt[art] = ''; ui[art] = F_LEER[art](); ui[art + 'Versuch'] = {}; }
+    });
     /* Ein Entwurf, der auf jemanden zeigt, den es nicht mehr gibt, wird verworfen. */
     if (ui.a.pid && !L.person(d, ui.a.pid)) ui.a = leerA();
     if (ui.x.pid && !L.person(d, ui.x.pid)) ui.x = leerX();
@@ -2934,7 +2970,7 @@
     var liegt = !ui.darfWeg && formGeaendert() && zielSeite(ziel) !== route.seite;
     if (FORMULARE[route.seite]) speichereEntwurf();
     ui.darfWeg = false; aktHash = ziel || '#/uebersicht'; ui.wofuer = '';
-    if (liegt) toast('Dein Entwurf ist gespeichert. Du findest ihn unter „Entwürfe“ und machst später weiter.', 'info');
+    if (liegt) toast('Dein Entwurf ist gespeichert. Du findest ihn unter „Vorgänge“ und machst später weiter.', 'info');
     if (ui.tour !== null && !ui.tourNachWechsel) tourEnde(); seitenwechsel(); if (ui.fokusNach && $(ui.fokusNach)) { $(ui.fokusNach).focus({ preventScroll: true }); if (FORMULARE[route.seite]) $(ui.fokusNach).scrollIntoView({ block: 'center' }); } else if (ui.tour === null) $('ansicht').focus({ preventScroll: true }); ui.fokusNach = '';
   });
   /* Ein Gerät, das noch nicht gespeichert ist, geht beim Schließen des Fensters verloren. Davor warnt der Browser. */

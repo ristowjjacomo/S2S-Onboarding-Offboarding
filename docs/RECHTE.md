@@ -47,7 +47,7 @@ Für den Admin gilt das überall: in den Listen, in der Suche, in den Zahlen im 
 | Kalender | alle | alle | eigenes Unternehmen | eigene Vorgänge | eigene Vorgänge | eigene Vorgänge | eigenes Team | nein | nein |
 | Personen und Stammdatenblatt | alle | alle, ohne geschützte Angaben | eigenes Unternehmen | alle, ohne geschützte Angaben | alle, ohne geschützte Angaben | alle, geschützte Angaben verdeckt | sich selbst und das eigene Team | nur sich selbst | nein |
 | Neuer Eintritt, Austritt, Wechsel | ja | nein | ja, eigenes Unternehmen | nein | nein | nein | nein | nein | nein |
-| Entwürfe | nur die eigenen | nein | nur die eigenen | nein | nein | nein | nein | nein | nein |
+| Entwürfe (unter „Vorgänge“) | alle, auch die vom Admin | alle, nur ansehen | nur die eigenen | nein | nein | nein | nein | nein | nein |
 | Geräte | ja | ja, lesen | eigenes Unternehmen | ja | ja | nein | nein | nein | nein |
 | Jedes Jahr | ja | nein | eigenes Unternehmen | nein | nein | nein | nein | nein | nein |
 | Checklisten | ja | nein | nein | nein | nein | nein | nein | nein | nein |
