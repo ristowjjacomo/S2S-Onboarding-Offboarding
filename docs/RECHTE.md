@@ -1,0 +1,127 @@
+# Rechte: wer sieht was, wer darf was
+
+Stand: 03.12.2026
+
+Diese Datei beschreibt die Rollen der Personalansicht, was jede Rolle sieht und abhaken darf, und wie daraus beim Einbau in Kontor echte Rechte werden. Sie ist die Vorlage für die Einrichtung in Entra und für die Prüfung durch den Datenschutz. Sie ist keine Rechtsberatung.
+
+**Wichtig vorab:** Im Prototyp ist die Rolle nur eine Ansicht. Der Umschalter „Ansicht als“ blendet aus, er schützt nichts. Alle Beispieldaten liegen im Browser und sind erfunden. Echter Schutz entsteht erst in Kontor, über die Anmeldung und über die Rechte in den Quellsystemen.
+
+## 1. Die Rollen
+
+| Rolle | Wer ist das | Aufgabe in der Personalansicht |
+|---|---|---|
+| Personal | Personalabteilung | Legt Eintritte, Austritte und Wechsel an, hakt eigene Schritte und Schritte für das Team ab, prüft Fragebögen, pflegt Checklisten und Geräte. |
+| IT | Wer Konten, Programme und Zugänge einrichtet | Sieht die eigenen Schritte und erledigt sie. |
+| Hardware | Wer Geräte bestellt, einrichtet und zurücknimmt | Sieht die eigenen Schritte und die Geräteliste. |
+| Lohn und Buchhaltung | Wer an- und abmeldet und abrechnet | Sieht die eigenen Schritte und die Angaben aus dem Fragebogen, verdeckt. |
+| Teamleitung | Vorgesetzte Person | Sieht die Vorgänge des eigenen Teams und hakt Team-Schritte ab. |
+| Neue Person | Wer bald anfängt | Sieht nur den eigenen Fragebogen. |
+
+## 2. Wer sieht welche Seite
+
+| Seite | Personal | IT | Hardware | Lohn | Teamleitung | Neue Person |
+|---|---|---|---|---|---|---|
+| Übersicht | ja | ja, eigene Schritte | ja, eigene Schritte | ja, eigene Schritte | ja, eigenes Team | nein |
+| Vorgänge und Zeitplan | alle | nur mit eigenem Schritt | nur mit eigenem Schritt | nur mit eigenem Schritt | nur eigenes Team | nein |
+| Kalender | alle | eigene Vorgänge | eigene Vorgänge | eigene Vorgänge | eigenes Team | nein |
+| Personen und Stammdatenblatt | alle | alle, ohne geschützte Angaben | alle, ohne geschützte Angaben | alle, geschützte Angaben verdeckt | sich selbst und das eigene Team | nein |
+| Neuer Eintritt, Austritt, Wechsel | ja | nein | nein | nein | nein | nein |
+| Entwürfe | nur die eigenen | nein | nein | nein | nein | nein |
+| Geräte | ja | ja | ja | nein | nein | nein |
+| Jedes Jahr | ja | nein | nein | nein | nein | nein |
+| Checklisten | ja | nein | nein | nein | nein | nein |
+| Einstellungen | ja | nein | nein | nein | nein | nein |
+| Fragebogen | ausfüllen vom Papier, prüfen, freigeben | nein | nein | lesen, verdeckt | nein | nur der eigene |
+
+„Nur mit eigenem Schritt“ heißt: IT, Hardware und Lohn sehen einen Vorgang erst, wenn in seinem Zeitplan mindestens ein Schritt für sie steht. So entschieden am 02.12.2026. Die Regel steht in `js/logik.js` (`darfSehen`) und ist getestet.
+
+## 3. Wer darf was tun
+
+| Aktion | Personal | IT | Hardware | Lohn | Teamleitung | Neue Person |
+|---|---|---|---|---|---|---|
+| Vorgang anlegen oder melden | ja | nein | nein | nein | nein | nein |
+| Eigenen Schritt abhaken | ja | ja | ja | ja | ja (Team-Schritte) | nein |
+| Schritt einer anderen Rolle abhaken | nur für das Team | nein | nein | nein | nein | nein |
+| Andere Rolle erinnern | ja | nein | nein | nein | nein | nein |
+| Gerät eintragen, ausgeben, zurücknehmen | ja | ja | ja | nein | nein | nein |
+| Checkliste ändern | ja | nein | nein | nein | nein | nein |
+| Fragebogen senden, zurückgeben, freigeben | ja | nein | nein | nein | nein | nein |
+| Fragebogen ausfüllen und absenden | ja, vom Papier | nein | nein | nein | nein | ja, den eigenen |
+| Geschützte Angabe aufdecken | ja, einzeln, mit Vermerk | nein | nein | ja, einzeln, mit Vermerk | nein | die eigenen bis zum Absenden |
+
+Die Schritte der IT werden in Kontor nicht von Hand abgehakt. Sie werden grün, sobald die IT den Schritt in Kontor ausgeführt hat. Im Prototyp ersetzt ein Demo-Knopf diesen Weg.
+
+## 4. Angaben und ihr Schutz
+
+Die Personalansicht teilt Angaben in drei Stufen.
+
+| Stufe | Beispiele | Wer sieht sie | Wo sie liegen |
+|---|---|---|---|
+| Offen im Betrieb | Name, Team, Position, vorgesetzte Person, Büro, Arbeitsmodell, Firmenadresse | alle Rollen außer der neuen Person | Microsoft 365 |
+| Personalsache | Erster und letzter Arbeitstag, Beschäftigungsart, Stunden, Arbeitstage, Befristung, Probezeit, private Mailadresse, Mobilnummer, Geburtsdatum | Personal ganz. IT, Hardware und Teamleitung nur, was sie für ihren Schritt brauchen (Datum, Art, Gerät) | Kenjo, einzelne Werte in Microsoft 365 |
+| Geschützt | Steuer-ID, Sozialversicherungsnummer, Bankverbindung, Krankenkasse, Kinder, Schwerbehinderung, private Anschrift | Personal und Lohn, verdeckt, einzeln aufdeckbar | Kenjo |
+
+Regeln für geschützte Angaben, so im Prototyp gebaut und so für Kontor empfohlen:
+
+1. Sie stehen verdeckt da. Sichtbar bleibt nur das Ende, zum Beispiel die letzten vier Stellen der IBAN.
+2. „Anzeigen“ deckt genau eine Angabe auf, nach einer Rückfrage.
+3. Jedes Aufdecken steht im Verlauf: wer, wann, welche Angabe. Der Wert selbst steht nicht im Verlauf.
+4. Nach einem Seitenwechsel ist alles wieder verdeckt.
+5. Lohn deckt genauso einzeln auf wie Personal. So entschieden am 03.12.2026.
+6. IT, Hardware und Teamleitung sehen nur den Hinweis, dass es die Angaben gibt.
+
+Welche Angabe auf welcher Rechtsgrundlage erhoben wird und wie lange sie aufzubewahren ist, steht im Datenkatalog in [`MARKT.md`](MARKT.md), Kapitel 4, und in [`RECHERCHE.md`](RECHERCHE.md), Kapitel 11.
+
+## 5. Der Fragebogen der neuen Person: Prototyp und echter Weg
+
+Im Prototyp füllt die neue Person den Fragebogen in derselben Seite aus, und die Angaben liegen im Browser. Das ist nur für die Vorführung so. Für alle Angestellten gilt derselbe Fragebogen, auch für Minijob und Praktikum (entschieden am 03.12.2026). Freelancer und Personen über einen Dienstleister im Ausland bekommen keinen.
+
+Für Kontor gibt es drei Wege. Die Entscheidung trifft die Kontor-Entwicklung zusammen mit Personal und Datenschutz.
+
+| Weg | So läuft es | Dafür | Dagegen |
+|---|---|---|---|
+| A. Kenjo fragt selbst | Kontor legt die Person in Kenjo an. Kenjo lädt sie an die private Adresse ein, sie füllt ihr Profil dort aus. Kontor zeigt nur den Stand. | Die Angaben liegen von Anfang an dort, wo sie hingehören. Kein zweiter Ort. | Die Fragen und Prüfungen bestimmt Kenjo. Ob Prüfziffern und bedingte Fragen so gehen wie im Prototyp, ist offen. |
+| B. Kontor fragt, Kenjo speichert | Kontor schickt einen Link, der nur einmal gilt. Die Person füllt den Fragebogen in Kontor aus. Beim Absenden schreibt Kontor die Angaben über die Kenjo-Schnittstelle in das Profil und behält nichts. | Der Fragebogen ist genau der aus dem Prototyp. | Kontor verarbeitet geschützte Angaben, wenn auch kurz. Es braucht eine von außen erreichbare Seite, eine Schnittstelle zu Kenjo mit Schreibrecht und eine Prüfung durch den Datenschutz. |
+| C. Papier oder PDF | Die Person bekommt den Fragebogen als Datei. Personal trägt die Angaben in Kenjo ein. Kontor zeigt nur den Stand. | Kein neuer Datenweg. | Abtippen, Fehler, kein Selbstservice. |
+
+Empfehlung: Weg A, wenn Kenjo die Angaben vollständig abfragen kann. Sonst Weg B mit kurzer Verweildauer. Der Prototyp ist die Vorlage für die Fragen, die Prüfungen und den Ablauf „senden, erinnern, prüfen, zurückgeben, freigeben“, egal welcher Weg es wird.
+
+## 6. So werden daraus Rechte in Kontor
+
+Kontor meldet Personen über Entra an und kennt App-Rollen. Für die Personalansicht braucht es eine neue Rolle (Arbeitsname `Personal.Nutzen`). Vergeben werden Rollen in Entra von der IT.
+
+| Rolle im Prototyp | In Kontor | Anmerkung |
+|---|---|---|
+| Personal | neue App-Rolle `Personal.Nutzen` | Sieht nur den Bereich „Personal“, keine Technikbereiche. |
+| IT | vorhandene Rollen der IT | Die IT arbeitet weiter in ihren Bereichen. Die Personalansicht braucht sie nicht, ihre Schritte melden sich von selbst zurück. |
+| Hardware | eigene App-Rolle oder Teil der IT | Zu klären: Gibt es das Hardware-Team als eigene Gruppe? |
+| Lohn und Buchhaltung | eigene App-Rolle, nur lesend | Nur nötig, wenn Lohn in Kontor arbeiten soll. Sonst bleibt Lohn in Kenjo. |
+| Teamleitung | keine eigene Rolle, ergibt sich aus „vorgesetzte Person“ im Verzeichnis | Wer bei jemandem als vorgesetzte Person eingetragen ist, sieht dessen Vorgänge. |
+| Neue Person | keine Rolle in Kontor | Sie hat vor dem ersten Tag kein Konto. Sie kommt über Kenjo oder einen Einmal-Link (Kapitel 5). |
+
+Grundsätze für den Einbau:
+
+1. **Die Prüfung gehört auf den Server.** Was eine Rolle nicht sehen darf, schickt Kontor gar nicht erst an den Browser. Ausblenden in der Oberfläche reicht nicht.
+2. **Kontor arbeitet im Namen der angemeldeten Person.** Wer in Microsoft 365 etwas nicht darf, darf es auch über Kontor nicht.
+3. **Geschützte Angaben bleiben in Kenjo.** Kontor zeigt sie höchstens an und speichert sie nicht.
+4. **Jedes Aufdecken und jede Änderung landet im Verlauf**, mit Person und Zeit.
+5. **So wenig wie möglich.** Jede Rolle bekommt nur, was sie für ihren Schritt braucht.
+
+## 7. Offene Fragen
+
+An die Personalabteilung:
+
+1. Soll Lohn und Buchhaltung in Kontor arbeiten oder weiter nur in Kenjo?
+2. Darf die Teamleitung das Geburtsdatum sehen (für Glückwünsche) oder nicht?
+3. Wer außer Personal darf sehen, warum jemand geht (Art des Austritts)?
+
+An die Kontor-Entwicklung und die IT:
+
+1. Welcher der drei Wege für den Fragebogen ist mit dem Kenjo-Tarif des Unternehmens möglich?
+2. Gibt es Hardware als eigene Gruppe in Entra?
+3. Wo liegt der Verlauf, wenn Kontor keinen eigenen Speicher hat? Siehe [`KONTOR-EINBAU.md`](KONTOR-EINBAU.md), Kapitel 4.
+
+An den Datenschutz:
+
+1. Reicht „verdeckt, einzeln aufdecken, Vermerk im Verlauf“ als Schutz für Steuer- und Bankdaten?
+2. Wie lange darf der Verlauf mit den Vermerken aufbewahrt werden?

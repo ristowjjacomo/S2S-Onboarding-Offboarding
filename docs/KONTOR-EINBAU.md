@@ -1,0 +1,105 @@
+# Einbau in Kontor: vom Klick-Prototyp zur echten Personalansicht
+
+Stand: 03.12.2026
+
+Diese Datei ist für die Kontor-Entwicklung geschrieben. Sie sagt, was der Prototyp ist, was sich daraus übernehmen lässt, welche Daten woher kommen und welche Entscheidungen vor dem Einbau fallen müssen. Annahmen über Kontor stehen als Annahmen da. Wo ich etwas nicht geprüft habe, steht das dabei.
+
+## 1. Was der Prototyp ist und was nicht
+
+- Reines HTML, CSS und JavaScript, ohne Build-Schritt und ohne Abhängigkeiten. Er läuft per Doppelklick und auf GitHub Pages.
+- Alle Daten sind erfunden und liegen im Browser. Es wird nichts gesendet. Mails, Erinnerungen und der Fragebogen-Link sind nur angedeutet.
+- Die Rollen sind eine Ansicht, kein Schutz. Siehe [`RECHTE.md`](RECHTE.md).
+- Das „Heute“ ist fest der 02.12.2026, damit die Beispiele stimmen. Es steht in `js/daten.js` (`KP.HEUTE`).
+
+Der Prototyp ist die Vorlage für Abläufe, Texte, Regeln und Aussehen. Er ist kein Code, der so in Kontor laufen soll.
+
+## 2. Aufbau der Dateien
+
+| Datei | Inhalt | Für Kontor |
+|---|---|---|
+| `js/logik.js` | Datum, Feiertage, Werktage, Fälligkeiten, Phasen, Zeitplan, Prüfregeln, Rollen. Nur reine Funktionen, kein Zugriff auf die Seite. | Lässt sich fast unverändert übernehmen oder Zeile für Zeile übersetzen. Die Tests gehen mit. |
+| `js/regeln.js` | Beschäftigungsarten, Stunden, Urlaub, Prüfziffern (Steuer-ID, Sozialversicherungsnummer, IBAN), Regeln des Fragebogens. Nur reine Funktionen. | Wie oben. |
+| `js/daten.js` | Beispieldaten, Auswahllisten, Checklisten-Vorlagen, Erklärtexte, Mailvorlage. | Die Beispieldaten entfallen. Listen und Vorlagen sind die fachliche Vorgabe. |
+| `js/speicher.js` | Die eine Stelle, an der gelesen und geschrieben wird. Vier Einträge, tauschbarer Adapter. | Zeigt, welche Daten es gibt. Wird durch die Anbindung ersetzt, siehe Kapitel 4. |
+| `js/app.js` | Oberfläche: Seiten, Formulare, Klicks, Seitenwechsel über die Adresse. | Wird in der Technik von Kontor neu gebaut. Texte, Reihenfolge und Verhalten sind die Vorgabe. |
+| `css/style.css` | Gestaltung, hell und dunkel über Farbvariablen. | Farben und Abstände als Vorgabe. Kontor hat eigene Bausteine. |
+| `tests/logik.test.html` | 614 Tests für Logik, Regeln und Speicher, laufen im Browser. | Sind die Abnahmeprüfung für die übernommene Logik. |
+| `tests/ablauf/` | Ablauf-Tests, steuern Chrome von außen. | Beschreiben das erwartete Verhalten der Oberfläche Schritt für Schritt. |
+
+## 3. Die Daten und woher sie in Kontor kommen
+
+Der Prototyp hält alles in einem Objekt. In Kontor verteilt es sich auf die Systeme, in denen die Daten heute schon liegen.
+
+| Im Prototyp | Felder (Auswahl) | Quelle in Kontor | Schreiben |
+|---|---|---|---|
+| `personen` | Name, Unternehmen, Team, Position, vorgesetzte Person, Land, Arbeitsmodell, Büro | Microsoft 365 über Graph (Benutzer und ihre Attribute) | Die IT über die vorhandenen Kontor-Abläufe „Konto anlegen“ und „Attribute“ |
+| `personen` | Erster und letzter Arbeitstag | Graph: `employeeHireDate`, `employeeLeaveDateTime` | Personal über die Personalansicht. Die nötigen Berechtigungen stehen in [`MARKT.md`](MARKT.md), Abschnitt 1.7 |
+| `personen` | Beschäftigungsart, Stunden, Arbeitstage, Befristung, Probezeit, Urlaub, private Mailadresse, Geburtsdatum | Kenjo | Kenjo. Kontor liest höchstens |
+| `fragebogen` | Anschrift, Steuer, Sozialversicherung, Bank | Kenjo | Kenjo. Siehe [`RECHTE.md`](RECHTE.md), Kapitel 5 |
+| `geraete` | Art, Modell, Seriennummer, Person, Status | Zu klären: Geräteverwaltung in Microsoft 365 oder eine Liste | Hardware und Personal |
+| `vorgaenge` | Art, Person, Stichtag, Angaben aus dem Formular, erledigte Schritte, Verlauf | Gibt es heute nirgends. Siehe Kapitel 4 | Personalansicht |
+| `vorlagen` | Schritte je Vorgangsart mit Zuständigkeit, Abstand in Tagen, Bedingung, Pflicht | Gibt es heute nirgends. Siehe Kapitel 4 | Personal |
+| `einstellungen` | Vollzeit-Stunden, Urlaubstage | Kenjo oder Kontor-Einstellungen | Personal |
+| Entwürfe | Angefangene Formulare | Je angemeldeter Person | Personalansicht |
+
+Die festen Auswahlwerte (Unternehmen, Team, Land, Büro) sind im Prototyp erfundene Namen in `KP.LISTEN`. In Kontor sind es die Werte aus dem Formular „Konto anlegen“. Sie steuern die dynamischen Gruppen und müssen genau so heißen wie dort.
+
+## 4. Die wichtigste offene Frage: Wo liegen Vorgänge, Checklisten und Verlauf?
+
+Kontor hat nach meinem Stand keinen eigenen Datenspeicher. Es legt eine Ebene über Microsoft 365. Die Personalansicht braucht aber einen Ort für drei Dinge, die es heute nirgends gibt: den Vorgang mit seinem Stand, die Checklisten-Vorlagen und den Verlauf. Personaldaten gehören nicht dazu, nur Verweise auf Personen, Daten und Haken.
+
+| Möglichkeit | So ginge es | Dafür | Dagegen |
+|---|---|---|---|
+| 1. Wie das heutige Offboarding | Kontor merkt sich beim Offboarding schon den Stand der Schritte. Derselbe Weg nimmt die Vorgänge der Personalansicht auf. | Kein neues System, ein Muster. | Ich weiß nicht, wo dieser Stand heute liegt und ob er Verlauf und Vorlagen tragen kann. |
+| 2. SharePoint-Listen | Drei Listen: Vorgänge, Schritte, Vorlagen. Zugriff über Graph im Namen der angemeldeten Person. | Bleibt in Microsoft 365, Rechte und Verlauf sind eingebaut, Personal kann notfalls direkt hineinsehen. | Rechte je Zeile sind mühsam. Die Liste muss vor neugierigen Blicken geschützt sein. |
+| 3. Entra Lifecycle Workflows für die IT-Schritte, Liste nur für den Rest | Konto, Gruppen und Lizenzen laufen als Workflow. Die Personalansicht zeigt deren Stand und führt nur die Schritte von Personal, Team, Hardware und Lohn selbst. | Die technischen Schritte laufen von allein und sind nachweisbar. | Braucht die Lizenz Entra ID Governance. Zwei Quellen für einen Zeitplan. |
+
+Empfehlung: zuerst klären, wie Möglichkeit 1 heute gebaut ist. Trägt sie, ist sie der kürzeste Weg. Sonst Möglichkeit 2. Möglichkeit 3 ist eine spätere Ausbaustufe.
+
+Was auch immer es wird: `js/speicher.js` zeigt die Schnittstelle, die die Oberfläche braucht. Im Prototyp ist sie bewusst klein und arbeitet sofort (`holen`, `legen`). In Kontor antwortet ein Dienst mit Verzögerung. Die Oberfläche muss dort also auf Antworten warten, Ladezustände zeigen und mit Fehlern umgehen. Das ist der größte Unterschied zum Prototyp.
+
+## 5. Was sich fast eins zu eins übernehmen lässt
+
+- **Fälligkeiten.** Jeder Schritt hat einen Abstand in Tagen zum Stichtag. Wochenenden und Feiertage verschieben den Termin: vor dem Stichtag nach vorn, danach nach hinten. Der Grund steht am Schritt. Gesetzliche Fristen bleiben als „spätestens am“ sichtbar.
+- **Feiertage.** Bundesweite Feiertage und die der Länder. Für die Fristen einer Person zählt der Feiertag an ihrem Standort, im Homeoffice Bayern, im Ausland keiner. Der Kalender zeigt die Feiertage aller deutschen Standorte und schreibt dazu, wenn einer nur an einzelnen gilt. Feiertage im Ausland kennt der Prototyp nicht.
+- **Bedingungen der Schritte.** „Nur mit Gerät“, „nur Homeoffice“, „nur Werkstudenten“, „nur unter 18“ und weitere. Sie hängen an den Angaben aus dem Formular.
+- **Beschäftigungsarten.** Acht Arten mit Kontor-Typ, Standardstunden, Probezeit und zusätzlichen Schritten.
+- **Urlaub.** Anteilig nach Arbeitstagen, gesetzliches Minimum, Zwölftel im Eintritts- und Austrittsjahr. In Kontor nur als Vorschau, die Wahrheit steht in Kenjo.
+- **Prüfziffern.** Steuer-ID, Sozialversicherungsnummer und IBAN.
+- **Vorschlag für die Mailadresse.** Aus Vor- und Nachname, mit Umlauten und mit Ausweichen, wenn die Adresse vergeben ist.
+- **Zugehörigkeit.** Aus Unternehmen, Team, Land und Arbeitsmodell ergibt sich, zu welchen Gruppen jemand gehört. Im Prototyp ist das eine Vorschau mit Beispielgruppen. In Kontor kommt die echte Antwort aus den dynamischen Gruppen.
+
+## 6. Was neu gebaut werden muss
+
+1. **Anmeldung und Rechte.** Neue App-Rolle für Personal, Prüfung auf dem Server. Siehe [`RECHTE.md`](RECHTE.md), Kapitel 6.
+2. **Lesen aus Graph.** Personen, vorgesetzte Person, Gruppen, Lizenzen, Geräte.
+3. **Übergabe an die IT-Abläufe.** „Eintritt anlegen“ füllt das vorhandene Formular „Konto anlegen“ vor. „Austritt melden“ stößt das vorhandene Offboarding an. Die Schritte der IT melden ihren Stand zurück, damit sie im Zeitplan grün werden.
+4. **Ablage für Vorgänge, Vorlagen und Verlauf.** Siehe Kapitel 4.
+5. **Anbindung an Kenjo.** Mindestens Verweise („in Kenjo erledigen“ führt direkt in das Profil). Lesen und Schreiben über die Schnittstelle nur, wenn der Tarif sie enthält. Stand der Recherche in [`MARKT.md`](MARKT.md), Abschnitt 1.2.
+6. **Benachrichtigungen.** Erinnern, Willkommensmail, Hinweis bei Überfälligkeit. Im Prototyp nur als Meldung. Entschieden ist ein Entwurf in Outlook statt einer selbst versendeten Mail.
+7. **Mehrere Personen gleichzeitig.** Im Prototyp arbeitet eine Person in einem Browser. In Kontor ändern mehrere denselben Vorgang. Es braucht eine Regel, was bei gleichzeitigen Änderungen gilt.
+
+## 7. Reihenfolge, die ich vorschlage
+
+1. **Nur lesen.** Bereich „Personal“ mit eigener Rolle. Personenliste und Stammdatenblatt aus Graph, mit Verweis nach Kenjo. Kein Schreiben. Das zeigt früh, ob Rechte und Daten stimmen.
+2. **Vorgänge und Zeitplan.** Ablage aus Kapitel 4, Checklisten, Abhaken, Verlauf. Eintritt, Austritt und Wechsel anlegen, noch ohne Übergabe an die IT-Abläufe.
+3. **Übergabe an die IT.** Vorbefüllen von „Konto anlegen“, Anstoßen des Offboardings, Rückmeldung der Schritte.
+4. **Geräte.** Liste und Verknüpfung mit dem Zeitplan.
+5. **Fragebogen.** Nach der Entscheidung für einen der drei Wege.
+6. **Kalender, Jedes Jahr, Benachrichtigungen.**
+
+Jede Stufe ist für sich nutzbar. Nach Stufe 2 hat Personal schon den Überblick, den es sich gewünscht hat.
+
+## 8. Was ich für den Einbau brauche
+
+- Zugriff auf den Kontor-Code oder eine Beschreibung der Bausteine, damit die Personalansicht dazu passt.
+- Eine Testumgebung oder eine Rolle, mit der sich der Bereich „Personal“ gefahrlos ausprobieren lässt.
+- Die Antwort auf Kapitel 4.
+- Die Antwort, welchen Kenjo-Tarif das Unternehmen hat und ob die Schnittstelle dazugehört.
+
+## 9. Nicht geprüft
+
+- Wie Kontor heute gebaut ist. Ich kenne die Oberfläche, nicht den Code.
+- Welche Graph-Berechtigungen Kontor schon hat.
+- Ob sich das Umwandeln in ein freigegebenes Postfach über Graph erledigen lässt oder weiter über die Exchange-Verwaltung laufen muss.
+- Die Kenjo-Schnittstelle in der Praxis. Die Angaben in `MARKT.md` stammen aus der Dokumentation.

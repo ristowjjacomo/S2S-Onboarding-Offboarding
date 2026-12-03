@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var L = KP.logik, LISTEN = KP.LISTEN, HEUTE = KP.HEUTE;
-  var SPEICHER = 'kontor-personal-daten-v7', THEMA = 'kontor-personal-thema', ENTWURF = 'kontor-personal-entwurf', TOUR = 'kontor-personal-tour';
+  var SP = KP.speicher, SPEICHER = SP.SCHLUESSEL.daten, THEMA = SP.SCHLUESSEL.thema, ENTWURF = SP.SCHLUESSEL.entwuerfe, TOUR = SP.SCHLUESSEL.tour;
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- Kleine Helfer ---------- */
@@ -83,8 +83,9 @@
   }
 
   /* ---------- Speicher ---------- */
-  function hole(key) { try { return window.localStorage.getItem(key); } catch (err) { return null; } }
-  function lege(key, wert) { try { if (wert === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, wert); } catch (err) { /* ohne Speicher läuft es trotzdem */ } }
+  /* Wo die Daten liegen, weiß nur js/speicher.js. Ohne Speicher läuft die Seite trotzdem, bis man sie schließt. */
+  function hole(key) { return SP.holen(key); }
+  function lege(key, wert) { SP.legen(key, wert); }
   function laden() {
     try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 7 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; return x; } } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
@@ -646,6 +647,12 @@
   }
 
   /* ---------- Seite: Vorgänge ---------- */
+  /* Feiertage im Kalender: an allen deutschen Standorten oder nur an einzelnen. Für die Fristen zählt immer der Standort der Person. */
+  function kalFeiertag(s) {
+    var regionen = Object.keys(LISTEN.regionText), f = L.feiertagOrte(s, regionen);
+    if (!f) return { text: '', ueberall: false };
+    return { text: f.ueberall ? f.name : f.name + ' · nur ' + f.wo.map(function (r) { return LISTEN.regionText[r]; }).join(' und '), ueberall: f.ueberall };
+  }
   function sVorgaenge() {
     var q = ui.vSuche.trim().toLowerCase();
     function passtFilter(v, f) {
@@ -708,20 +715,20 @@
       raster = '<div class="karte kal-karte"><table class="kal-monat" aria-labelledby="kal-titel"><thead><tr>' + WOCHENTAGE.map(function (w, i) { return '<th scope="col"><abbr title="' + ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][i] + '">' + w + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' +
         L.monatsRaster(tag).map(function (woche) {
           return '<tr>' + woche.map(function (s) {
-            var e = am(s), fremd = s.slice(0, 7) !== tag.slice(0, 7), frei = L.feiertag(s, 'BY'), we = L.wochenende(s);
-            return '<td class="kal-tag' + (s === HEUTE ? ' ist-heute' : '') + (fremd ? ' fremd' : '') + (we || frei ? ' frei' : '') + (s === tag ? ' gewaehlt' : '') + '"><button type="button" class="kal-nr" data-akt="setze" data-pfad="kTag" data-wert="' + s + '" aria-label="' + L.lang(s) + ', ' + (e.length === 1 ? '1 Eintrag' : e.length + ' Einträge') + (s === HEUTE ? ', heute' : '') + '" aria-pressed="' + (s === tag) + '"><span>' + Number(s.slice(8)) + '</span>' + (e.length ? '<i class="kal-punkt' + (e.some(function (x) { return x.lage === 'ueberfaellig'; }) ? ' rot' : '') + '" aria-hidden="true"></i>' : '') + '</button>' +
+            var e = am(s), fremd = s.slice(0, 7) !== tag.slice(0, 7), ft = kalFeiertag(s), frei = ft.text, we = L.wochenende(s);
+            return '<td class="kal-tag' + (s === HEUTE ? ' ist-heute' : '') + (fremd ? ' fremd' : '') + (we || ft.ueberall ? ' frei' : '') + (s === tag ? ' gewaehlt' : '') + '"><button type="button" class="kal-nr" data-akt="setze" data-pfad="kTag" data-wert="' + s + '" aria-label="' + L.lang(s) + ', ' + (e.length === 1 ? '1 Eintrag' : e.length + ' Einträge') + (s === HEUTE ? ', heute' : '') + '" aria-pressed="' + (s === tag) + '"><span>' + Number(s.slice(8)) + '</span>' + (e.length ? '<i class="kal-punkt' + (e.some(function (x) { return x.lage === 'ueberfaellig'; }) ? ' rot' : '') + '" aria-hidden="true"></i>' : '') + '</button>' +
               (frei ? '<span class="kal-frei">' + esc(frei) + '</span>' : '') +
               '<div class="kal-liste">' + e.slice(0, 3).map(function (x) { return kalEintrag(x); }).join('') + (e.length > 3 ? '<button type="button" class="kal-mehr" data-akt="setze" data-pfad="kTag" data-wert="' + s + '">+ ' + (e.length - 3) + ' weitere</button>' : '') + '</div></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>';
       var heuteListe = am(tag);
-      raster += '<section class="karte kal-tagesliste" id="kal-tag" aria-live="polite"><header class="karte-kopf"><div><h2>' + L.lang(tag) + '</h2><p>' + (heuteListe.length ? (heuteListe.length === 1 ? '1 Eintrag' : heuteListe.length + ' Einträge') + '. Ein Klick öffnet den Vorgang.' : 'An diesem Tag steht nichts an.') + '</p></div></header>' +
+      raster += '<section class="karte kal-tagesliste" id="kal-tag" aria-live="polite"><header class="karte-kopf"><div><h2>' + L.lang(tag) + '</h2><p>' + (heuteListe.length ? (heuteListe.length === 1 ? '1 Eintrag' : heuteListe.length + ' Einträge') + '. Ein Klick öffnet den Vorgang.' : 'An diesem Tag steht nichts an.') + (kalFeiertag(tag).text ? ' Feiertag: ' + esc(kalFeiertag(tag).text) + '. Für Fristen zählt der Standort der Person.' : '') + '</p></div></header>' +
         (heuteListe.length ? '<div class="kal-zeilen">' + heuteListe.map(function (x) { return kalEintrag(x, true); }).join('') + '</div>' : '') + '</section>';
     } else {
       var tageW = []; for (var i = 0; i < 7; i++) tageW.push(L.plusTage(von, i));
       raster = '<div class="kal-woche">' + tageW.map(function (s) {
-        var e = am(s), frei = L.feiertag(s, 'BY');
-        return '<section class="karte kal-wtag' + (s === HEUTE ? ' ist-heute' : '') + (L.wochenende(s) || frei ? ' frei' : '') + '" aria-label="' + L.lang(s) + '"><h3><span>' + L.lang(s).split(',')[0] + '</span><b>' + Number(s.slice(8)) + '. ' + L.monat(s) + '</b>' + (s === HEUTE ? '<em>heute</em>' : '') + (frei ? '<small>' + esc(frei) + '</small>' : '') + '</h3>' +
+        var e = am(s), ft = kalFeiertag(s), frei = ft.text;
+        return '<section class="karte kal-wtag' + (s === HEUTE ? ' ist-heute' : '') + (L.wochenende(s) || ft.ueberall ? ' frei' : '') + '" aria-label="' + L.lang(s) + '"><h3><span>' + L.lang(s).split(',')[0] + '</span><b>' + Number(s.slice(8)) + '. ' + L.monat(s) + '</b>' + (s === HEUTE ? '<em>heute</em>' : '') + (frei ? '<small>' + esc(frei) + '</small>' : '') + '</h3>' +
           '<div class="kal-wliste">' + (e.length ? e.map(function (x) { return kalEintrag(x, true); }).join('') : '<p class="kal-nichts">nichts fällig</p>') + '</div></section>';
       }).join('') + '</div>';
     }

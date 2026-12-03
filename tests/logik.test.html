@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'none'">
 <link rel="icon" type="image/png" href="../assets/favicon.png">
-<title>Tests für logik.js und regeln.js</title>
+<title>Tests für logik.js, regeln.js und speicher.js</title>
 <style>
   @font-face { font-family: Inter; font-weight: 400; src: url(../assets/fonts/inter-400.woff2) format("woff2"); }
   @font-face { font-family: Inter; font-weight: 700; src: url(../assets/fonts/inter-700.woff2) format("woff2"); }
@@ -27,13 +27,14 @@
 </style>
 </head>
 <body>
-<h1>Tests für logik.js und regeln.js</h1>
+<h1>Tests für logik.js, regeln.js und speicher.js</h1>
 <p>Diese Seite prüft die Datumsrechnung, die Fälligkeiten, die Prüfregeln, die Urlaubsrechnung und die Prüfziffern. Sie läuft direkt im Browser, ohne weitere Programme.</p>
 <div id="summe">Die Tests laufen …</div>
 <div id="liste"></div>
 <script src="../js/daten.js"></script>
 <script src="../js/logik.js"></script>
 <script src="../js/regeln.js"></script>
+<script src="../js/speicher.js"></script>
 <script src="logik.test.js"></script>
 </body>
 </html>

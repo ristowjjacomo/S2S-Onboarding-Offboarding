@@ -78,6 +78,12 @@ KP.logik = (function () {
     if (region === 'SN' && md >= '11-16' && md <= '11-22' && dat(s).getUTCDay() === 3) return 'Buß- und Bettag';
     return '';
   }
+  /* Feiertag an den Standorten: Name, ob er an allen gilt, und wenn nicht, wo. Für den Kalender, der alle Standorte zeigt. */
+  function feiertagOrte(s, regionen) {
+    var name = '', wo = [];
+    (regionen || []).forEach(function (r) { var n = feiertag(s, r); if (n) { name = name || n; wo.push(r); } });
+    return name ? { name: name, ueberall: wo.length === regionen.length, wo: wo } : null;
+  }
   /* Warum ist das kein Werktag? '' heißt: Es ist einer. */
   function freierTag(s, region) { return wochenende(s) || feiertag(s, region); }
   function werktag(s, region) { return !freierTag(s, region); }
@@ -344,7 +350,14 @@ KP.logik = (function () {
   /* Gehört der Vorgang zum Team dieser Leitung? Beim Wechsel zählt auch die neue Leitung. */
   function imTeam(v, p, pid) { return !!pid && !!p && (p.chef === pid || (!!v && v.art === 'Wechsel' && !!v.d && !!v.d.neu && Number(v.d.neu.chef) === pid)); }
   /* Eine Teamleitung sieht nur ihr Team. Alle anderen Rollen sehen jeden Vorgang. */
-  function darfSehen(d, v, p) { var s = sicht(d); if (s.rolle === 'Neu') return false; return s.rolle !== 'Teamleitung' || imTeam(v, p || person(d, v.pid), s.pid); }
+  /* Wer sieht einen Vorgang? Personal alle. Die Teamleitung die aus ihrem Team. IT, Hardware und Lohn nur die, in denen ein eigener Schritt steht. Die neue Person keinen. */
+  function darfSehen(d, v, p) {
+    var s = sicht(d);
+    if (s.rolle === 'Neu') return false;
+    if (s.rolle === 'Teamleitung') return imTeam(v, p || person(d, v.pid), s.pid);
+    if (s.rolle === 'Personal') return true;
+    return aufgaben(d, v).some(function (t) { return t.wer === s.rolle; });
+  }
   function darfPerson(d, p) { var s = sicht(d); if (s.rolle === 'Neu') return !!p && p.id === s.pid; return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid)); }
   /* Darf die Rolle diesen Schritt abhaken? Personal hakt auch für das Team ab, alle anderen nur das Eigene. */
   function eigenFuer(d, wer, v, p) {
@@ -495,7 +508,7 @@ KP.logik = (function () {
   }
 
   return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
-    ostern: ostern, feiertag: feiertag, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
+    ostern: ostern, feiertag: feiertag, feiertagOrte: feiertagOrte, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
     fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,
     person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,

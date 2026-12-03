@@ -20,7 +20,7 @@ Drei von zehn Etappen sind fertig, getestet und gepusht. Alle Formulare stehen a
 - [x] **Etappe 4 Entwürfe:** Seite „Entwürfe“, mehrere Entwürfe, genau an der Stelle weitermachen (03.12.2026, Test 41 von 41)
 - [x] **Etappe 5 Marktrecherche:** `docs/MARKT.md` mit sieben Produkten, Vergleichstabelle, Datenkatalog und Abgleich mit dem Prototyp (03.12.2026)
 - [x] **Etappe 6 Gestaltung im S2S-Look:** Farben aus dem Logo, kühles Grau statt Beige, weiße Seitenleiste, hell und dunkel (03.12.2026)
-- [ ] **Etappe 7 Rechte und Kontor:** `docs/RECHTE.md`, `docs/KONTOR-EINBAU.md`, `js/speicher.js`
+- [x] **Etappe 7 Rechte und Kontor:** `docs/RECHTE.md`, `docs/KONTOR-EINBAU.md`, `js/speicher.js`, Rollenregel für IT, Hardware und Lohn, Feiertage je Standort im Kalender (03.12.2026, Logik 620 von 620)
 - [ ] **Etappe 8 Durchgang mit Testpersonen:** `docs/DURCHGANG.md`
 - [ ] **Etappe 9 Fehlerfreiheit:** alle Tests ins Repo, alle Browser, Chaos-Durchgang, neue Bilder
 - [ ] **Etappe 10 Abschlussbericht**

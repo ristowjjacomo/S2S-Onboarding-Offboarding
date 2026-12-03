@@ -304,7 +304,20 @@
   gleich('Die IT hakt nur IT-Schritte ab', ['Personal', 'Team', 'IT', 'Hardware', 'Lohn'].map(function (w) { return L.eigenFuer(dR('IT', 0), w, vE, pT); }), [false, false, true, false, false]);
   gleich('Hardware und Lohn haken nur ihre Schritte ab', [L.eigenFuer(dR('Hardware', 0), 'Hardware', vE, pT), L.eigenFuer(dR('Hardware', 0), 'IT', vE, pT), L.eigenFuer(dR('Lohn', 0), 'Lohn', vE, pT), L.eigenFuer(dR('Lohn', 0), 'Personal', vE, pT)], [true, false, true, false]);
   gleich('Die Teamleitung hakt Team-Schritte im eigenen Team ab', [L.eigenFuer(dR('Teamleitung', 8), 'Team', vE, pT), L.eigenFuer(dR('Teamleitung', 8), 'Team', vE, pA), L.eigenFuer(dR('Teamleitung', 8), 'Personal', vE, pT)], [true, false, false]);
-  gleich('Die Teamleitung sieht nur Vorgänge aus ihrem Team', [L.darfSehen(dR('Teamleitung', 8), vE, pT), L.darfSehen(dR('Teamleitung', 8), vE, pA), L.darfSehen(dR('IT', 0), vE, pA)], [true, false, true]);
+  gleich('Die Teamleitung sieht nur Vorgänge aus ihrem Team', [L.darfSehen(dR('Teamleitung', 8), vE, pT), L.darfSehen(dR('Teamleitung', 8), vE, pA), L.darfSehen(dR('IT', 0), d.vorgaenge.filter(function (v) { return v.art === 'Eintritt'; })[0])], [true, false, true]);
+  ['IT', 'Hardware', 'Lohn'].forEach(function (r) {
+    var dr = dR(r, 0), soll = d.vorgaenge.filter(function (v) { return L.aufgaben(d, v).some(function (t) { return t.wer === r; }); }).map(function (v) { return v.id; });
+    gleich(r + ' sieht genau die Vorgänge mit eigenem Schritt', d.vorgaenge.filter(function (v) { return L.darfSehen(dr, v); }).map(function (v) { return v.id; }), soll);
+    gleich(r + ' sieht mindestens einen Vorgang', soll.length > 0, true);
+  });
+  (function () {
+    var v0 = d.vorgaenge[0], ohne = { id: 999, art: v0.art, pid: v0.pid, datum: v0.datum, d: v0.d, done: {}, verlauf: [] };
+    var dOhne = dR('Hardware', 0); dOhne.vorlagen = JSON.parse(JSON.stringify(d.vorlagen));
+    Object.keys(dOhne.vorlagen).forEach(function (art) { dOhne.vorlagen[art].forEach(function (t) { if (t.wer === 'Hardware') t.aktiv = false; }); });
+    gleich('Ohne eigenen Schritt sieht Hardware den Vorgang nicht', L.aufgaben(dOhne, ohne).some(function (t) { return t.wer === 'Hardware'; }) || L.darfSehen(dOhne, ohne), false);
+    var dP = dR('Personal', 0); dP.vorlagen = dOhne.vorlagen;
+    gleich('Personal sieht ihn trotzdem', L.darfSehen(dP, ohne), true);
+  })();
   gleich('Beim Wechsel sieht auch die neue Leitung den Vorgang', [L.imTeam({ art: 'Wechsel', d: { neu: { chef: 6 } } }, pA, 6), L.imTeam({ art: 'Wechsel', d: { neu: { chef: 6 } } }, pA, 5), L.imTeam({ art: 'Wechsel', d: { neu: { chef: 6 } } }, pA, 7)], [true, true, false]);
   gleich('Ohne gewählte Leitung gehört nichts zum Team', L.imTeam(vE, pT, 0), false);
   gleich('Die Teamleitung sieht sich selbst und ihre Leute', [L.darfPerson(dR('Teamleitung', 8), { id: 8, chef: 1 }), L.darfPerson(dR('Teamleitung', 8), pT), L.darfPerson(dR('Teamleitung', 8), pA), L.darfPerson(dR('Lohn', 0), pA)], [true, true, false, true]);
@@ -747,6 +760,35 @@
   gleich('Sie sieht keinen Vorgang', d.vorgaenge.filter(function (v) { return L.darfSehen(dR('Neu', 2), v); }).length, 0);
   gleich('Sie sieht nur sich selbst', d.personen.filter(function (p) { return L.darfPerson(dR('Neu', 2), p); }).map(function (p) { return p.id; }), [2]);
 
+  gruppe('Feiertage an mehreren Standorten');
+  gleich('Neujahr gilt überall', L.feiertagOrte('2027-01-01', ['BY', 'MV', 'NW']), { name: 'Neujahr', ueberall: true, wo: ['BY', 'MV', 'NW'] });
+  gleich('Heilige Drei Könige nur in Bayern', L.feiertagOrte('2027-01-06', ['BY', 'MV', 'NW']), { name: 'Heilige Drei Könige', ueberall: false, wo: ['BY'] });
+  gleich('Reformationstag nur in Mecklenburg-Vorpommern', L.feiertagOrte('2026-10-31', ['BY', 'MV', 'NW']).wo, ['MV']);
+  gleich('Allerheiligen in Bayern und Nordrhein-Westfalen', L.feiertagOrte('2026-11-01', ['BY', 'MV', 'NW']).wo, ['BY', 'NW']);
+  gleich('Ein normaler Tag ist kein Feiertag', L.feiertagOrte('2026-12-02', ['BY', 'MV', 'NW']), null);
+  gleich('Ohne Standorte gibt es keinen Feiertag', L.feiertagOrte('2027-01-01', []), null);
+
+  gruppe('Speicher');
+  (function () {
+    var S = KP.speicher, alt = S.browserAdapter(), m = S.merkAdapter({ a: '1' });
+    S.nutze(m);
+    gleich('Der Adapter lässt sich tauschen', [S.adapterName(), S.holen('a'), S.holen('fehlt')], ['Arbeitsspeicher', '1', null]);
+    S.legen('b', 'zwei'); S.legen('a', null);
+    gleich('Legen und Löschen landen im Adapter', [S.holen('b'), S.holen('a'), Object.keys(m.werte)], ['zwei', null, ['b']]);
+    S.legeObjekt('o', { version: 7, liste: [1, 2] });
+    gleich('Objekte kommen heil zurück', S.holeObjekt('o'), { version: 7, liste: [1, 2] });
+    gleich('Die Prüfung weist einen falschen Stand ab', S.holeObjekt('o', function (x) { return x.version === 8; }), null);
+    S.legen('k', '{kaputt');
+    gleich('Ein kaputter Eintrag ergibt null statt eines Fehlers', S.holeObjekt('k'), null);
+    S.nutze({ holen: function () { throw new Error('zu'); }, legen: function () { throw new Error('zu'); } });
+    gleich('Wirft der Adapter, läuft die Seite weiter', [S.holen('a'), S.legen('a', '1')], [null, false]);
+    var fehler = ''; try { S.nutze({ holen: function () {} }); } catch (err) { fehler = err.message; }
+    gleich('Ein halber Adapter wird abgelehnt', fehler, 'Ein Adapter braucht holen und legen.');
+    gleich('Vier Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['daten', 'entwuerfe', 'thema', 'tour']);
+    S.nutze(alt);
+    gleich('Danach gilt wieder der Browser', S.adapterName(), 'Browser');
+  })();
+
   /* Ausgabe */
   var html = gruppen.map(function (g) {
     return '<h2>' + g.name + '</h2><ul>' + g.zeilen.map(function (z) { return '<li class="' + (z.ok ? 'ok' : 'fehler') + '">' + z.text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>'; }).join('') + '</ul>';
@@ -755,6 +797,6 @@
   var s = document.getElementById('summe');
   s.className = rot.length ? 'rot' : 'gruen';
   s.textContent = rot.length ? rot.length + ' von ' + gesamt + ' Tests schlagen fehl.' : 'Alle ' + gesamt + ' Tests sind grün.';
-  document.title = (rot.length ? rot.length + ' rot' : 'Alle grün') + ' · Tests für logik.js und regeln.js';
+  document.title = (rot.length ? rot.length + ' rot' : 'Alle grün') + ' · Tests für logik.js, regeln.js und speicher.js';
   window.ERGEBNIS = { gesamt: gesamt, rot: rot };
 })();
