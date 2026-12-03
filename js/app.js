@@ -111,7 +111,7 @@
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
-      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, f: R.fragebogenLeer(), fVersuch: {}, fbOffen: {}, fZeit: '', beruehrt: {}, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
+      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, f: R.fragebogenLeer(), fVersuch: {}, fbOffen: {}, fZeit: '', beruehrt: {}, dp: null, datumFehler: {}, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
   var route = { seite: 'uebersicht', id: '', q: new URLSearchParams('') };
@@ -251,6 +251,7 @@
       (o.hinweis ? '<p class="hinweis' + (o.achtung ? ' achtung' : '') + '" id="' + id + '-h">' + o.hinweis + '</p>' : '') + '</div>';
   }
   function feld(o) {
+    if (o.typ === 'date' && o.fehler && o.wert && !L.gueltig(o.wert) && ui.datumFehler[o.pfad]) o.fehler = ui.datumFehler[o.pfad];
     var id = 'f-' + o.pfad.replace(/[^a-z0-9]/gi, '-'), sanft = !!(o.fehler && SANFT[o.pfad]), offen = ui.wofuer === id;
     var beschr = (o.fehler ? id + '-f ' : '') + (o.hinweis ? id + '-h' : '');
     var attr = ' id="' + id + '" data-feld="' + o.pfad + '"' + (o.zahl ? ' data-typ="zahl"' : '') + (o.fehler && !sanft ? ' aria-invalid="true"' : '') + (beschr ? ' aria-describedby="' + beschr.trim() + '"' : '') + (o.pflicht ? ' aria-required="true"' : '') + (o.gesperrt ? ' disabled' : '');
@@ -263,6 +264,8 @@
       }).join('') + '</select>';
     } else if (o.mehrzeilig) {
       innen = '<textarea' + attr + (o.mehr || '') + ' rows="3" placeholder="' + esc(o.platz || '') + '">' + esc(o.wert) + '</textarea>';
+    } else if (o.typ === 'date') {
+      innen = datumFeld(o, attr, id);
     } else {
       innen = '<input' + attr + ' type="' + (o.typ || 'text') + '" value="' + esc(o.wert) + '"' + (o.platz ? ' placeholder="' + esc(o.platz) + '"' : '') + (o.mehr || '') + '>';
     }
@@ -272,6 +275,105 @@
       '<div class="feld-mitte">' + innen + (gut ? '<span class="gut-haken" aria-hidden="true">' + icon('haken') + '</span>' : '') +
         (offen ? '<div class="popover" id="' + id + '-w" role="note"><p>' + esc(o.wofuer) + '</p><button type="button" class="rund klein" data-akt="wofuer" data-id="' + id + '" aria-label="Erklärung schließen">' + icon('x') + '</button></div>' : '') + '</div>' +
       meldungen(id, o, sanft) + '</div>';
+  }
+
+  /* ---------- Eigene Datumsauswahl ----------
+     Tippen geht immer: „12032004“, „12.3.2004“ oder „12.3.04“. Die Punkte setzen sich beim Tippen selbst.
+     Beim Geburtsdatum öffnet die Auswahl bei den Jahren, sonst bei den Tagen im passenden Monat. */
+  var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  var TAGNAMEN = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  function dpModus(pfad) { return /\.geburt$/.test(pfad) ? 'geburt' : 'tag'; }
+  function dpId(pfad) { return 'f-' + pfad.replace(/[^a-z0-9]/gi, '-'); }
+  function dpGrenzen(mehr) { var a = /\smin="([\d-]+)"/.exec(mehr || ''), b = /\smax="([\d-]+)"/.exec(mehr || ''); return { min: a ? a[1] : '', max: b ? b[1] : '' }; }
+  function jahr18() { return Number(HEUTE.slice(0, 4)) - 18; }
+  function datumFeld(o, attr, id) {
+    var g = dpGrenzen(o.mehr), modus = dpModus(o.pfad), offen = !!(ui.dp && ui.dp.pfad === o.pfad);
+    var mehr = (o.mehr || '').replace(/\s(min|max|autocomplete)="[^"]*"/g, '');
+    var wert = L.gueltig(o.wert) ? L.de(o.wert) : (o.wert || '');
+    return '<div class="datum-feld' + (offen ? ' offen' : '') + '"><input' + attr + ' type="text" inputmode="numeric" autocomplete="' + (modus === 'geburt' ? 'bday' : 'off') + '" maxlength="12" data-datum="' + modus + '" data-min="' + g.min + '" data-max="' + g.max + '" value="' + esc(wert) + '" placeholder="TT.MM.JJJJ"' + mehr + '>' +
+      '<button type="button" class="datum-knopf" data-akt="dpAuf" data-pfad="' + o.pfad + '" aria-label="' + esc(o.label) + ': Kalender ' + (offen ? 'schließen' : 'öffnen') + '" aria-haspopup="dialog" aria-expanded="' + offen + '"' + (offen ? ' aria-controls="' + id + '-dp"' : '') + (o.gesperrt ? ' disabled' : '') + '>' + icon('kalender') + '</button>' +
+      (offen ? dpPanel(o, id) : '') + '</div>';
+  }
+  function dpErlaubt(iso) { var p = ui.dp; if (p.min && iso < p.min) return 'Früher geht nicht. Frühestens am ' + L.de(p.min) + '.'; if (p.max && iso > p.max) return 'Später geht nicht. Spätestens am ' + L.de(p.max) + '.'; return ''; }
+  function dpTagLabel(iso) { var t = new Date(iso + 'T12:00:00'); return TAGNAMEN[t.getDay()] + ', ' + Number(iso.slice(8)) + '. ' + MONATE[Number(iso.slice(5, 7)) - 1] + ' ' + iso.slice(0, 4); }
+  function dpPanel(o, id) {
+    var p = ui.dp, kopf = '', inhalt = '', wert = L.gueltig(o.wert) ? o.wert : '';
+    var knopf = function (akt, wert2, label, text, extra) { return '<button type="button" class="dp-k" data-akt="' + akt + '"' + (wert2 !== '' ? ' data-wert="' + wert2 + '"' : '') + ' aria-label="' + esc(label) + '"' + (extra || '') + '>' + text + '</button>'; };
+    if (p.ebene === 'jahre') {
+      var von = p.modus === 'geburt' ? 1930 : Number(HEUTE.slice(0, 4)) - 10, bis = p.modus === 'geburt' ? Number(HEUTE.slice(0, 4)) : Number(HEUTE.slice(0, 4)) + 10;
+      if (p.min) von = Math.max(von, Number(p.min.slice(0, 4))); if (p.max) bis = Math.min(bis, Number(p.max.slice(0, 4)));
+      kopf = '<span class="dp-titel" id="' + id + '-dp-t">Jahr wählen</span>';
+      var jahre = [];
+      for (var j = von; j <= bis; j++) jahre.push('<button type="button" class="dp-jahr' + (p.modus === 'geburt' && j === jahr18() ? ' dp-18' : '') + (wert && Number(wert.slice(0, 4)) === j ? ' gewaehlt' : '') + '" data-akt="dpJahr" data-wert="' + j + '" tabindex="' + (j === p.jahr ? '0' : '-1') + '"' + (j === p.jahr ? ' data-fokus="1"' : '') + (p.modus === 'geburt' && j === jahr18() ? ' title="Wer ' + j + ' geboren ist, wird dieses Jahr 18."' : '') + (wert && Number(wert.slice(0, 4)) === j ? ' aria-pressed="true"' : '') + '>' + j + '</button>');
+      inhalt = '<div class="dp-jahre" role="group" aria-label="Jahre">' + jahre.join('') + '</div>';
+    } else if (p.ebene === 'monate') {
+      kopf = knopf('dpHoch', '', 'Zurück zu den Jahren', icon('zurueck')) + '<span class="dp-titel" id="' + id + '-dp-t">' + p.jahr + '</span>' + knopf('dpBlaettern', -12, 'Ein Jahr zurück', icon('pfeil', 'dreh')) + knopf('dpBlaettern', 12, 'Ein Jahr weiter', icon('pfeil'));
+      inhalt = '<div class="dp-monate" role="group" aria-label="Monate ' + p.jahr + '">' + MONATE.map(function (m, i) {
+        var erster = p.jahr + '-' + ('0' + (i + 1)).slice(-2) + '-01', letzter = L.monatEnde(erster), aus = (p.min && letzter < p.min) || (p.max && erster > p.max);
+        return '<button type="button" class="dp-monat' + (wert && wert.slice(0, 7) === erster.slice(0, 7) ? ' gewaehlt' : '') + '" data-akt="dpMonat" data-wert="' + i + '" tabindex="' + (i === p.monat ? '0' : '-1') + '"' + (i === p.monat ? ' data-fokus="1"' : '') + (aus ? ' disabled title="' + esc(dpErlaubt(aus && p.min && letzter < p.min ? letzter : erster)) + '"' : '') + '>' + m.slice(0, 3) + '<span class="unsichtbar">' + m.slice(3) + '</span></button>';
+      }).join('') + '</div>';
+    } else {
+      var erster1 = p.jahr + '-' + ('0' + (p.monat + 1)).slice(-2) + '-01', start = L.wocheStart(erster1), zeilen = [];
+      kopf = knopf('dpBlaettern', -1, 'Ein Monat zurück', icon('pfeil', 'dreh')) + '<span class="dp-titel" id="' + id + '-dp-t">' + knopf('dpEbene', 'monate', 'Monat wählen, jetzt ' + MONATE[p.monat], MONATE[p.monat]) + knopf('dpEbene', 'jahre', 'Jahr wählen, jetzt ' + p.jahr, String(p.jahr)) + '</span>' + knopf('dpBlaettern', 1, 'Ein Monat weiter', icon('pfeil'));
+      for (var w = 0; w < 6; w++) {
+        var zelle = [];
+        for (var t = 0; t < 7; t++) {
+          var iso = L.plusTage(start, w * 7 + t), grund = dpErlaubt(iso), ft = L.feiertagOrte(iso, ['BY', 'MV']), wochenende = t >= 5, fremd = iso.slice(0, 7) !== erster1.slice(0, 7);
+          var titel = grund || (ft ? 'Feiertag: ' + ft.name + (ft.ueberall ? '' : ' (nur ' + ft.wo.join(', ') + ')') : (wochenende ? 'Wochenende' : ''));
+          zelle.push('<td><button type="button" class="dp-tag' + (fremd ? ' fremd' : '') + (wochenende ? ' we' : '') + (ft ? ' ft' : '') + (iso === HEUTE ? ' heute' : '') + (iso === wert ? ' gewaehlt' : '') + '" data-akt="dpTag" data-wert="' + iso + '" tabindex="' + (iso === p.fokus ? '0' : '-1') + '"' + (iso === p.fokus ? ' data-fokus="1"' : '') +
+            ' aria-label="' + esc(dpTagLabel(iso) + (ft ? ', Feiertag ' + ft.name : '') + (iso === HEUTE ? ', heute' : '')) + '"' + (iso === wert ? ' aria-pressed="true"' : '') + (iso === HEUTE ? ' aria-current="date"' : '') + (grund ? ' aria-disabled="true"' : '') + (titel ? ' title="' + esc(titel) + '"' : '') + '>' + Number(iso.slice(8)) + '</button></td>');
+        }
+        zeilen.push('<tr>' + zelle.join('') + '</tr>');
+        if (L.plusTage(start, (w + 1) * 7).slice(0, 7) !== erster1.slice(0, 7) && w >= 3) break;
+      }
+      inhalt = '<table class="dp-tage"><thead><tr>' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(function (k, i) { return '<th scope="col" abbr="' + TAGNAMEN[(i + 1) % 7] + '">' + k + '</th>'; }).join('') + '</tr></thead><tbody>' + zeilen.join('') + '</tbody></table>';
+    }
+    var heuteGrund = dpErlaubt(HEUTE);
+    return '<div class="datum-pop" id="' + id + '-dp" role="dialog" aria-modal="false" aria-labelledby="' + id + '-dp-t" data-ebene="' + p.ebene + '"><div class="dp-kopf">' + kopf + '</div>' + inhalt +
+      '<div class="dp-fuss">' + (p.modus === 'geburt' ? '' : '<button type="button" class="btn sekundaer klein" data-akt="dpTag" data-wert="' + HEUTE + '"' + (heuteGrund ? ' disabled title="' + esc(heuteGrund) + '"' : '') + '>Heute</button>') +
+      '<button type="button" class="btn sekundaer klein" data-akt="dpLeeren">Leeren</button><button type="button" class="btn sekundaer klein" data-akt="dpZu">Schließen</button></div></div>';
+  }
+  function dpOeffnen(pfad) {
+    var inp = $(dpId(pfad)); if (!inp) return;
+    var wert = lese(ui, pfad), modus = dpModus(pfad), min = inp.dataset.min || '', max = inp.dataset.max || '';
+    var fokus = L.gueltig(wert) ? wert : (modus === 'geburt' ? jahr18() + '-01-01' : HEUTE);
+    if (!L.gueltig(wert) && min && fokus < min) fokus = min; if (!L.gueltig(wert) && max && fokus > max) fokus = max;
+    ui.dp = { pfad: pfad, modus: modus, min: min, max: max, ebene: modus === 'geburt' ? 'jahre' : 'tage', jahr: Number(fokus.slice(0, 4)), monat: Number(fokus.slice(5, 7)) - 1, fokus: fokus, neu: true, erst: true };
+    zeichne();
+  }
+  function dpSchliessen(zumFeld) { var pfad = ui.dp && ui.dp.pfad; ui.dp = null; zeichne(); if (zumFeld && pfad && $(dpId(pfad))) $(dpId(pfad)).focus({ preventScroll: true }); }
+  function dpWaehle(iso) {
+    var p = ui.dp; if (!p || dpErlaubt(iso)) return;
+    setze(ui, p.pfad, iso); ui.beruehrt[p.pfad] = true; ui.datumFehler[p.pfad] = ''; nachSetzen(p.pfad, iso); dpSchliessen(true);
+  }
+  function dpFokus(iso) { var p = ui.dp; p.fokus = iso; p.jahr = Number(iso.slice(0, 4)); p.monat = Number(iso.slice(5, 7)) - 1; p.neu = true; zeichne(); }
+  /* Nach dem Zeichnen: Fokus in die Auswahl, das Jahr in die Mitte der Liste. */
+  function dpNachZeichnen() {
+    var p = ui.dp; if (!p || !p.neu) return; p.neu = false;
+    var pop = document.querySelector('.datum-pop'); if (!pop) return;
+    if (p.erst) { p.erst = false; if (pop.scrollIntoView && getComputedStyle(pop).position === 'absolute') pop.scrollIntoView({ block: 'nearest' }); }
+    var f = pop.querySelector('[data-fokus="1"]') || pop.querySelector('.dp-k');
+    if (p.ebene === 'jahre' && f) { var liste = pop.querySelector('.dp-jahre'); liste.scrollTop = f.offsetTop - liste.clientHeight / 2 + f.offsetHeight / 2; }
+    if (f) f.focus({ preventScroll: true });
+  }
+  function dpTaste(ev) {
+    var p = ui.dp, k = ev.key; if (!p) return false;
+    if (k === 'Escape') { dpSchliessen(true); return true; }
+    var schritt = 0;
+    if (p.ebene === 'tage') {
+      schritt = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[k] || 0;
+      if (schritt) { dpFokus(L.plusTage(p.fokus, schritt)); return true; }
+      if (k === 'PageUp' || k === 'PageDown') { dpFokus(L.plusMonate(p.fokus, k === 'PageUp' ? -1 : 1)); return true; }
+      if (k === 'Home' || k === 'End') { dpFokus(L.plusTage(p.fokus, k === 'Home' ? -((new Date(p.fokus + 'T12:00:00').getDay() + 6) % 7) : 6 - (new Date(p.fokus + 'T12:00:00').getDay() + 6) % 7)); return true; }
+    } else if (p.ebene === 'monate') {
+      schritt = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[k] || 0;
+      if (schritt) { p.monat = Math.max(0, Math.min(11, p.monat + schritt)); p.neu = true; zeichne(); return true; }
+      if (k === 'PageUp' || k === 'PageDown') { p.jahr += k === 'PageUp' ? -1 : 1; p.neu = true; zeichne(); return true; }
+    } else {
+      schritt = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1, PageUp: -10, PageDown: 10 }[k] || 0;
+      if (schritt) { var b = [].map.call(document.querySelectorAll('.dp-jahr'), function (x) { return Number(x.dataset.wert); }); p.jahr = Math.max(b[0], Math.min(b[b.length - 1], p.jahr + schritt)); p.neu = true; zeichne(); var f = document.querySelector('.dp-jahr[data-fokus="1"]'); if (f) f.scrollIntoView({ block: 'nearest' }); return true; }
+    }
+    return false;
   }
   /* Auswahl als Knöpfe oder Karten. */
   function wahl(o) {
@@ -1632,6 +1734,7 @@
     else { var t = document.createElement('div'); t.innerHTML = '<div class="seiteninhalt">' + html + '</div>'; gleicheAb(ziel, t); }
     ui.frisch = '';
     zeichneRahmen();
+    dpNachZeichnen();
   }
   function zeichneModal() {
     var m = ui.modal, ort = $('modal');
@@ -1905,6 +2008,15 @@
       var e = ui.e; e.jeTag = L.verteile(e.stunden, e.tage, schulTage(e)); e.jeTagEigen = false; ui.beruehrt['e.jeTag'] = true; zeichne();
       toast('Verteilt: ' + R.WOCHENTAGE.filter(function (t) { return e.tage.indexOf(t.k) >= 0; }).map(function (t) { return t.kurz + ' ' + R.zahlText(e.jeTag[t.k]); }).join(', ') + ' Std.', 'ok');
     },
+    dpAuf: function (el) { if (ui.dp && ui.dp.pfad === el.dataset.pfad) dpSchliessen(true); else dpOeffnen(el.dataset.pfad); },
+    dpZu: function () { dpSchliessen(true); },
+    dpTag: function (el) { if (el.getAttribute('aria-disabled') === 'true') return; dpWaehle(el.dataset.wert); },
+    dpJahr: function (el) { var p = ui.dp; p.jahr = Number(el.dataset.wert); p.ebene = 'monate'; p.neu = true; zeichne(); },
+    dpMonat: function (el) { var p = ui.dp; p.monat = Number(el.dataset.wert); p.ebene = 'tage'; var t = Math.min(Number(p.fokus.slice(8)), Number(L.monatEnde(p.jahr + '-' + ('0' + (p.monat + 1)).slice(-2) + '-01').slice(8))); p.fokus = p.jahr + '-' + ('0' + (p.monat + 1)).slice(-2) + '-' + ('0' + t).slice(-2); p.neu = true; zeichne(); },
+    dpEbene: function (el) { ui.dp.ebene = el.dataset.wert; ui.dp.neu = true; zeichne(); },
+    dpHoch: function () { var p = ui.dp; p.ebene = p.ebene === 'tage' ? 'monate' : 'jahre'; p.neu = true; zeichne(); },
+    dpBlaettern: function (el) { var p = ui.dp, n = Number(el.dataset.wert); if (p.ebene === 'monate') { p.jahr += n / 12; p.neu = false; zeichne(); return; } dpFokus(L.plusMonate(p.jahr + '-' + ('0' + (p.monat + 1)).slice(-2) + '-01', n)); var b = document.querySelector('.dp-k[data-akt=dpBlaettern][data-wert="' + n + '"]'); if (b) b.focus({ preventScroll: true }); },
+    dpLeeren: function () { var p = ui.dp; setze(ui, p.pfad, ''); ui.beruehrt[p.pfad] = true; ui.datumFehler[p.pfad] = ''; nachSetzen(p.pfad, ''); dpSchliessen(true); },
     tagUm: function (el) {
       var pfad = el.dataset.pfad, liste = (lese(ui, pfad) || []).slice(), w = Number(el.dataset.wert), i = liste.indexOf(w);
       if (i >= 0) liste.splice(i, 1); else liste.push(w);
@@ -2301,6 +2413,7 @@
   /* ---------- Ereignisse ---------- */
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-akt]');
+    if (ui.dp && !ev.target.closest('.datum-feld')) { ui.dp = null; zeichne(); }
     if (ui.wofuer && !ev.target.closest('.wofuer-knopf, .popover')) { ui.wofuer = ''; zeichne(); }
     if (el && el.getAttribute('aria-busy') === 'true') return;
     if (el && AKT[el.dataset.akt]) { AKT[el.dataset.akt](el, ev); return; }
@@ -2319,6 +2432,11 @@
     var pfad = el.dataset && el.dataset.feld; if (!pfad) return;
     var w = el.dataset.typ === 'zahl' ? Number(el.value) : el.value;
     if (pfad === 'gNeu.sn') w = grossTippen(el);
+    if (el.dataset.datum) {
+      if (!ev.inputType || ev.inputType.indexOf('insert') === 0) { var m = L.datumMaske(el.value); if (m !== el.value) { el.value = m; try { el.setSelectionRange(m.length, m.length); } catch (err) { /* egal */ } } }
+      var r = L.datumLesen(el.value, { vergangen: el.dataset.datum === 'geburt', heute: HEUTE });
+      w = r.ok ? r.wert : el.value.trim(); ui.datumFehler[pfad] = r.ok ? '' : r.fehler;
+    }
     if (el.tagName === 'SELECT' || el.type === 'date') ui.beruehrt[pfad] = true;
     setze(ui, pfad, w); nachSetzen(pfad, w); zeichne();
   });
@@ -2330,6 +2448,8 @@
   document.addEventListener('pointercancel', zeigerHoch);
   document.addEventListener('focusout', function (ev) {
     var el = ev.target, pfad = el.dataset && el.dataset.feld;
+    /* Ein getipptes Datum steht nach dem Verlassen immer als TT.MM.JJJJ da. */
+    if (pfad && el.dataset.datum) { var dw = lese(ui, pfad); if (L.gueltig(dw) && el.value !== L.de(dw)) el.value = L.de(dw); }
     if (!pfad || ui.beruehrt[pfad] || !el.closest('form[data-form]')) return;
     ui.beruehrt[pfad] = true;
     if (zeigerUnten) zeichneNachKlick = true; else zeichne();
@@ -2362,6 +2482,11 @@
   }
   document.addEventListener('keydown', function (ev) {
     var ziel = ev.target, tippt = ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.tagName === 'SELECT';
+    if (ui.dp && ziel.closest && ziel.closest('.datum-pop')) { if (dpTaste(ev)) { ev.preventDefault(); return; } }
+    if (ziel.dataset && ziel.dataset.datum) {
+      if (ev.key === 'Escape' && ui.dp) { ev.preventDefault(); dpSchliessen(true); return; }
+      if (ev.key === 'ArrowDown' && (ev.altKey || !ui.dp)) { ev.preventDefault(); dpOeffnen(ziel.dataset.feld); return; }
+    }
     if (ui.tour !== null) {
       if (ev.key === 'Escape') { tourEnde(); return; }
       if (ev.key === 'ArrowRight') { AKT.tourWeiter(); return; }

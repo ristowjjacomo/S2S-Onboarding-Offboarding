@@ -48,7 +48,7 @@ klick('.entwurf-zeile [data-akt=entwurfAuf]'); w(0.6)
 pruef('Austritt geht im Schritt Übergabe weiter, Fokus im letzten Feld', ev("location.hash") == '#/austritt' and text('#stufe-titel') == 'Übergabe' and ev("document.activeElement.id") == 'f-a-zugriff', [text('#stufe-titel'), ev("document.activeElement.id")])
 go('#/entwuerfe')
 ev("[...document.querySelectorAll('.entwurf-zeile')].filter(z => z.textContent.includes('Zweite Probe'))[0].querySelector('[data-akt=entwurfAuf]').click()"); w(0.6)
-pruef('Der zweite Eintritt geht im Schritt Vertrag weiter, Fokus im Datum', text('#stufe-titel') == 'Vertrag' and ev("document.activeElement.id") == 'f-e-eintritt' and ev("document.querySelector('#f-e-eintritt').value") == '2027-03-01', [text('#stufe-titel'), ev("document.activeElement.id")])
+pruef('Der zweite Eintritt geht im Schritt Vertrag weiter, Fokus im Datum', text('#stufe-titel') == 'Vertrag' and ev("document.activeElement.id") == 'f-e-eintritt' and ev("document.querySelector('#f-e-eintritt').value") in ('2027-03-01', '01.03.2027'), [text('#stufe-titel'), ev("document.activeElement.id")])
 pruef('Im Formular steht der Hinweis auf den anderen Eintritt', '1 weiterer Entwurf' in text('#entwurf-mehr'), text('#entwurf-mehr'))
 
 # ---------- 4. Löschen und zurückholen ----------

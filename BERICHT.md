@@ -16,7 +16,7 @@ Nach jedem Punkt laufen die Tests, dann wird committet und gepusht. Dieser Plan 
 - [x] **5. Alter:** kein harter Stopp unter 15. Neue Art „Schülerpraktikum“ mit Checkliste. Altersregeln nach dem Jugendarbeitsschutzgesetz in `logik.js` mit Tests. Quelle in `docs/RECHERCHE.md`.
 - [x] **2. Arbeitszeit:** Knopf „Gleichmäßig verteilen“, auf halbe Stunden, Summe stimmt immer. Automatisch neu verteilen, solange niemand eigene Stunden eingetragen hat.
 - [x] **3. Berufsschule:** zuerst die Form (Blockunterricht, jede Woche, weiß ich noch nicht), danach nur die passenden Felder. Schultage zählen bei der Verteilung der Stunden.
-- [ ] **6. Datumsauswahl:** eigene Auswahl für alle Datumsfelder, Tippen mit automatischen Punkten, Geburtsdatum mit Jahr zuerst. Einlesen in `logik.js` mit Tests.
+- [x] **6. Datumsauswahl:** eigene Auswahl für alle Datumsfelder, Tippen mit automatischen Punkten, Geburtsdatum mit Jahr zuerst. Einlesen in `logik.js` mit Tests.
 - [ ] **10. Kleinigkeiten:** keine Umbrüche mitten im Wort, Hinweise zu verschobenen Terminen fachlich richtig und dezent.
 - [ ] **8. Zeitplan nach Phasen filtern:** Phasen-Karten steuern die Liste, Wahl in der Adresse, offene Schritte aus früheren Phasen bleiben sichtbar.
 - [ ] **7. Prüfen kurz und direkt:** eine Zeile statt langer Liste, Zeitplan im Seitenfenster, fehlende Angaben direkt in „Prüfen“ ausfüllen, Rücksprung nach „Prüfen“. Für Eintritt, Austritt, Wechsel und Fragebogen.
