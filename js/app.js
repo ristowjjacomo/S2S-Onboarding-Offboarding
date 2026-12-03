@@ -87,7 +87,7 @@
   function hole(key) { return SP.holen(key); }
   function lege(key, wert) { SP.legen(key, wert); }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 7 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; return x; } } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 8 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; return x; } } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -781,7 +781,7 @@
         '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') +
           '<button type="button" class="chip nur-pflicht' + (ui.vPflicht ? ' an' : '') + '" aria-pressed="' + ui.vPflicht + '" data-akt="umschalten" data-pfad="vPflicht" title="Zeigt nur, was das Gesetz vorgibt.">' + icon('paragraf') + 'Nur Pflichtschritte <span class="zahl">' + nPflicht + '</span></button></div>' +
         (sicht.length ? '<ul class="schritte' + (ui.druck ? ' druck' : '') + '">' + zeilen + '</ul>' : leer('check', ui.vPflicht ? 'In dieser Auswahl gibt es keinen Pflichtschritt.' : 'Für diese Auswahl gibt es keine Schritte.', '<button type="button" class="btn sekundaer" data-akt="alleSchritte">Alle Schritte zeigen</button>')) +
-        (!pers ? '' : '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT, Hardware und Lohn selbst erledigen. Im echten Kontor passiert das von allein.</span></div>') + '</section>';
+        (!pers ? '' : '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT, Hardware und Lohn selbst erledigen. Im echten Kontor haken sie ihre Schritte selbst ab.</span></div>') + '</section>';
     } else if (ui.vTab === 'angaben') {
       var z = [[tagWort.replace(' zum', ' am'), L.de(v.datum) + ' (' + L.relativ(v.datum) + ')']];
       if (v.art === 'Wechsel') {
@@ -1034,7 +1034,7 @@
           (F.doppelt ? '<p class="fehler">' + icon('warn') + esc(F.doppelt) + '</p>' : '') + '</div>' : '') +
         feld({ label: 'Private E-Mail-Adresse', pfad: 'e.privatMail', wert: e.privatMail, typ: 'email', pflicht: true, fehler: F.privatMail, platz: 'z. B. nora@beispiel.de', wofuer: 'Das Firmenkonto gibt es erst kurz vor dem Start. Bis dahin erreichen wir die Person nur privat. Dorthin geht auch die Willkommensmail.', mehr: ' autocomplete="off" maxlength="254" inputmode="email"' }) +
         feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', fehler: F.mobil, platz: 'z. B. 0151 2345678', hinweis: !F.mobil && mob.ok && mob.wert && mob.wert !== L.sauber(e.mobil) ? 'Wir speichern sie mit Ländervorwahl: ' + esc(mob.wert) : '', wofuer: 'Für die sichere Anmeldung am ersten Tag. Die Bestätigung dafür kommt aufs Handy.', mehr: ' autocomplete="off" maxlength="24" inputmode="tel"' }) +
-        feld({ label: 'Geburtsdatum', pfad: 'e.geburt', wert: e.geburt, typ: 'date', pflicht: e.art === 'azubi', fehler: F.geburt, mehr: ' max="' + HEUTE + '" min="1940-01-01"', hinweis: F.geburt ? '' : (R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE) ? 'Unter 18 am ersten Tag. Kontor plant die Schritte zum Jugendarbeitsschutz ein. ' + wort('jugend', 'Was heißt das?') : ''), achtung: true, wofuer: 'Wichtig bei Auszubildenden und allen, die unter 18 sein könnten. Dann gelten kürzere Arbeitszeiten und mehr Urlaub, und vor dem Start ist eine ärztliche Untersuchung nötig. Sonst kannst du das Feld leer lassen, die Person trägt es im Fragebogen ein.' }) + '</div>';
+        feld({ label: 'Geburtsdatum', pfad: 'e.geburt', wert: e.geburt, typ: 'date', pflicht: e.art === 'azubi', fehler: F.geburt, mehr: ' max="' + HEUTE + '" min="1940-01-01"', hinweis: F.geburt ? '' : (R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE) ? 'Unter 18 am ersten Tag. Die Schritte zum Jugendarbeitsschutz stehen dann im Zeitplan. ' + wort('jugend', 'Was heißt das?') : ''), achtung: true, wofuer: 'Wichtig bei Auszubildenden und allen, die unter 18 sein könnten. Dann gelten kürzere Arbeitszeiten und mehr Urlaub, und vor dem Start ist eine ärztliche Untersuchung nötig. Sonst kannst du das Feld leer lassen, die Person trägt es im Fragebogen ein.' }) + '</div>';
     } else if (e.step === 2) {
       var dh = F.eintritt ? { hinweis: '' } : datumHinweis(e.eintritt, ep), ar = R.art(e.art), u18 = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE);
       var ausbEnde = e.art === 'azubi' ? R.ausbildungsEnde(e.eintritt, e.dauer) : '', pm = e.art === 'praktikum' && e.praktikumArt ? R.praktikumMindestlohn(e.praktikumArt, e.eintritt, e.befristetBis) : null;
@@ -1049,9 +1049,8 @@
         (!e.art || e.art === 'freelancer' || e.art === 'eor' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, fehler: F.probezeit, optionen: R.probezeitWahl(e.art).map(function (m) { return { w: m, t: m ? m + (m === 1 ? ' Monat' : ' Monate') : 'Keine' }; }), hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : (e.art === 'azubi' ? 'In der Ausbildung sind 1 bis 4 Monate vorgeschrieben.' : 'Länger als 6 Monate geht nicht.')) + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
         (R.angestellt(e.art) ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
         '</div>' + (e.art === 'werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten. Die Immatrikulationsbescheinigung brauchen wir zu jedem Semester.</span></div>' : '') +
-        (e.art === 'azubi' ? '<div class="meldung info">' + icon('info') + '<span>Kontor plant für die Ausbildung drei Schritte ein: den Vertrag bei der Kammer eintragen lassen, den Ausbildungsplan beilegen und die Berufsschule anmelden.</span></div>' : '') +
         (e.art === 'minijob' ? '<div class="meldung info">' + icon('info') + '<span>' + esc(R.stundenHinweis('minijob', e.stunden, { jahr: L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : 2026 })) + ' Die Anmeldung läuft über die Minijob-Zentrale.</span></div>' : '') +
-        (u18 ? '<div class="meldung warn">' + icon('warn') + '<span><strong>Unter 18 am ersten Tag.</strong> Es gilt der Jugendarbeitsschutz: höchstens 8 Std. am Tag und 40 in der Woche, an 5 Tagen, zwischen 6 und 20 Uhr. Vor dem Start brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Kontor plant die Schritte ein.</span></div>' : '');
+        (u18 ? '<div class="meldung warn">' + icon('warn') + '<span><strong>Unter 18 am ersten Tag.</strong> Es gilt der Jugendarbeitsschutz: höchstens 8 Std. am Tag und 40 in der Woche, an 5 Tagen, zwischen 6 und 20 Uhr. Vor dem Start brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Die Schritte dazu stehen im Zeitplan.</span></div>' : '');
     } else if (e.step === 3) {
       var u18b = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE), mitUrlaub = R.angestellt(e.art), vz = vollzeit();
       var jahrE = L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : Number(HEUTE.slice(0, 4));
@@ -1243,7 +1242,7 @@
   }
   function xFolgenText(p) {
     var x = ui.x, fo = R.wechselFolgen({ art: xHeute(p, 'art'), stunden: xHeute(p, 'stunden'), tageZahl: xHeute(p, 'tageZahl') }, { art: x.neu.art, stunden: Number(x.neu.stunden), tageZahl: Number(x.neu.tageZahl) }), z = [];
-    if (fo.uebernahme) z.push('Übernahme nach der Ausbildung: Kontor plant den neuen Arbeitsvertrag und die Meldung an die Kammer ein.');
+    if (fo.uebernahme) z.push('Übernahme nach der Ausbildung: Im Zeitplan stehen Erinnerungen an den neuen Arbeitsvertrag und an die Meldung bei der Kammer. Beides erledigst du selbst.');
     if (fo.studentEnde) z.push('Der Werkstudentenstatus endet. Die Lohnbuchhaltung meldet bei der Krankenkasse um.');
     if (fo.studentNeu) z.push('Als Werkstudent brauchen wir die Immatrikulationsbescheinigung und einen Arbeitsplan.');
     if (fo.minijobNeu || fo.minijobEnde) z.push('Die Meldung bei der Minijob-Zentrale ändert sich.');
@@ -1324,7 +1323,7 @@
     var zurueckLink = neu ? '' : '<a class="zurueck" href="#/person/' + p.id + '">' + icon('zurueck') + 'Stammdatenblatt von ' + esc(p.vorname + ' ' + p.nachname) + '</a>';
     if (neu && !rec.gesendet) return kopf('Hallo ' + esc(p.vorname), 'Dein Fragebogen ist noch nicht freigeschaltet.') + '<div class="karte">' + leer('entwurf', 'Die Personalabteilung schickt dir den Link, sobald dein Vertrag steht. Du musst jetzt nichts tun.', '<button type="button" class="btn sekundaer" data-akt="sichtPersonal">Als Personal ansehen</button>') + '</div>';
     if ((neu && (rec.eingereicht || rec.geprueft)) || (!neu && rec.geprueft)) {
-      return zurueckLink + kopf(neu ? 'Danke, ' + esc(p.vorname) + '. Deine Angaben sind da.' : 'Fragebogen von ' + esc(p.vorname + ' ' + p.nachname), rec.geprueft ? 'Geprüft am ' + L.de(rec.geprueft) + '. Die Angaben liegen jetzt in Kenjo.' : 'Abgeschickt am ' + L.de(rec.eingereicht) + '. Die Personalabteilung sieht sie durch und meldet sich, falls etwas fehlt.', pille(R.FB_STAND[stand], rec.geprueft ? 'erledigt' : 'akzent')) +
+      return zurueckLink + kopf(neu ? 'Danke, ' + esc(p.vorname) + '. Deine Angaben sind da.' : 'Fragebogen von ' + esc(p.vorname + ' ' + p.nachname), rec.geprueft ? 'Geprüft am ' + L.de(rec.geprueft) + '. Die Personalabteilung trägt die Angaben in Kenjo ein.' : 'Abgeschickt am ' + L.de(rec.eingereicht) + '. Die Personalabteilung sieht sie durch und meldet sich, falls etwas fehlt.', pille(R.FB_STAND[stand], rec.geprueft ? 'erledigt' : 'akzent')) +
         '<section class="karte polster fb-fertig"><div class="meldung ok">' + icon('haken') + '<span>' + (neu ? 'Du musst nichts weiter tun. Ändert sich etwas, zum Beispiel deine Bankverbindung, sag der Personalabteilung Bescheid.' : 'Nach der Freigabe ändert man die Angaben in Kenjo. Nimm die Freigabe im Stammdatenblatt zurück, wenn hier noch etwas falsch ist.') + '</span></div>' + fbUebersicht(p, w, c, false, neu ? false : true) + '</section>';
     }
     var F = zeigeFehler('f', R.fragebogenFehler(w, c)), H = R.fragebogenHinweise(w), sch = schritte[step - 1], letzter = step === schritte.length, inhalt;
@@ -1335,7 +1334,7 @@
         (step === 1 && R.unter18(w.geburt, c.eintritt) ? '<div class="meldung info">' + icon('info') + '<span>Du bist an deinem ersten Tag unter 18. Dann gelten kürzere Arbeitszeiten und mehr Urlaub, und wir brauchen vor dem Start die Bescheinigung über die ärztliche Erstuntersuchung.</span></div>' : '') +
         (step === 5 && !R.fbSicht('hochschule', w, c) ? '' : '');
     } else {
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">' + (fo.fertig ? 'Alles da. Bitte sieh noch einmal drüber.' : 'Fast geschafft') + '</h2><p class="unter">' + (neu ? 'Mit dem Absenden gehen deine Angaben an die Personalabteilung. Danach liegen sie in Kenjo.' : 'Mit dem Absenden gilt der Fragebogen als ausgefüllt. Danach prüfst du ihn und gibst ihn frei.') + '</p>' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">' + (fo.fertig ? 'Alles da. Bitte sieh noch einmal drüber.' : 'Fast geschafft') + '</h2><p class="unter">' + (neu ? 'Mit dem Absenden gehen deine Angaben an die Personalabteilung. Sie trägt sie in Kenjo ein.' : 'Mit dem Absenden gilt der Fragebogen als ausgefüllt. Danach prüfst du ihn und gibst ihn frei.') + '</p>' +
         fehlKasten('f', 'Absenden geht, sobald alles da ist.') + fbUebersicht(p, w, c, true, 'form') +
         '<p class="hinweis fb-legende">' + icon('schloss') + ' Besonders geschützte Angaben sehen später nur Personal und Lohnbuchhaltung. ' + wort('datenort', 'Wo liegt was?') + '</p>';
     }
@@ -1358,7 +1357,7 @@
     if (stand === 'offen') { satz = 'Noch nicht gesendet. Die Person bekommt einen Link an ihre private Adresse.'; knoepfe = '<button type="button" class="btn primaer" data-akt="fbSenden" data-pid="' + p.id + '">' + icon('mail') + 'Fragebogen senden</button><a class="btn sekundaer" href="#/fragebogen/' + p.id + '">' + icon('stift') + 'Selbst eintragen</a>'; }
     else if (stand === 'gesendet' || stand === 'teilweise' || stand === 'zurueck') { satz = (stand === 'gesendet' ? 'Gesendet am ' + L.de(rec.gesendet) + '. Die Person hat noch nicht angefangen.' : (stand === 'zurueck' ? 'Am ' + L.de(rec.zurueck) + ' zur Korrektur zurückgegeben.' : 'Die Person ist dabei. ' + fehlWort(fo.fehlt.length) + '.')); knoepfe = '<button type="button" class="btn sekundaer" data-akt="fbErinnern" data-pid="' + p.id + '">' + icon('glocke') + 'Erinnern</button><a class="btn sekundaer" href="#/fragebogen/' + p.id + '">' + icon('stift') + 'Selbst eintragen</a>'; }
     else if (stand === 'vollstaendig') { satz = 'Abgeschickt am ' + L.de(rec.eingereicht) + (pers ? '. Sieh die Angaben durch und gib sie frei.' : '. Die Personalabteilung sieht die Angaben durch und gibt sie frei.'); knoepfe = '<button type="button" class="btn primaer" data-akt="fbFreigeben" data-pid="' + p.id + '">' + icon('haken') + 'Geprüft, freigeben</button><button type="button" class="btn sekundaer" data-akt="fbZurueck" data-pid="' + p.id + '">' + icon('zurueck') + 'Zur Korrektur zurückgeben</button><a class="btn still" href="#/fragebogen/' + p.id + '">' + icon('stift') + 'Selbst ändern</a>'; }
-    else { satz = 'Geprüft und freigegeben am ' + L.de(rec.geprueft) + '. Die Angaben liegen in Kenjo.'; knoepfe = '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button>'; }
+    else { satz = 'Geprüft und freigegeben am ' + L.de(rec.geprueft) + '. Die Angaben gehören jetzt in Kenjo.'; knoepfe = '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button>'; }
     return '<section class="karte polster fb-karte breit" id="fragebogen"><div class="fb-karte-kopf"><div><h2>Fragebogen und persönliche Angaben ' + wort('fragebogen') + '</h2><p class="unter">' + esc(satz) + '</p></div>' + pille(R.FB_STAND[stand], stand === 'geprueft' ? 'erledigt' : (stand === 'vollstaendig' ? 'akzent' : (stand === 'zurueck' ? 'bald' : 'geplant'))) + '</div>' +
       (stand === 'geprueft' ? '' : fbBalken(fo, 'Alle Pflichtangaben sind da.')) + (pers ? '<div class="fb-knoepfe">' + knoepfe + '</div>' : '') +
       '<details class="fb-details"' + (stand === 'vollstaendig' || ui.fbAuf === p.id ? ' open' : '') + '><summary>' + icon('pfeil') + 'Angaben ansehen</summary><p class="hinweis">' + icon('schloss') + ' Geschützte Angaben sind verdeckt. Ein Klick auf „Anzeigen“ deckt sie nach einer Rückfrage auf, und Kontor vermerkt das im Verlauf. Alle Werte hier sind erfunden.</p>' + fbUebersicht(p, w, c, false, true) + '</details></section>';
@@ -1835,12 +1834,12 @@
       var fo = R.fragebogenFortschritt(rec.werte, fbCtx(p));
       if (!fo.fertig) { toast('Es fehlen noch Angaben. Gib den Fragebogen zurück oder trag sie selbst ein.', 'warn'); return; }
       frage({ titel: 'Angaben freigeben?', text: 'Du bestätigst, dass du die Angaben von ' + p.vorname + ' ' + p.nachname + ' durchgesehen hast.', okLabel: 'Freigeben',
-        inhalt: '<p class="modal-danach">Danach liegen sie in Kenjo, und die Lohnbuchhaltung kann anmelden. Geburtsdatum und Mobilnummer übernimmt Kontor ins Stammdatenblatt.</p>',
+        inhalt: '<p class="modal-danach">Danach trägst du sie in Kenjo ein, und die Lohnbuchhaltung kann anmelden. Geburtsdatum und Mobilnummer stehen dann auch im Stammdatenblatt.</p>',
         ok: function () {
           var vorher = merke(), v = fbVorgang(pid), w = rec.werte, mob = L.mobil(w.mobil, p.land);
           rec.geprueft = HEUTE; p.geburt = w.geburt; if (mob.ok && mob.wert) p.mobil = mob.wert; if (w.privatMail) p.privatMail = L.sauber(w.privatMail); if (w.immaBis) p.immaBis = w.immaBis;
           fbNotiz(pid, 'Fragebogen geprüft und freigegeben', 'Personal'); if (v) { setzeSchritt(v, 'unterlagen', true); setzeSchritt(v, 'fbPruefen', true); }
-          ui.fbOffen = {}; speichern(); zeichne(); toast('Freigegeben. Die Angaben von ' + p.vorname + ' liegen jetzt in Kenjo.', 'ok', zurueckAuf(vorher));
+          ui.fbOffen = {}; speichern(); zeichne(); toast('Freigegeben. Trag die Angaben von ' + p.vorname + ' jetzt in Kenjo ein.', 'ok', zurueckAuf(vorher));
         } });
     },
     fbZurueck: function (el) {

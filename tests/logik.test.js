@@ -390,7 +390,7 @@
   gleich('Erklärungen sind kurz (höchstens 260 Zeichen)', worte.filter(function (k) { return KP.WORTE[k].text.length > 260; }), []);
   gleich('Erklärungen ohne Gedankenstriche', worte.filter(function (k) { return /[–—]/.test(KP.WORTE[k].titel + KP.WORTE[k].text + (KP.WORTE[k].mehr || '')); }), []);
   gleich('Die wichtigsten Begriffe sind erklärt', ['kenjo', 'phase', 'pflicht', 'vorgang', 'eor', 'probezeit', 'befristung', 'arbeitsplan', 'imma', 'lizenz', 'postfach', 'pate', 'rolle'].filter(function (k) { return !KP.WORTE[k]; }), []);
-  gleich('Version der Beispieldaten', d.version, 7);
+  gleich('Version der Beispieldaten', d.version, 8);
 
   /* ================= Regeln aus regeln.js ================= */
   var R = KP.regeln;
@@ -797,6 +797,17 @@
   gleich('Allerheiligen in Bayern und Nordrhein-Westfalen', L.feiertagOrte('2026-11-01', ['BY', 'MV', 'NW']).wo, ['BY', 'NW']);
   gleich('Ein normaler Tag ist kein Feiertag', L.feiertagOrte('2026-12-02', ['BY', 'MV', 'NW']), null);
   gleich('Ohne Standorte gibt es keinen Feiertag', L.feiertagOrte('2027-01-01', []), null);
+
+  gruppe('Feedback 1: Ausbildung nur als Erinnerung');
+  (function () {
+    var v = KP.vorlagenStandard().Eintritt, drei = v.filter(function (t) { return ['ihk', 'ausbPlan', 'berufsschule'].indexOf(t.key) >= 0; });
+    gleich('Drei Schritte für die Ausbildung', drei.length, 3);
+    wahr('Alle drei liegen bei Personal', drei.every(function (t) { return t.wer === 'Personal'; }));
+    wahr('Alle drei gelten nur für Auszubildende', drei.every(function (t) { return t.bed === 'azubi'; }));
+    wahr('Alle drei heißen Erinnerung', drei.every(function (t) { return t.erinnerung && t.text.indexOf('Erinnerung:') === 0; }));
+    wahr('Alle drei lassen sich ausschalten wie jeder Schritt', drei.every(function (t) { return t.aktiv === true; }));
+    wahr('Jede Hilfe sagt, dass Kontor nur erinnert', drei.every(function (t) { return t.hilfe.indexOf('Kontor erinnert nur daran.') >= 0; }));
+  })();
 
   gruppe('Speicher');
   (function () {
