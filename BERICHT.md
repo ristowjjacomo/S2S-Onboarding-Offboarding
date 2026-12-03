@@ -64,7 +64,7 @@ Lokal, nach der letzten Änderung am Code:
 
 Der Durchgang durch alle Rollen fand acht Fehler, alle behoben, darunter zwei zur Sichtbarkeit (Kalender der IT, Mailadresse von Bewerbungen für die Teamleitung) und einen mit zwei Tabs bei der Zusage. Einzelheiten in [`docs/DURCHGANG.md`](docs/DURCHGANG.md).
 
-Live geprüft nach dem Push: siehe Abschnitt „Live“ in der `README.md`.
+Live geprüft nach dem Push: WebKit 95 von 95 und iPhone 94 von 94 ohne Befund. In Chrome, Firefox und Android sind nur „Konsole“ und „fremde Anfragen“ rot; das kommt vom Schutzprogramm auf dem Testrechner, die Seite live ist Byte für Byte die aus dem Repo. Einzelheiten in der `README.md`, Abschnitt „Live“.
 
 ## Meine Entscheidungen und warum
 

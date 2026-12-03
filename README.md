@@ -44,7 +44,19 @@ Die Tabelle mit jedem Punkt steht in [`BERICHT.md`](BERICHT.md#feedback-kontor-e
 
 Lokal, nach der letzten Änderung am Code: Logik 881 von 881, Formulare 586 von 586, Fragebogen 279 von 279, Entwürfe 62, Austritt 16, Rollen 10, Rechte 35, Feedback 100, Geräte 44, Stellen 74, Schlank 10, Kalender 28, Checklisten 24, Anleitung 43, Chaos 19, Chaos Stellen 18, alle grün. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
 
-LIVE_PLATZHALTER
+### Live
+
+Die Live-Seite nach dem letzten Push, jeder Browser einzeln (`browser.py` gegen die Live-Adresse). Die `index.html` live ist Byte für Byte die aus dem Repo.
+
+| Browser | Live |
+|---|---|
+| WebKit (Technik von Safari) | 95 von 95 |
+| iPhone (Nachbildung, WebKit) | 94 von 94 |
+| Firefox | 94 von 95 |
+| Chrome | 93 von 95 |
+| Android (Nachbildung, Chrome) | 92 von 94 |
+
+Rot sind live nur die Prüfungen „Konsole“ und „fremde Anfragen“. Sie kommen vom Schutzprogramm auf dem Testrechner, das in Chrome und Firefox eigene Skripte unter zufälligen Adressen einfügt. WebKit und die iPhone-Nachbildung laufen daran vorbei und zeigen die Seite unverändert und ohne Befund.
 
 Nicht geprüft: echte Handys und Safari auf einem Mac (iPhone und Android sind Nachbildungen im Browser), Vorlesehilfen und der Durchgang mit Menschen.
 
