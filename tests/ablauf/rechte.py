@@ -79,7 +79,7 @@ pruef('Admin: Geräte anderer Unternehmen sind nicht zu sehen', not any(sn in te
 
 # ---------- Teamleitung ----------
 anmelden('Teamleitung')
-team = [p for p in personen if p['chef'] == 7]
+team = [p for p in personen if p['chef'] == 13]
 pruef('Teamleitung findet ihr Team, aber niemanden aus Pixelwerk', team[0]['name'] in suche(team[0]['name']) and pixel[0]['name'] not in suche(pixel[0]['name']))
 
 # ---------- IT, Hardware, Lohn ----------

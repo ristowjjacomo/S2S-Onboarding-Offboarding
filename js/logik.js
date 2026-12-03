@@ -685,6 +685,10 @@ KP.logik = (function () {
         liste.push({ datum: t.faellig, art: 'schritt', vorgang: v.art, vid: v.id, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname, text: t.text, erledigt: t.erledigt, lage: t.lage, eigen: t.eigen, wer: t.wer, key: t.key, pflicht: t.pflicht });
       });
     });
+    /* Gespräche mit Bewerberinnen und Bewerbern. Nur für alle, die die Stelle sehen dürfen. */
+    gespraeche(d, von, bis).forEach(function (g) {
+      liste.push({ datum: g.datum, art: 'gespraech', vorgang: 'Gespräch', vid: 0, sid: g.s.id, bid: g.b.id, pid: 0, name: g.name, vorname: g.b.vorname, text: g.art + (g.zeit ? ' um ' + g.zeit : ''), zeit: g.zeit, stelle: titelOhneMwd(g.s.titel), erledigt: '', lage: 'geplant', eigen: true, wer: 'Personal', key: 'gespraech' });
+    });
     if (sicht(d).rolle === 'Personal') wiederkehrend(d, heute).forEach(function (w) {
       if (!darfPerson(d, person(d, w.pid))) return;
       if (w.faellig < von || w.faellig > bis) return;
@@ -818,7 +822,105 @@ KP.logik = (function () {
     return t.slice(0, 2) + '.' + t.slice(2, 4) + '.' + t.slice(4);
   }
 
-  return { phasenAuswahl: phasenAuswahl, freieTage: freieTage, verlegtSatz: verlegtSatz, gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
+  /* ---------- Stellen und Bewerbungen (Feedback 9 und 20) ---------- */
+  var STELLE_STATUS = ['Entwurf', 'Ausgeschrieben', 'Bewerbungsschluss erreicht', 'Auswahl', 'Besetzt', 'Abgebrochen'];
+  var STUFEN = [{ k: 'eingegangen', name: 'Eingegangen' }, { k: 'ansehen', name: 'Ansehen' }, { k: 'gespraech', name: 'Gespräch' }, { k: 'gespraech2', name: 'Zweites Gespräch' }, { k: 'zusage', name: 'Zusage' }, { k: 'absage', name: 'Absage' }];
+  var URTEILE = { passt: 'Passt', unsicher: 'Unsicher', passtNicht: 'Passt nicht' };
+  /* Abgelehnte Bewerbungen werden nach 6 Monaten gelöscht: 2 Monate für Ansprüche nach § 15 Abs. 4 AGG, 3 Monate für die Klage nach § 61b ArbGG, dazu Luft für die Zustellung. */
+  var LOESCH_MONATE = 6, TALENTPOOL_MONATE = 24;
+  function stufeName(k) { for (var i = 0; i < STUFEN.length; i++) if (STUFEN[i].k === k) return STUFEN[i].name; return ''; }
+  function stufeNr(k) { for (var i = 0; i < STUFEN.length; i++) if (STUFEN[i].k === k) return i; return -1; }
+  function stelle(d, id) { id = Number(id); return (d.stellen || []).filter(function (s) { return s.id === id; })[0] || null; }
+  function bewerbung(d, id) { id = Number(id); return (d.bewerbungen || []).filter(function (b) { return b.id === id; })[0] || null; }
+  function bewerbungenVon(d, sid) { return (d.bewerbungen || []).filter(function (b) { return b.sid === sid; }); }
+  function zusagenVon(d, s) { return bewerbungenVon(d, s.id).filter(function (b) { return b.stufe === 'zusage'; }).length; }
+  function plaetzeFrei(d, s) { return Math.max(0, (Number(s.plaetze) || 1) - zusagenVon(d, s)); }
+  /* Der Status ergibt sich zum Teil aus dem Datum: Nach dem Einsendeschluss heißt „Ausgeschrieben“ „Bewerbungsschluss erreicht“. Sind alle Plätze zugesagt, ist die Stelle besetzt. */
+  function stelleStatus(d, s, heute) {
+    if (s.status === 'entwurf') return 'Entwurf';
+    if (s.status === 'abgebrochen') return 'Abgebrochen';
+    if (s.status === 'besetzt' || plaetzeFrei(d, s) === 0) return 'Besetzt';
+    if (s.status === 'auswahl') return 'Auswahl';
+    if (gueltig(s.schluss) && s.schluss < jetzt(heute)) return 'Bewerbungsschluss erreicht';
+    return 'Ausgeschrieben';
+  }
+  function stelleOffen(d, s, heute) { var st = stelleStatus(d, s, heute); return st !== 'Besetzt' && st !== 'Abgebrochen'; }
+  /* „Noch 9 Tage bis Einsendeschluss“. Der Einsendeschluss zählt als ganzer Tag. */
+  function countdown(s, heute) {
+    if (!gueltig(s.schluss)) return { tage: null, vorbei: false, text: 'Noch kein Einsendeschluss' };
+    var t = tage(s.schluss, heute);
+    return { tage: t, vorbei: t < 0, text: t > 1 ? 'Noch ' + t + ' Tage bis Einsendeschluss' : (t === 1 ? 'Noch 1 Tag bis Einsendeschluss' : (t === 0 ? 'Heute ist Einsendeschluss' : 'Einsendeschluss war am ' + de(s.schluss))) };
+  }
+  /* Nach dem Einsendeschluss ist Zeit für die Auswahl, solange noch Plätze frei sind. */
+  function auswahlZeit(d, s, heute) { var st = stelleStatus(d, s, heute); return st === 'Bewerbungsschluss erreicht' || st === 'Auswahl'; }
+  function loeschAm(b) { return b.stufe === 'absage' && gueltig(b.absageAm) ? plusMonate(b.absageAm, b.talentpool ? TALENTPOOL_MONATE : LOESCH_MONATE) : ''; }
+  function loeschText(b) {
+    var am = loeschAm(b);
+    if (!am) return '';
+    return b.talentpool ? 'Mit Einwilligung im Talentpool bis ' + de(am) : 'Wird am ' + de(am) + ' gelöscht';
+  }
+  /* Eine Einschätzung je Person. Wer neu einschätzt, ersetzt die eigene alte. */
+  function urteilVon(b, von) { return (b.urteile || []).filter(function (u) { return u.von === von; })[0] || null; }
+  function einschaetzungSumme(b) {
+    var n = { passt: 0, unsicher: 0, passtNicht: 0 };
+    (b.urteile || []).forEach(function (u) { if (n[u.urteil] !== undefined) n[u.urteil]++; });
+    return ['passt', 'unsicher', 'passtNicht'].filter(function (k) { return n[k]; }).map(function (k) { return n[k] + ' ' + URTEILE[k]; }).join(', ');
+  }
+  /* Wörter, die in einer Ausschreibung nach dem AGG heikel sind. Das ist eine Hilfe zum Nachdenken, kein Verbot. */
+  var AGG_REGELN = [
+    [/\bjung(e|en|er|es|em)?\b/i, '„jung“', 'Das liest sich als Altersgrenze. Schreib lieber, was die Person können soll.'],
+    [/\bdynamisch/i, '„dynamisch“', 'Zusammen mit „jung“ hat das Bundesarbeitsgericht darin einen Hinweis auf das Alter gesehen.'],
+    [/\b\d{2}\s*(bis|-)\s*\d{2}\s*jahr/i, 'eine Altersspanne', 'Altersangaben gehören nicht in die Ausschreibung.'],
+    [/\b(höchstens|maximal|max\.?|nicht älter als|unter)\s*\d{2}\s*jahr/i, 'eine Altersgrenze', 'Altersangaben gehören nicht in die Ausschreibung.'],
+    [/\bberufseinsteiger|\bdigital native/i, '„Berufseinsteiger“ oder „Digital Native“', 'Das schließt Ältere aus. Beschreib lieber die Erfahrung, die du brauchst.'],
+    [/muttersprach/i, '„Muttersprache“', 'Das benachteiligt wegen der Herkunft. Besser: „sehr gute Deutschkenntnisse“.'],
+    [/\b(belastbar und gesund|gesund)\b/i, '„gesund“', 'Das kann Menschen mit Behinderung ausschließen.'],
+    [/\b(mann|frau|männlich|weiblich)\b/i, 'ein Geschlecht', 'Die Stelle richtet sich an alle. Im Titel steht dafür (m/w/d).']
+  ];
+  function aggHinweise(text) {
+    var t = String(text || '');
+    return AGG_REGELN.filter(function (r) { return r[0].test(t); }).map(function (r) { return { wort: r[1], text: r[2] }; });
+  }
+  var MWD = /\((m\/w\/d|w\/m\/d|m\/w\/x|w\/m\/x|d\/w\/m|m\/f\/d|alle)\)/i;
+  function titelNeutral(titel) { return MWD.test(String(titel || '')); }
+  function titelOhneMwd(titel) { return String(titel || '').replace(MWD, '').replace(/\s+/g, ' ').trim(); }
+  /* Wer darf eine Stelle sehen? Personal und Geschäftsführung alle, der Admin die seines Unternehmens, die Teamleitung nur die, bei denen sie die vorgesetzte Person ist. IT, Hardware, Lohn und alle anderen keine. */
+  function darfStelle(d, s) {
+    var si = sicht(d);
+    if (si.rolle === 'Personal') return !si.unternehmen || s.unternehmen === si.unternehmen;
+    if (si.rolle === 'Geschaeftsfuehrung') return true;
+    if (si.rolle === 'Teamleitung') return s.status !== 'entwurf' && Number(s.chef) === si.pid;
+    return false;
+  }
+  /* Zusagen, absagen, verschieben und Stellen anlegen darf nur Personal. Einschätzen und kommentieren darf auch die Teamleitung. */
+  function darfEntscheiden(d) { return sicht(d).rolle === 'Personal'; }
+  function darfEinschaetzen(d, s) { var r = sicht(d).rolle; return (r === 'Personal' || r === 'Teamleitung') && darfStelle(d, s); }
+  /* Was aus der Stelle und der Bewerbung in den Eintritt wandert. */
+  function eintrittAusBewerbung(d, s, b) {
+    var land = (KP.LISTEN.bueroLand[s.buero] || ['Germany'])[0];
+    return { vorname: b.vorname, nachname: b.nachname, privatMail: b.mail || '', unternehmen: s.unternehmen, team: s.team, position: titelOhneMwd(s.titel), chef: Number(s.chef) || 0,
+      land: land, modell: s.modell, buero: s.buero, art: s.art, stunden: Number(s.stunden) || 0, eintritt: s.start || '', bewerbung: b.id, stelle: s.id };
+  }
+  /* Alle Gespräche mit Datum, für Kalender und Übersicht. Nur aus Stellen, die die angemeldete Person sehen darf. */
+  function gespraeche(d, von, bis) {
+    var aus = [];
+    (d.bewerbungen || []).forEach(function (b) {
+      var s = stelle(d, b.sid);
+      if (!s || !darfStelle(d, s) || b.stufe === 'absage') return;
+      (b.termine || []).forEach(function (t) {
+        if (!gueltig(t.datum) || (von && t.datum < von) || (bis && t.datum > bis)) return;
+        aus.push({ datum: t.datum, zeit: t.zeit || '', art: t.art || 'Gespräch', b: b, s: s, name: b.vorname + ' ' + b.nachname });
+      });
+    });
+    return aus.sort(function (a, b) { return (a.datum + a.zeit) < (b.datum + b.zeit) ? -1 : 1; });
+  }
+  /* Montag bis Sonntag der Woche, in der „heute“ liegt. */
+  function wocheVon(heute) { var h = jetzt(heute), wt = (dat(h).getUTCDay() + 6) % 7; return { von: plusTage(h, -wt), bis: plusTage(h, 6 - wt) }; }
+  /* Die Ausstattung, die eine Zusage schon reserviert hat. */
+  function reserviertFuer(d, bid) { return (d.geraete || []).filter(function (g) { return g.fuer === 'b' + bid; }); }
+
+  return { STELLE_STATUS: STELLE_STATUS, STUFEN: STUFEN, URTEILE: URTEILE, LOESCH_MONATE: LOESCH_MONATE, stufeName: stufeName, stufeNr: stufeNr, stelle: stelle, bewerbung: bewerbung, bewerbungenVon: bewerbungenVon, zusagenVon: zusagenVon, plaetzeFrei: plaetzeFrei, stelleStatus: stelleStatus, stelleOffen: stelleOffen, countdown: countdown, auswahlZeit: auswahlZeit, loeschAm: loeschAm, loeschText: loeschText, urteilVon: urteilVon, einschaetzungSumme: einschaetzungSumme, aggHinweise: aggHinweise, titelNeutral: titelNeutral, titelOhneMwd: titelOhneMwd, darfStelle: darfStelle, darfEntscheiden: darfEntscheiden, darfEinschaetzen: darfEinschaetzen, eintrittAusBewerbung: eintrittAusBewerbung, gespraeche: gespraeche, wocheVon: wocheVon, reserviertFuer: reserviertFuer,
+    phasenAuswahl: phasenAuswahl, freieTage: freieTage, verlegtSatz: verlegtSatz, gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     ostern: ostern, feiertag: feiertag, feiertagOrte: feiertagOrte, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
     fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,

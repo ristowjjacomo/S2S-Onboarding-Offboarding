@@ -1054,6 +1054,75 @@
     gleich('Danach gilt wieder der Browser', S.adapterName(), 'Browser');
   })();
 
+  gruppe('Feedback 9 und 20: Stellen und Bewerbungen');
+  (function () {
+    var SD = KP.beispieldaten(), H2 = '2026-12-02';
+    function als(r, x) { SD.sicht = { rolle: r, pid: (x && x.pid) || 0, unternehmen: (x && x.unternehmen) || '' }; }
+    function st(id) { return L.stelle(SD, id); }
+    gleich('Zwei Beispielstellen mit 10 und 4 Bewerbungen', [SD.stellen.length, L.bewerbungenVon(SD, 1).length, L.bewerbungenVon(SD, 2).length], [2, 10, 4]);
+    wahr('Alle Bewerbungen haben erfundene Adressen unter beispiel.example', SD.bewerbungen.every(function (b) { return /@beispiel\.example$/.test(b.mail); }));
+    gleich('Stufen in fester Reihenfolge', L.STUFEN.map(function (x) { return x.name; }), ['Eingegangen', 'Ansehen', 'Gespräch', 'Zweites Gespräch', 'Zusage', 'Absage']);
+    gleich('Stufe nach Name und Nummer', [L.stufeName('gespraech2'), L.stufeNr('zusage'), L.stufeNr('quatsch'), L.stufeName('quatsch')], ['Zweites Gespräch', 4, -1, '']);
+    gleich('Countdown vor dem Einsendeschluss', L.countdown(st(1), H2).text, 'Noch 9 Tage bis Einsendeschluss');
+    gleich('Countdown einen Tag vorher', L.countdown({ schluss: '2026-12-03' }, H2).text, 'Noch 1 Tag bis Einsendeschluss');
+    gleich('Countdown am Tag selbst', L.countdown({ schluss: H2 }, H2), { tage: 0, vorbei: false, text: 'Heute ist Einsendeschluss' });
+    gleich('Countdown danach', L.countdown(st(2), H2), { tage: -12, vorbei: true, text: 'Einsendeschluss war am 20.11.2026' });
+    gleich('Ohne Einsendeschluss', L.countdown({}, H2).text, 'Noch kein Einsendeschluss');
+    gleich('Status vor dem Einsendeschluss', L.stelleStatus(SD, st(1), H2), 'Ausgeschrieben');
+    gleich('Status nach dem Einsendeschluss', L.stelleStatus(SD, st(1), '2026-12-12'), 'Bewerbungsschluss erreicht');
+    gleich('Am Einsendeschluss selbst noch ausgeschrieben', L.stelleStatus(SD, st(1), '2026-12-11'), 'Ausgeschrieben');
+    gleich('Status Auswahl bleibt', L.stelleStatus(SD, st(2), H2), 'Auswahl');
+    gleich('Entwurf und Abgebrochen', [L.stelleStatus(SD, { status: 'entwurf', id: 99 }, H2), L.stelleStatus(SD, { status: 'abgebrochen', id: 99, plaetze: 1 }, H2)], ['Entwurf', 'Abgebrochen']);
+    gleich('Zeit für die Auswahl erst nach dem Einsendeschluss', [L.auswahlZeit(SD, st(1), H2), L.auswahlZeit(SD, st(1), '2026-12-12'), L.auswahlZeit(SD, st(2), H2)], [false, true, true]);
+    gleich('Ein Platz frei, keine Zusage', [L.zusagenVon(SD, st(1)), L.plaetzeFrei(SD, st(1))], [0, 1]);
+    var jana = L.bewerbung(SD, 1); jana.stufe = 'zusage';
+    gleich('Mit der Zusage ist die Stelle besetzt', [L.plaetzeFrei(SD, st(1)), L.stelleStatus(SD, st(1), H2), L.stelleOffen(SD, st(1), H2)], [0, 'Besetzt', false]);
+    st(1).plaetze = 2;
+    gleich('Bei zwei Plätzen bleibt einer frei', [L.plaetzeFrei(SD, st(1)), L.stelleStatus(SD, st(1), H2)], [1, 'Ausgeschrieben']);
+    st(1).plaetze = 1; jana.stufe = 'gespraech';
+    gleich('Absage: 6 Monate bis zum Löschen', [L.loeschAm(L.bewerbung(SD, 9)), L.loeschText(L.bewerbung(SD, 9))], ['2027-05-24', 'Wird am 24.05.2027 gelöscht']);
+    gleich('Talentpool nur mit Einwilligung, dann 24 Monate', L.loeschText(L.bewerbung(SD, 10)), 'Mit Einwilligung im Talentpool bis 28.11.2028');
+    gleich('Ohne Absage kein Löschdatum', [L.loeschAm(jana), L.loeschText(jana)], ['', '']);
+    gleich('Summe der Einschätzungen', [L.einschaetzungSumme(jana), L.einschaetzungSumme(L.bewerbung(SD, 2)), L.einschaetzungSumme(L.bewerbung(SD, 4))], ['2 Passt', '1 Passt, 1 Unsicher', '']);
+    gleich('Eigene Einschätzung finden', [L.urteilVon(jana, 'Teamleitung').urteil, L.urteilVon(L.bewerbung(SD, 5), 'Teamleitung')], ['passt', null]);
+    gleich('Nur drei Urteile', Object.keys(L.URTEILE).map(function (k) { return L.URTEILE[k]; }), ['Passt', 'Unsicher', 'Passt nicht']);
+    gleich('AGG: neutraler Text ohne Hinweis', L.aggHinweise('Du betreust Kundinnen und Kunden. Sehr gute Deutschkenntnisse.'), []);
+    gleich('AGG: jung und dynamisch', L.aggHinweise('Junges, dynamisches Team sucht').map(function (x) { return x.wort; }), ['„jung“', '„dynamisch“']);
+    gleich('AGG: junge Person', L.aggHinweise('Wir suchen eine junge Person').map(function (x) { return x.wort; }), ['„jung“']);
+    gleich('AGG: Muttersprache und Altersspanne', L.aggHinweise('Deutsch als Muttersprache, 25 bis 35 Jahre').map(function (x) { return x.wort; }), ['eine Altersspanne', '„Muttersprache“']);
+    gleich('AGG: Geschlecht im Text', L.aggHinweise('Wir suchen einen Mann für das Lager').length, 1);
+    gleich('Titel mit (m/w/d) ist neutral', [L.titelNeutral('Account Executive (m/w/d)'), L.titelNeutral('Account Executive'), L.titelNeutral('Entwickler (w/m/d)')], [true, false, true]);
+    gleich('Titel ohne (m/w/d) für Mails', L.titelOhneMwd('Werkstudent Marketing (m/w/d)'), 'Werkstudent Marketing');
+    als('Personal');
+    gleich('Personal sieht beide Stellen und entscheidet', [SD.stellen.filter(function (s) { return L.darfStelle(SD, s); }).length, L.darfEntscheiden(SD), L.darfEinschaetzen(SD, st(1))], [2, true, true]);
+    als('Admin', { unternehmen: 'Pixelwerk' });
+    gleich('Admin sieht nur die Stelle seines Unternehmens', SD.stellen.filter(function (s) { return L.darfStelle(SD, s); }).map(function (s) { return s.id; }), [2]);
+    als('Teamleitung', { pid: 13 });
+    gleich('Teamleitung sieht nur die Stelle, die sie führt', SD.stellen.filter(function (s) { return L.darfStelle(SD, s); }).map(function (s) { return s.id; }), [1]);
+    gleich('Teamleitung schätzt ein, entscheidet aber nicht', [L.darfEinschaetzen(SD, st(1)), L.darfEntscheiden(SD), L.darfEinschaetzen(SD, st(2))], [true, false, false]);
+    SD.stellen.push({ id: 3, status: 'entwurf', chef: 13, unternehmen: 'Nordlicht Software' });
+    gleich('Teamleitung sieht keinen Entwurf', L.darfStelle(SD, st(3)), false);
+    SD.stellen.pop();
+    ['IT', 'Hardware', 'Lohn', 'Mitarbeitende', 'Neu'].forEach(function (r) {
+      als(r, { pid: 13 });
+      gleich(r + ' sieht keine Stelle und keine Gespräche', [SD.stellen.filter(function (s) { return L.darfStelle(SD, s); }).length, L.gespraeche(SD).length, L.darfEinschaetzen(SD, st(1))], [0, 0, false]);
+    });
+    als('Geschaeftsfuehrung');
+    gleich('Geschäftsführung sieht alles, entscheidet nicht', [SD.stellen.filter(function (s) { return L.darfStelle(SD, s); }).length, L.darfEntscheiden(SD), L.darfEinschaetzen(SD, st(1))], [2, false, false]);
+    als('Personal');
+    gleich('Woche von Montag bis Sonntag', L.wocheVon(H2), { von: '2026-11-30', bis: '2026-12-06' });
+    gleich('Gespräche dieser Woche, nach Zeit sortiert', L.gespraeche(SD, H2, '2026-12-06').map(function (g) { return g.datum + ' ' + g.zeit + ' ' + g.name; }), ['2026-12-03 10:00 Jana Petersen', '2026-12-03 15:00 Clara Weiß', '2026-12-04 11:30 Malte Iversen']);
+    als('Teamleitung', { pid: 13 });
+    gleich('Teamleitung sieht nur Gespräche ihrer Stelle', L.gespraeche(SD, H2, '2026-12-06').map(function (g) { return g.name; }), ['Jana Petersen', 'Malte Iversen']);
+    als('Personal');
+    var ein = L.eintrittAusBewerbung(SD, st(1), jana);
+    gleich('Die Zusage füllt den Eintritt vor', [ein.vorname, ein.nachname, ein.privatMail, ein.unternehmen, ein.team, ein.buero, ein.art, ein.stunden, ein.eintritt, ein.chef, ein.position, ein.modell, ein.bewerbung], ['Jana', 'Petersen', 'jana.petersen@beispiel.example', 'Nordlicht Software', 'Support', 'Fürth', 'vollzeit', 40, '2027-03-01', 13, 'Support-Spezialist', 'Hybrid', 1]);
+    gleich('Ohne Reservierung keine Geräte', L.reserviertFuer(SD, 1), []);
+    SD.geraete[0].fuer = 'b1';
+    gleich('Reservierte Geräte einer Zusage finden', L.reserviertFuer(SD, 1).length, 1);
+    gleich('Im Kalender stehen Gespräche als eigene Art', L.termine(SD, '2026-12-01', '2026-12-05', H2).filter(function (t) { return t.art === 'gespraech'; }).map(function (t) { return t.vorname + ' ' + t.zeit; }), ['Jana 10:00', 'Clara 15:00', 'Malte 11:30']);
+  })();
+
   /* Ausgabe */
   var html = gruppen.map(function (g) {
     return '<h2>' + g.name + '</h2><ul>' + g.zeilen.map(function (z) { return '<li class="' + (z.ok ? 'ok' : 'fehler') + '">' + z.text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>'; }).join('') + '</ul>';

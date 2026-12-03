@@ -47,6 +47,8 @@ Für den Admin gilt das überall: in den Listen, in der Suche, in den Zahlen im 
 | Kalender | alle | alle | eigenes Unternehmen | eigene Vorgänge | eigene Vorgänge | eigene Vorgänge | eigenes Team | nein | nein |
 | Personen und Stammdatenblatt | alle | alle, ohne geschützte Angaben | eigenes Unternehmen | alle, ohne geschützte Angaben | alle, ohne geschützte Angaben | alle, geschützte Angaben verdeckt | sich selbst und das eigene Team | nur sich selbst | nein |
 | Neuer Eintritt, Austritt, Wechsel | ja | nein | ja, eigenes Unternehmen | nein | nein | nein | nein | nein | nein |
+| Stellen | alle | alle, lesen | eigenes Unternehmen | nein | nein | nein | nur die, bei denen sie die vorgesetzte Person ist, ohne Entwürfe | nein | nein |
+| Bewerbungen und Gespräche | alle der sichtbaren Stellen | alle, lesen | eigenes Unternehmen | nein | nein | nein | nur ihrer Stellen | nein | nein |
 | Entwürfe (unter „Vorgänge“) | alle, auch die vom Admin | alle, nur ansehen | nur die eigenen | nein | nein | nein | nein | nein | nein |
 | Geräte | ja | ja, lesen | eigenes Unternehmen | ja | ja | nein | nein | nein | nein |
 | Jedes Jahr | ja | nein | eigenes Unternehmen | nein | nein | nein | nein | nein | nein |
@@ -74,9 +76,21 @@ Der Admin darf hier alles, was Personal darf, aber nur im eigenen Unternehmen. C
 | Checkliste ändern | ja | nein | nein | nein | nein | nein |
 | Fragebogen senden, zurückgeben, freigeben | ja | nein | nein | nein | nein | nein |
 | Fragebogen ausfüllen und absenden | ja, vom Papier | nein | nein | nein | nein | ja, den eigenen |
+| Stelle anlegen, ändern, abbrechen | ja | nein | nein | nein | nein | nein |
+| Bewerbung verschieben, Termin eintragen | ja | nein | nein | nein | nein | nein |
+| Bewerbung einschätzen und kommentieren | ja | nein | nein | nein | ja, nur ihre Stellen | nein |
+| Zusage oder Absage geben | ja | nein | nein | nein | nein | nein |
 | Geschützte Angabe aufdecken | ja, einzeln, mit Vermerk | nein | nein | ja, einzeln, mit Vermerk | nein | die eigenen bis zum Absenden |
 
 Die Schritte der IT werden in Kontor nicht von Hand abgehakt. Sie werden grün, sobald die IT den Schritt in Kontor ausgeführt hat. Im Prototyp ersetzt ein Demo-Knopf diesen Weg.
+
+### Stellen und Bewerbungen
+
+Eine Bewerbung enthält Daten von Menschen, die noch nicht bei uns arbeiten. Deshalb sehen sie nur die, die mitentscheiden: Personal (der Admin nur im eigenen Unternehmen), die Geschäftsführung zum Lesen und die Teamleitung, die die Stelle führt. IT, Hardware und Lohn sehen weder Stellen noch Bewerbungen noch Gespräche, auch nicht im Kalender oder in der Suche.
+
+Die Teamleitung sieht von den Einschätzungen nur ihre eigene, damit sie sich nicht von Personal leiten lässt. Personal sieht alle und die Summe („2 Passt, 1 Unsicher“). Einschätzen geht nur mit „Passt“, „Unsicher“ oder „Passt nicht“ und mit einer Begründung. Daneben steht ein Hinweis auf das AGG.
+
+Eine abgesagte Bewerbung wird 6 Monate nach der Absage gelöscht. Mit Einwilligung bleibt sie 24 Monate im Talentpool. Die Regeln stehen in `js/logik.js` (`darfStelle`, `darfEntscheiden`, `darfEinschaetzen`, `loeschAm`).
 
 ## 4. Angaben und ihr Schutz
 

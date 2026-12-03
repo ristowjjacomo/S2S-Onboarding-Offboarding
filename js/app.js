@@ -9,6 +9,7 @@
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var ICONS = {
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+    stelle: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.500A1.500 1.500 0 0110.500 4h3A1.500 1.500 0 0115 5.500V7M3 12.500h18"/>',
     liste: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.500 6h.010M3.500 12h.010M3.500 18h.010"/>',
     personen: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.600-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500"/><path d="M16 4.600a3.500 3.500 0 010 6.800M18.500 14.800c1.700.800 2.700 2.500 3 5.200"/>',
     eintritt: '<circle cx="10" cy="8" r="3.500"/><path d="M3 20c.700-3.600 3.400-5.500 7-5.500 1.400 0 2.700.300 3.800.900"/><path d="M18 14v6M15 17h6"/>',
@@ -87,7 +88,7 @@
   function hole(key) { return SP.holen(key); }
   function lege(key, wert) { SP.legen(key, wert); }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 9 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; return x; } } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 9 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; if (!x.stellen) { var bsp = KP.beispieldaten(); x.stellen = bsp.stellen; x.bewerbungen = bsp.bewerbungen; } return x; } } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -114,12 +115,12 @@
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
-      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, f: R.fragebogenLeer(), fVersuch: {}, fbOffen: {}, fZeit: '', beruehrt: {}, dp: null, datumFehler: {}, pruefSnap: {}, vonPruefen: null, planAuf: false, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
+      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, s: leerS(), sVersuch: {}, sZeit: '', bf: {}, bAuf: 0, f: R.fragebogenLeer(), fVersuch: {}, fbOffen: {}, fZeit: '', beruehrt: {}, dp: null, datumFehler: {}, pruefSnap: {}, vonPruefen: null, planAuf: false, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
   var route = { seite: 'uebersicht', id: '', q: new URLSearchParams('') };
   /* Angefangene Formulare bleiben als Entwürfe liegen. Es gibt mehrere nebeneinander, und sie überstehen das Neuladen. */
-  var F_LEER = { e: leerE, a: leerA, x: leerX, f: function () { return R.fragebogenLeer(); } };
+  var F_LEER = { e: leerE, a: leerA, x: leerX, s: function () { return leerS(); }, f: function () { return R.fragebogenLeer(); } };
   var EN = { akt: { e: '', a: '', x: '' }, zeit: {}, seit: {} };
   function uhr() { var t = new Date(); return ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
   function leseEntwuerfe() {
@@ -177,7 +178,7 @@
   /* ---------- Bausteine ---------- */
   var TON = { akzent: 'akzent', Eintritt: 'akzent', Austritt: 'warn', Wechsel: 'info', erledigt: 'ok', ueberfaellig: 'err', heute: 'akzent', bald: 'warn', geplant: 'neutral',
     kommt: 'akzent', geht: 'warn', aktiv: 'ok', wechselt: 'info', weg: 'neutral',
-    Frei: 'neutral', Reserviert: 'akzent', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Unterwegs: 'info', 'Unterwegs zwischen Büros': 'info', Ausgegeben: 'ok', 'Rückgabe offen': 'err', vorhanden: 'ok', bestellen: 'warn', Entwurf: 'neutral',
+    Frei: 'neutral', Reserviert: 'akzent', 'Zu bestellen': 'warn', Bestellt: 'info', Vorbereitet: 'akzent', Unterwegs: 'info', 'Unterwegs zwischen Büros': 'info', Ausgegeben: 'ok', 'Rückgabe offen': 'err', vorhanden: 'ok', bestellen: 'warn', Entwurf: 'neutral', Ausgeschrieben: 'akzent', 'Bewerbungsschluss erreicht': 'warn', Auswahl: 'info', Besetzt: 'ok', Abgebrochen: 'neutral', 'Gespräch': 'info',
     Personal: 'akzent', Team: 'info', IT: 'neutral', Hardware: 'neutral', Lohn: 'neutral' };
   var LAGE = { erledigt: 'Erledigt', ueberfaellig: 'Überfällig', heute: 'Heute', bald: 'Diese Woche', geplant: 'Geplant' };
   var WER = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn' };
@@ -193,8 +194,8 @@
     Lohn: 'Du meldest an und ab und stellst die Papiere aus.',
     Teamleitung: 'Du siehst dein Team: wer kommt, wer geht und was bei dir liegt.',
     Neu: 'Du füllst deinen Fragebogen aus. Mehr siehst du vor deinem ersten Tag nicht.' };
-  var ROLLE_SEITEN = { IT: 'uebersicht vorgaenge vorgang kalender personen person geraete', Hardware: 'uebersicht vorgaenge vorgang kalender personen person geraete', Lohn: 'uebersicht vorgaenge vorgang kalender personen person', Teamleitung: 'uebersicht vorgaenge vorgang kalender personen person', Neu: 'fragebogen',
-    Geschaeftsfuehrung: 'uebersicht vorgaenge vorgang kalender personen person geraete', Mitarbeitende: 'person' };
+  var ROLLE_SEITEN = { IT: 'uebersicht vorgaenge vorgang kalender personen person geraete', Hardware: 'uebersicht vorgaenge vorgang kalender personen person geraete', Lohn: 'uebersicht vorgaenge vorgang kalender personen person', Teamleitung: 'uebersicht vorgaenge vorgang kalender personen person stellen stelle', Neu: 'fragebogen',
+    Geschaeftsfuehrung: 'uebersicht vorgaenge vorgang kalender personen person geraete stellen stelle', Mitarbeitende: 'person' };
   /* Ein Admin darf alles wie Personal, aber nicht an den Vorlagen und Einstellungen, die für alle Unternehmen gelten. */
   var ADMIN_OHNE = ['checklisten', 'einstellungen'];
   function rolle() { return L.sicht(d); }
@@ -632,13 +633,13 @@
   /* ---------- Rahmen: Menü, Suche, Thema ---------- */
   var NAV = [
     ['fragebogen', 'Mein Fragebogen', 'entwurf'], ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
-    ['-', 'Melden'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
+    ['-', 'Melden'], ['stellen', 'Stellen', 'stelle'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
   ];
-  var TITEL = { anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
+  var TITEL = { stellen: 'Stellen', stelle: 'Stelle', anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { if (L.schrittSichtbar(d, v, t)) a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
-    var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
+    var aktiv = { vorgang: 'vorgaenge', person: 'personen', stelle: 'stellen' }[route.seite] || route.seite;
     var zz = L.zahlen(d), meine = zz.ueber + zz.heute, offen = zz.offen;
     var ne = sichtbareEntwuerfe().length;
     var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen + ne, ne ? 'offene Vorgänge und Entwürfe' : 'offene Vorgänge'] };
@@ -652,6 +653,7 @@
     var t = document.createElement('div'); t.innerHTML = html; gleicheAb($('nav'), t);
     var kr = '<span class="kr-start">Personal</span>' + icon('pfeil');
     if (route.seite === 'vorgang') kr += '<a href="#/vorgaenge">Vorgänge</a>' + icon('pfeil') + '<span class="kr-jetzt">' + esc(vorgangName()) + '</span>';
+    else if (route.seite === 'stelle') { var krS = L.stelle(d, route.id); kr += '<a href="#/stellen">Stellen</a>' + icon('pfeil') + '<span class="kr-jetzt">' + esc(krS && L.darfStelle(d, krS) ? (krS.titel || 'Stelle ohne Titel') : 'Neue Stelle') + '</span>'; }
     else if (route.seite === 'person') kr += '<a href="#/personen">Personen</a>' + icon('pfeil') + '<span class="kr-jetzt">' + esc(L.name(d, route.id) || 'Person') + '</span>';
     else kr += '<span class="kr-jetzt">' + (TITEL[route.seite] || 'Übersicht') + '</span>';
     $('kruemel').innerHTML = kr;
@@ -733,6 +735,17 @@
       if ((st.name + ' entwurf').toLowerCase().indexOf(q) >= 0)
         treffer.push('<a href="#/vorgaenge?filter=Entw%C3%BCrfe&entwurf=' + encodeURIComponent(n.id) + '"><span class="avatar eckig" aria-hidden="true">' + icon(E_ICON[n.art]) + '</span><span class="tr-text"><strong>' + esc(st.name) + '</strong><span>' + entwurfFehlt(n, st) + ', ' + (st.fehl.length ? st.prozent + ' % ausgefüllt' : 'vollständig') + '</span></span><span class="tr-art">Entwurf</span></a>');
     });
+    if (darfSeite('stellen')) {
+      (d.stellen || []).forEach(function (s) {
+        if (L.darfStelle(d, s) && (s.titel + ' ' + s.team + ' stelle').toLowerCase().indexOf(q) >= 0)
+          treffer.push('<a href="#/stelle/' + s.id + '"><span class="avatar eckig" aria-hidden="true">' + icon('stelle') + '</span><span class="tr-text"><strong>' + esc(s.titel) + '</strong><span>' + esc(L.stelleStatus(d, s) + ' · ' + s.team) + '</span></span><span class="tr-art">Stelle</span></a>');
+      });
+      (d.bewerbungen || []).forEach(function (b) {
+        var s = L.stelle(d, b.sid);
+        if (s && L.darfStelle(d, s) && (b.vorname + ' ' + b.nachname).toLowerCase().indexOf(q) >= 0)
+          treffer.push('<a href="#/stelle/' + s.id + '?bewerbung=' + b.id + '">' + avatar(b) + '<span class="tr-text"><strong>' + esc(b.vorname + ' ' + b.nachname) + '</strong><span>' + esc(L.stufeName(b.stufe) + ' · ' + L.titelOhneMwd(s.titel)) + '</span></span><span class="tr-art">Bewerbung</span></a>');
+      });
+    }
     d.geraete.forEach(function (g) {
       if (darfSeite('geraete') && L.darfGeraet(d, g) && (g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
         treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn === 'wird vergeben' ? L.name(d, g.pid) : g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.name(d, g.pid) : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
@@ -832,6 +845,7 @@
         (reihe.length || ents.length ? '<ul class="menschen-liste">' + reihe.map(mensch).join('') + ents.map(entwurfKarte).join('') + '</ul>'
           : '<div class="karte">' + leer('tuer', tl ? 'In deinem Team steht gerade kein Eintritt, Austritt oder Wechsel an. Sobald sich das ändert, siehst du es hier.' : 'Gerade läuft kein Vorgang. Sobald jemand kommt, geht oder wechselt, siehst du es hier.', pers ? '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') + '</div>') +
       '</section>' +
+      stellenKurz() +
       '<div class="raster zwei">' +
         '<div class="spalte">' +
           '<section class="karte" id="aufgaben"><header class="karte-kopf"><div><h2>Deine Aufgaben</h2><p>Alles, was in den nächsten 14 Tagen bei dir liegt. Klick auf das Kästchen, wenn es erledigt ist.</p></div></header>' +
@@ -904,6 +918,11 @@
   /* ---------- Seite: Kalender ---------- */
   var WOCHENTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
   function kalEintrag(x, lang) {
+    if (x.art === 'gespraech') {
+      var zielG = '#/stelle/' + x.sid + '?bewerbung=' + x.bid;
+      if (!lang) return '<a class="kal-eintrag k-gespraech" href="' + zielG + '" title="' + esc(x.text + ' mit ' + x.name + ', ' + x.stelle) + '"><span class="unsichtbar">' + L.de(x.datum) + ': </span>' + esc((x.zeit ? x.zeit + ' ' : '') + x.vorname + ': ' + x.vorgang) + '</a>';
+      return '<a class="kal-zeile k-gespraech" href="' + zielG + '"><span class="avatar eckig" aria-hidden="true">' + icon('stelle') + '</span><span class="kal-zeile-text"><strong>' + esc(x.text + ' mit ' + x.name) + '</strong><span>' + esc(x.stelle) + '</span></span>' + pille('Gespräch') + '</a>';
+    }
     var ton = x.art === 'tag' ? 'k-' + x.vorgang.toLowerCase() : 'k-schritt l-' + x.lage + (x.eigen ? ' eigen' : '');
     var kurzText = x.art === 'tag' ? x.vorname + ': ' + (x.text === 'Wechsel' ? x.text : x.text.charAt(0).toLowerCase() + x.text.slice(1)) : x.vorname + ' · ' + x.text;
     var voll = x.name + ', ' + x.vorgang + ': ' + x.text + (x.art !== 'tag' ? ' (' + (x.erledigt ? 'erledigt' : LAGE[x.lage].toLowerCase()) + ', ' + WER_LANG[x.wer] + ')' : '');
@@ -1273,7 +1292,7 @@
     var f = ui[art], von = FORM[art].namen.length, step = f.step || 1, letzter = step === von, fehlt = letzter ? fehlListe(art).length : 0, dirty = angefangen(f, F_LEER[art]);
     return '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="' + art + 'Zurueck">' + (step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button>' +
       (dirty ? '<button type="button" class="btn still" data-akt="spaeter" data-art="' + art + '">' + icon('uhr') + 'Später weitermachen</button>' : '') +
-      '<span class="form-stand">' + (dirty && EN.zeit[art] ? '<span class="gespeichert">' + icon('haken') + 'Gespeichert um ' + EN.zeit[art] + '</span>' : (von > 1 ? 'Schritt ' + step + ' von ' + von : '')) + '</span>' +
+      '<span class="form-stand">' + (dirty && (art === 's' ? ui.sZeit : EN.zeit[art]) ? '<span class="gespeichert">' + icon('haken') + 'Gespeichert um ' + (art === 's' ? ui.sZeit : EN.zeit[art]) + '</span>' : (von > 1 ? 'Schritt ' + step + ' von ' + von : '')) + '</span>' +
       '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + fertigText : (ui.vonPruefen && ui.vonPruefen.art === art ? icon('zurueck') + 'Zurück zu Prüfen' : 'Weiter' + icon('pfeil'))) + '</button></div>';
   }
   /* Die Ausstattung kommt fest aus der Vorlage des Teams. Ändert sich das Team, zieht Kontor die Vorlage neu. */
@@ -1510,10 +1529,278 @@
   var E_LABEL = { schulForm: 'Berufsschule', blockWochen: 'Wochen je Block', blockStart: 'Beginn des ersten Blocks', schultage: 'Schultage', vorname: 'Vorname', nachname: 'Nachname', doppelt: 'Gleicher Name', privatMail: 'Private E-Mail-Adresse', mobil: 'Mobilnummer', geburt: 'Geburtsdatum', art: 'Beschäftigungsart', beruf: 'Ausbildungsberuf', dauer: 'Dauer der Ausbildung', praktikumArt: 'Art des Praktikums', probezeit: 'Probezeit', tageZahl: 'Arbeitstage pro Woche', tage: 'Feste Arbeitstage', jeTag: 'Stunden je Tag', urlaub: 'Urlaubstage', eintritt: 'Erster Arbeitstag', stunden: 'Wochenstunden', befristetBis: 'Befristet bis', erlaubnis: 'Arbeitserlaubnis', unternehmen: 'Unternehmen', team: 'Team', position: 'Position', chef: 'Vorgesetzte Person', land: 'Land', modell: 'Arbeitsmodell', buero: 'Büro', software: 'Besondere Programme', buddy: 'Pate oder Patin', notiz: 'Notiz' };
   var A_LABEL = { pid: 'Person', datum: 'Letzter Arbeitstag', austrittArt: 'Art des Austritts', zugriff: 'Wer die Mails weiter liest', dateien: 'Wer die Dateien bekommt' };
   var X_LABEL = { pid: 'Person', datum: 'Gilt ab', position: 'Position', chef: 'Vorgesetzte Person', modell: 'Arbeitsmodell', buero: 'Zuständiges Büro', bueroGrund: 'Warum dieses Büro', stunden: 'Wochenstunden', tageZahl: 'Arbeitstage pro Woche', nichts: 'Neue Werte' };
+  /* ---------- Stellen und Bewerbungen (Feedback 9 und 20) ----------
+     Eine Stelle ist von Anfang an gespeichert, als Entwurf. Ausgeschrieben wird sie erst nach dem Prüfen. */
+  function leerS() { return { step: 1, id: 0, titel: '', unternehmen: '', team: '', modell: '', buero: '', chef: 0, art: '', stunden: 40, start: '', plaetze: 1, schluss: '', text: '' }; }
+  var S_NAMEN = ['Stelle', 'Vertrag', 'Ausschreibung', 'Prüfen'];
+  var S_FELDER = { 1: ['titel', 'unternehmen', 'team', 'modell', 'buero', 'chef'], 2: ['art', 'stunden', 'start', 'plaetze'], 3: ['schluss', 'text'], 4: [] };
+  var S_LABEL = { titel: 'Titel der Stelle', unternehmen: 'Unternehmen', team: 'Team', modell: 'Arbeitsmodell', buero: 'Zuständiges Büro', chef: 'Vorgesetzte Person', art: 'Beschäftigungsart', stunden: 'Stunden pro Woche', start: 'Gewünschter Start', plaetze: 'Anzahl Plätze', schluss: 'Einsendeschluss', text: 'Beschreibung und Anforderungen' };
+  var S_KEYS = ['titel', 'unternehmen', 'team', 'modell', 'buero', 'chef', 'art', 'stunden', 'start', 'plaetze', 'schluss', 'text'];
+  var ZEITEN = (function () { var z = []; for (var h = 8; h <= 17; h++) { z.push(('0' + h).slice(-2) + ':00'); z.push(('0' + h).slice(-2) + ':30'); } return z; })();
+  function sAlt() { return ui.s.id ? L.stelle(d, ui.s.id) : null; }
+  function sLive() { var a = sAlt(); return !!a && a.status !== 'entwurf'; }
+  function sFehler() {
+    var s = ui.s, neu = !sLive(), jahr = L.gueltig(s.start) ? Number(s.start.slice(0, 4)) : Number(HEUTE.slice(0, 4));
+    return {
+      titel: !L.sauber(s.titel) ? 'Bitte gib der Stelle einen Titel.' : zuLang(s.titel, 80, 'Der Titel'),
+      unternehmen: !s.unternehmen ? 'Bitte wähle das Unternehmen.' : '',
+      team: !s.team ? 'Bitte wähle das Team.' : '',
+      modell: !s.modell ? 'Bitte wähle das Arbeitsmodell.' : '',
+      buero: !s.buero ? 'Bitte wähle das zuständige Büro.' : '',
+      chef: !Number(s.chef) ? 'Bitte wähle, wer die neue Person führt.' : werFehler(Number(s.chef), 0),
+      art: !s.art ? 'Bitte wähle die Beschäftigungsart.' : '',
+      stunden: s.art ? R.stundenPruefung(s.art, Number(s.stunden), { vollzeit: vollzeit(), unter18: false, jahr: jahr }).text : '',
+      start: !L.gueltig(s.start) ? 'Bitte wähle, ab wann die Stelle besetzt sein soll.' : (neu && s.start <= HEUTE ? 'Der Start muss in der Zukunft liegen.' : ''),
+      plaetze: !(Number(s.plaetze) >= 1 && Number(s.plaetze) <= 20) ? 'Bitte gib 1 bis 20 Plätze an.' : '',
+      schluss: !L.gueltig(s.schluss) ? 'Bitte wähle den Einsendeschluss.' : (neu && s.schluss < HEUTE ? 'Der Einsendeschluss liegt in der Vergangenheit.' : (L.gueltig(s.start) && s.schluss >= s.start ? 'Der Einsendeschluss muss vor dem Start liegen.' : '')),
+      text: L.sauber(s.text).length < 40 ? 'Beschreib die Stelle in ein paar Sätzen, mindestens 40 Zeichen.' : zuLang(s.text, 2000, 'Die Beschreibung')
+    };
+  }
+  function neueId(liste) { return (liste || []).reduce(function (m, x) { return Math.max(m, Number(x.id) || 0); }, 0) + 1; }
+  /* Schreibt das Formular in die Stelle. Entwürfe sofort, ausgeschriebene Stellen erst beim Speichern. */
+  function sMerken(immer) {
+    var s = ui.s, alt = sAlt();
+    if (alt && alt.status !== 'entwurf' && !immer) return alt;
+    if (!alt) {
+      if (!angefangen(s, leerS)) return null;
+      d.stellen = d.stellen || [];
+      alt = { id: neueId(d.stellen), status: 'entwurf', angelegt: HEUTE, von: entwurfVon() }; d.stellen.push(alt); s.id = alt.id;
+      if (route.seite === 'stelle' && route.id === 'neu') { route.id = String(alt.id); try { history.replaceState(null, '', '#/stelle/' + alt.id); } catch (err) { /* geht auch ohne */ } }
+    }
+    S_KEYS.forEach(function (k) { alt[k] = k === 'chef' || k === 'plaetze' || k === 'stunden' ? Number(s[k]) || 0 : (typeof s[k] === 'string' ? s[k] : s[k]); });
+    alt.step = s.step; alt.am = HEUTE; alt.zeit = uhr(); ui.sZeit = alt.zeit;
+    speichern();
+    return alt;
+  }
+  function sLaden(st) { ui.s = leerS(); S_KEYS.forEach(function (k) { if (st[k] !== undefined) ui.s[k] = st[k]; }); ui.s.id = st.id; ui.s.step = st.status === 'entwurf' ? (st.step || 1) : 4; ui.sVersuch = st.status === 'entwurf' ? {} : { 1: true, 2: true, 3: true }; ui.sZeit = st.zeit || ''; }
+  function stellePille(s) { return pille(L.stelleStatus(d, s)); }
+  function stelleAusstattung(team, buero) {
+    var vo = team ? L.vorlage(d, team) : null, teile = vo ? L.teileVon(vo) : [], ab = vo && buero ? L.abgleich(d, teile, buero) : null;
+    if (!vo) return '<p class="leise">Wähle das Team, dann steht hier die Ausstattung.</p>';
+    return '<p>Das bekommt die neue Person, Vorlage Team ' + esc(team) + '. ' + vorlageLink(team) + '</p>' + teileHtml(teile, ab ? ab.vorhanden.map(function (x) { return x.teil; }) : [], !!ab) +
+      (ab ? '<p class="ak-satz" id="stelle-abgleich">' + esc(L.abgleichSatz(ab)) + '</p>' : '<p class="leise">Wähle das Büro, dann prüft Kontor, was dort schon liegt.</p>');
+  }
+  function sStelleForm() {
+    var s = ui.s, F = zeigeFehler('s', sFehler()), live = sLive(), inhalt = '', intern = personOptionen(istIntern);
+    var a = sAlt(); if (a && a.status === 'entwurf' && a.step !== s.step) { a.step = s.step; speichern(); }
+    if (s.step === 1) {
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stelle</h2><p class="unter">Worum geht es, und wohin gehört die Stelle?</p><div class="felder">' +
+        feld({ label: 'Titel der Stelle', pfad: 's.titel', wert: s.titel, pflicht: true, fehler: F.titel, breit: true, platz: 'z. B. Account Executive (m/w/d)', mehr: ' maxlength="80" autocomplete="off"',
+          hinweis: F.titel || !L.sauber(s.titel) || L.titelNeutral(s.titel) ? '' : 'Im Titel fehlt (m/w/d). So sprichst du alle an. <button type="button" class="link-knopf" data-akt="mwd">(m/w/d) ergänzen</button>', achtung: true }) +
+        feld({ label: 'Unternehmen', pfad: 's.unternehmen', wert: s.unternehmen, optionen: meineFirmen(), pflicht: true, fehler: F.unternehmen }) +
+        feld({ label: 'Team', pfad: 's.team', wert: s.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
+        wahl({ label: 'Arbeitsmodell', pfad: 's.modell', wert: s.modell, pflicht: true, karten: true, fehler: F.modell, optionen: LISTEN.modelle.map(function (m) { return { w: m, t: m, text: LISTEN.modellText[m] }; }) }) +
+        feld({ label: 'Zuständiges Büro', pfad: 's.buero', wert: s.buero, optionen: LISTEN.bueros.map(function (b) { return { w: b, t: L.bueroText(b) }; }), pflicht: true, fehler: F.buero, hinweis: 'Von hier kommt die Ausstattung.' + (s.modell === 'Homeoffice' ? ' Im Homeoffice schickt das Büro alles nach Hause.' : '') }) +
+        feld({ label: 'Vorgesetzte Person', pfad: 's.chef', wert: s.chef, zahl: true, optionen: intern, pflicht: true, fehler: F.chef, hinweis: F.chef ? '' : (teamHinweis(s.chef, s.team) || (Number(s.chef) ? 'Sie sieht die Bewerbungen und kann sie einschätzen.' : '')) }) +
+        '</div>';
+    } else if (s.step === 2) {
+      var ar = R.art(s.art);
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Vertrag</h2><p class="unter">Bei einer Zusage übernimmt Kontor diese Angaben in den Eintritt.</p><div class="felder">' +
+        wahl({ label: 'Beschäftigungsart', pfad: 's.art', wert: s.art, pflicht: true, karten: true, fehler: F.art, optionen: R.ARTEN.map(function (x) { return { w: x.k, t: x.name, text: x.text }; }), hinweis: ar ? 'In Kontor läuft das als Typ „' + ar.typ + '“.' : '' }) +
+        feld({ label: 'Stunden pro Woche', pfad: 's.stunden', wert: s.stunden, zahl: true, typ: 'number', pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" step="0.5"' }) +
+        feld({ label: 'Gewünschter Start', pfad: 's.start', wert: s.start, typ: 'date', pflicht: true, fehler: F.start, mehr: ' min="' + L.plusTage(HEUTE, 1) + '"' + DATUM_GRENZEN }) +
+        feld({ label: 'Anzahl Plätze', pfad: 's.plaetze', wert: s.plaetze, zahl: true, typ: 'number', pflicht: true, fehler: F.plaetze, mehr: ' min="1" max="20"', hinweis: 'Sind alle Plätze zugesagt, ist die Stelle besetzt.' }) +
+        '</div>';
+    } else if (s.step === 3) {
+      var agg = L.aggHinweise(s.titel + ' ' + s.text);
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Ausschreibung</h2><p class="unter">Kurz und klar: Was macht die Person, und was soll sie mitbringen?</p><div class="felder">' +
+        feld({ label: 'Einsendeschluss', pfad: 's.schluss', wert: s.schluss, typ: 'date', pflicht: true, fehler: F.schluss, mehr: ' min="' + HEUTE + '"' + (L.gueltig(s.start) ? ' max="' + L.plusTage(s.start, -1) + '"' : DATUM_GRENZEN), hinweis: !F.schluss && L.gueltig(s.schluss) ? esc(L.countdown(s).text) + '.' : '' }) +
+        feld({ label: 'Beschreibung und Anforderungen', pfad: 's.text', wert: s.text, mehrzeilig: true, pflicht: true, breit: true, klasse: 'hoch', fehler: F.text, platz: 'Was macht die Person? Was soll sie können? Was bieten wir?', mehr: ' maxlength="2000"' }) +
+        '</div><div class="meldung ' + (agg.length ? 'warn' : 'info') + '" id="agg-hinweis">' + icon(agg.length ? 'warn' : 'paragraf') + '<span><strong>Neutral ausschreiben.</strong> Das verlangt das AGG: (m/w/d) im Titel, keine Altersangaben, keine Wörter wie „jung“ oder „Muttersprache“.' +
+          (agg.length ? '<br>Bitte prüfe: ' + agg.map(function (x) { return '<strong>' + esc(x.wort) + '</strong>: ' + esc(x.text); }).join(' ') : ' Kontor prüft den Text beim Tippen.') + '</span></div>';
+    } else {
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Prüfen</h2><p class="unter">' + (live ? 'So steht die Stelle nach dem Speichern da.' : 'Alles auf einen Blick. Mit „Ausschreiben“ ist die Stelle offen für Bewerbungen.') + '</p>' +
+        fehlKasten('s', 'Bevor du ausschreibst, fehlt noch etwas.') +
+        '<section class="pruef-block"><h3>Stelle' + pruefStift('s', 1, 'Stelle') + '</h3>' + dl([['Titel', s.titel], ['Unternehmen', s.unternehmen], ['Team', s.team], ['Arbeitsmodell', s.modell], ['Zuständiges Büro', s.buero ? L.bueroText(s.buero) : ''], ['Vorgesetzte Person', Number(s.chef) ? L.name(d, s.chef) : '']]) + '</section>' +
+        '<section class="pruef-block"><h3>Vertrag' + pruefStift('s', 2, 'Vertrag') + '</h3>' + dl([['Beschäftigungsart', R.artName(s.art) || ''], ['Stunden', s.stunden ? R.zahlText(Number(s.stunden)) + ' Std. pro Woche' : ''], ['Start', L.gueltig(s.start) ? L.lang(s.start) : ''], ['Plätze', s.plaetze ? String(s.plaetze) : '']]) + '</section>' +
+        '<section class="pruef-block"><h3>Ausschreibung' + pruefStift('s', 3, 'Ausschreibung') + '</h3>' + dl([['Einsendeschluss', L.gueltig(s.schluss) ? L.lang(s.schluss) + ' · ' + L.countdown(s).text : ''], ['Beschreibung', s.text ? '<span class="pre">' + esc(L.sauber(s.text)) + '</span>' : '', true]]) + '</section>' +
+        '';
+    }
+    var titel = live ? 'Stelle ändern' : (s.id ? 'Stelle ausschreiben' : 'Neue Stelle');
+    return kopf(titel, live ? esc(s.titel) : 'Trag ein, was du schon weißt. Die Reihenfolge ist frei, und alles wird sofort als Entwurf gespeichert.', s.id && !live ? '<span class="entwurf-marke">' + icon('entwurf') + '<span><strong>' + esc(L.sauber(s.titel) || 'Stelle ohne Titel') + '</strong><small>Entwurf' + (ui.sZeit ? ', gespeichert um ' + ui.sZeit : '') + '</small></span></span>' : '') +
+      schritteLeiste('s') +
+      '<div class="raster assistent"><form class="karte polster formular' + (s.step === 4 ? ' auf-pruefen' : '') + '" novalidate data-form="s"><div class="einblenden" data-key="s' + s.step + '">' + vonPruefenHinweis('s') + inhalt + '</div>' +
+        formFuss('s', live ? 'Änderungen speichern' : 'Ausschreiben') + '</form>' +
+      '<aside class="karte polster vorschau" aria-label="So geht es weiter"><div class="vorschau-kopf"><span class="etikett">Gut zu wissen</span><h2>So geht es weiter</h2></div><ul class="ablauf">' +
+        '<li>' + icon('mail') + '<span><strong>Ausschreiben:</strong> Die Stelle steht unter „Stellen“. Die Bewerbungen kommen über Kenjo.</span></li>' +
+        '<li>' + icon('personen') + '<span><strong>Auswählen:</strong> Personal und die vorgesetzte Person schätzen ein. Gespräche stehen im Kalender.</span></li>' +
+        '<li>' + icon('eintritt') + '<span><strong>Zusagen:</strong> Kontor legt den Eintritt als Entwurf an und reserviert die Ausstattung.</span></li></ul>' +
+        '<div class="ausstattung-karte" id="stelle-ausstattung"><h3>Ausstattung</h3>' + stelleAusstattung(s.team, s.buero) + '<p class="leise">So ist früh klar, was gekauft werden muss. Reserviert wird erst bei der Zusage.</p></div></aside></div>';
+  }
+
+  /* ---------- Seite: Stellen ---------- */
+  function sStellen() {
+    var alle = (d.stellen || []).filter(function (s) { return L.darfStelle(d, s); }), pers = L.darfEntscheiden(d);
+    var gruppe = function (s) { var st = L.stelleStatus(d, s); return st === 'Entwurf' ? 'Entwürfe' : (st === 'Besetzt' || st === 'Abgebrochen' ? 'Abgeschlossen' : 'Offen'); };
+    var f = ui.stFilter || 'Offen', liste = alle.filter(function (s) { return f === 'Alle' || gruppe(s) === f; }).sort(function (a, b) { return (a.schluss || '9') < (b.schluss || '9') ? -1 : 1; });
+    var filter = ['Offen', 'Entwürfe', 'Abgeschlossen', 'Alle'].filter(function (x) { return pers || x !== 'Entwürfe'; }).map(function (x) { return { w: x, t: x, n: alle.filter(function (s) { return x === 'Alle' || gruppe(s) === x; }).length }; });
+    var neu = pers ? '<a class="btn primaer" href="#/stelle/neu">' + icon('plus') + 'Neue Stelle</a>' : '';
+    var unter = rolle().rolle === 'Teamleitung' ? 'Die Stellen, bei denen du die vorgesetzte Person bist. Du schätzt die Bewerbungen ein, Personal entscheidet.' : 'Hier beginnt alles: Stelle ausschreiben, Bewerbungen sichten, zusagen. Aus der Zusage wird der Eintritt.';
+    return kopf('Stellen', unter, neu) + chips(filter, f, 'stFilter', 'Stellen filtern') +
+      (liste.length ? '<ul class="liste stellen-liste">' + liste.map(function (s) {
+        var bs = L.bewerbungenVon(d, s.id), cd = L.countdown(s), st = L.stelleStatus(d, s), gs = L.gespraeche(d, HEUTE).filter(function (g) { return g.s.id === s.id; });
+        var aktiv = bs.filter(function (b) { return b.stufe !== 'absage'; }).length;
+        return '<li data-key="st' + s.id + '"><a class="zeile stelle-zeile' + (st === 'Entwurf' ? ' entwurf-zeile' : '') + '" href="#/stelle/' + s.id + '"><span class="entwurf-bild t-akzent">' + icon('stelle') + '</span>' +
+          '<span class="z-haupt"><strong>' + esc(s.titel || 'Stelle ohne Titel') + '</strong><span>' + esc([s.team, s.unternehmen, s.buero ? L.bueroText(s.buero) : ''].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="z-art">' + stellePille(s) + '<span class="z-datum">' + (st === 'Entwurf' ? 'zuletzt bearbeitet ' + wannText(s) : esc(cd.text)) + '</span></span>' +
+          '<span class="z-naechste"><span class="z-klein">Bewerbungen</span><span><strong>' + bs.length + '</strong> ' + (bs.length === 1 ? 'Bewerbung' : 'Bewerbungen') + (bs.length ? ', ' + aktiv + ' im Rennen' : '') + '</span>' + (gs.length ? '<span class="z-klein">Nächstes Gespräch: ' + L.kurz(gs[0].datum) + (gs[0].zeit ? ', ' + gs[0].zeit : '') + '</span>' : '') + '</span>' +
+          '<span class="z-stand">' + (s.plaetze ? '<span>' + (L.plaetzeFrei(d, s) ? L.plaetzeFrei(d, s) + ' von ' + s.plaetze + (Number(s.plaetze) === 1 ? ' Platz' : ' Plätzen') + ' frei' : 'Alle Plätze besetzt') + '</span>' : '') + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
+      }).join('') + '</ul>' : '<div class="karte">' + leer('liste', f === 'Entwürfe' ? 'Keine angefangene Stelle. Mit „Neue Stelle“ fängst du eine an.' : (alle.length ? 'Hier ist gerade keine Stelle.' : (pers ? 'Noch keine Stelle. Schreib die erste aus, die Bewerbungen kommen dann über Kenjo.' : 'Gerade gibt es keine Stelle, bei der du mitentscheidest.')), pers ? neu : '') + '</div>') +
+      kenjoHinweis();
+  }
+  function kenjoHinweis() { return '<p class="hinweis kenjo-hinweis">' + icon('info') + '<span>Die Bewerbungen kommen heute über die Karriereseite in Kenjo. Hier im Prototyp sind sie nur nachgebildet. Lebenslauf und Anhänge bleiben in Kenjo, Kontor verlinkt nur.</span></p>'; }
+  function sStelle() {
+    if (route.id === 'neu') return L.darfEntscheiden(d) ? sStelleForm() : kopf('Neue Stelle', '') + '<section class="karte">' + leer('liste', 'Stellen legt Personal an.', '<a class="btn sekundaer" href="#/stellen">Zu den Stellen</a>') + '</section>';
+    var st = L.stelle(d, route.id);
+    if (!st || !L.darfStelle(d, st)) return kopf('Stelle', '') + '<section class="karte">' + leer('liste', 'Diese Stelle gibt es nicht, oder sie gehört nicht zu dir.', '<a class="btn sekundaer" href="#/stellen">Zu den Stellen</a>') + '</section>';
+    if (L.darfEntscheiden(d) && (st.status === 'entwurf' || route.q.get('bearbeiten'))) { if (ui.s.id !== st.id) sLaden(st); return sStelleForm(); }
+    return sStelleAnsicht(st);
+  }
+  function zusageZeile(b) {
+    var n = b.entwurf && leseEntwuerfe().liste.filter(function (q) { return q.id === b.entwurf; })[0];
+    var v = b.pid && d.vorgaenge.filter(function (x) { return x.pid === b.pid && x.art === 'Eintritt'; })[0];
+    if (v) return '<a class="b-weiter" href="#/vorgang/' + v.id + '">' + icon('haken') + 'Eintritt angelegt, zum Zeitplan</a>';
+    if (n && L.darfEntscheiden(d)) return '<button type="button" class="link-knopf b-weiter" data-akt="entwurfAuf" data-id="' + esc(n.id) + '">' + icon('entwurf') + 'Eintritt weiter ausfüllen</button>';
+    return '<span class="b-weiter">' + icon('haken') + 'Zusage am ' + L.de(b.zusageAm || HEUTE) + '</span>';
+  }
+  function bKarte(s, b, pers) {
+    var nr = L.stufeNr(b.stufe), tl = rolle().rolle === 'Teamleitung', mein = tl ? L.urteilVon(b, 'Teamleitung') : null, summe = L.einschaetzungSumme(b);
+    var termin = (b.termine || []).filter(function (t) { return t.datum >= HEUTE; }).sort(function (x, y) { return (x.datum + x.zeit) < (y.datum + y.zeit) ? -1 : 1; })[0];
+    var vor = pers && nr < 3 ? L.STUFEN[nr + 1] : null, zur = pers && nr > 0 && nr <= 3 ? L.STUFEN[nr - 1] : null, name = b.vorname + ' ' + b.nachname;
+    return '<li class="b-karte' + (ui.neuB === b.id ? ' neu' : '') + '" data-key="b' + b.id + '" data-bid="' + b.id + '"' + (pers && nr <= 3 ? ' draggable="true"' : '') + '>' +
+      '<button type="button" class="b-name" data-akt="bAuf" data-id="' + b.id + '">' + esc(name) + '</button>' +
+      '<span class="b-eingang">Eingegangen am ' + L.de(b.eingang) + '</span>' +
+      (tl ? (mein ? '<span class="b-urteil u-' + mein.urteil + '">Deine Einschätzung: ' + L.URTEILE[mein.urteil] + '</span>' : '<span class="b-urteil offen">Noch nicht eingeschätzt</span>') : (summe ? '<span class="b-urteil">' + esc(summe) + '</span>' : '')) +
+      (termin ? '<span class="b-termin">' + icon('kalender') + esc((termin.art || 'Gespräch') + ' ' + L.kurz(termin.datum) + (termin.zeit ? ', ' + termin.zeit : '')) + '</span>' : '') +
+      ((b.kommentare || []).length ? '<span class="b-notiz">' + icon('entwurf') + (b.kommentare.length === 1 ? '1 Kommentar' : b.kommentare.length + ' Kommentare') + '</span>' : '') +
+      (b.stufe === 'absage' ? '<span class="b-loesch">' + icon('schloss') + esc(L.loeschText(b)) + '</span>' : '') +
+      (b.stufe === 'zusage' ? zusageZeile(b) : '') +
+      (pers && nr <= 3 ? '<span class="b-knoepfe">' + (zur ? '<button type="button" class="rund klein" data-akt="bStufe" data-id="' + b.id + '" data-stufe="' + zur.k + '" aria-label="' + esc(name) + ' zurück zu ' + zur.name + '" title="Zurück zu ' + zur.name + '">' + icon('zurueck') + '</button>' : '') +
+        (vor ? '<button type="button" class="btn sekundaer klein" data-akt="bStufe" data-id="' + b.id + '" data-stufe="' + vor.k + '" aria-label="' + esc(name) + ' weiter zu ' + vor.name + '" title="Weiter zu ' + vor.name + '">Weiter' + icon('pfeil') + '</button>' : '') +
+        (nr >= 2 ? '<button type="button" class="btn primaer klein" data-akt="bZusage" data-id="' + b.id + '" aria-label="Zusage an ' + esc(name) + '">Zusage</button>' : '') + '</span>' : '') +
+      '</li>';
+  }
+  function sStelleAnsicht(s) {
+    var bs = L.bewerbungenVon(d, s.id), status = L.stelleStatus(d, s), cd = L.countdown(s), pers = L.darfEntscheiden(d), frei = L.plaetzeFrei(d, s);
+    var knoepfe = pers ? '<a class="btn sekundaer" href="#/stelle/' + s.id + '?bearbeiten=1">' + icon('stift') + 'Angaben ändern</a>' + (status !== 'Besetzt' && status !== 'Abgebrochen' ? '<button type="button" class="btn still gefahr-text" data-akt="stelleAbbrechen" data-id="' + s.id + '">Stelle abbrechen</button>' : '') : '';
+    var ansicht = ui.bAnsicht || ((window.innerWidth || 1200) < 900 ? 'liste' : 'spalten');
+    var leiste = '<section class="stelle-leiste" id="stelle-stand">' + stellePille(s) +
+      '<p class="sl-countdown' + (cd.vorbei ? ' vorbei' : '') + '">' + icon('uhr') + '<span>' + esc(cd.text) + '</span></p>' +
+      '<p class="sl-zahl"><strong>' + bs.length + '</strong> ' + (bs.length === 1 ? 'Bewerbung' : 'Bewerbungen') + '</p>' +
+      '<p class="sl-zahl">' + (frei ? '<strong>' + frei + '</strong> von ' + s.plaetze + (Number(s.plaetze) === 1 ? ' Platz' : ' Plätzen') + ' frei' : 'Alle Plätze besetzt') + '</p></section>';
+    var auswahl = L.auswahlZeit(d, s) ? '<div class="meldung ok" id="auswahl-hinweis">' + icon('haken') + '<span><strong>Zeit für die Auswahl.</strong> Der Einsendeschluss ist vorbei. ' + (pers ? 'Lade die Passenden zum Gespräch ein und gib eine Zusage.' : 'Schätz die Bewerbungen ein, damit Personal entscheiden kann.') +
+      (pers && status === 'Bewerbungsschluss erreicht' ? ' <button type="button" class="link-knopf" data-akt="stelleAuswahl" data-id="' + s.id + '">Status auf „Auswahl“ setzen</button>' : '') + '</span></div>' : '';
+    var board = '<section class="bewerbungen" id="bewerbungen"><header class="abschnitt-kopf"><div><h2>Bewerbungen</h2><p>' + (pers ? 'Verschieb eine Karte per Knopf oder zieh sie in eine andere Spalte. Ein Klick auf den Namen öffnet die Bewerbung.' : 'Ein Klick auf den Namen öffnet die Bewerbung. Dort schätzt du ein und kommentierst.') + '</p></div>' +
+      chips([{ w: 'spalten', t: 'Spalten' }, { w: 'liste', t: 'Liste' }], ansicht, 'bAnsicht', 'Ansicht der Bewerbungen') + '</header>' +
+      (bs.length ? '<div class="b-board ' + ansicht + '">' + L.STUFEN.map(function (st) {
+        var drin = bs.filter(function (b) { return b.stufe === st.k; }).sort(function (x, y) { return x.eingang < y.eingang ? 1 : -1; });
+        if (ansicht === 'liste' && !drin.length) return '';
+        return '<section class="b-spalte s-' + st.k + '" data-stufe="' + st.k + '" aria-labelledby="bs-' + st.k + '"><h3 id="bs-' + st.k + '">' + st.name + ' <span class="b-zahl">' + drin.length + '</span></h3><ul class="b-karten">' +
+          drin.map(function (b) { return bKarte(s, b, pers); }).join('') + (drin.length ? '' : '<li class="b-leer">' + (pers ? 'Zieh eine Karte hierher.' : 'Keine') + '</li>') + '</ul></section>';
+      }).join('') + '</div>' : '<div class="karte">' + leer('liste', 'Noch keine Bewerbung. Sobald sich jemand über Kenjo bewirbt, steht sie hier.') + '</div>') + '</section>';
+    var angaben = '<section class="karte" id="stelle-angaben"><header class="karte-kopf"><div><h2>Die Stelle</h2></div></header><div class="raster zwei eng">' +
+      dl([['Beschäftigungsart', R.artName(s.art) || ''], ['Stunden', s.stunden ? R.zahlText(Number(s.stunden)) + ' Std. pro Woche' : ''], ['Start', L.gueltig(s.start) ? L.lang(s.start) : ''], ['Einsendeschluss', L.gueltig(s.schluss) ? L.lang(s.schluss) : ''], ['Vorgesetzte Person', Number(s.chef) ? L.name(d, s.chef) : ''], ['Beschreibung', s.text ? '<span class="pre">' + esc(s.text) + '</span>' : '', true]]) +
+      '<div class="ausstattung-karte" id="stelle-ausstattung"><h3>Ausstattung</h3>' + stelleAusstattung(s.team, s.buero) + '</div></div></section>';
+    return kopf(esc(s.titel), esc([s.team, s.unternehmen, L.bueroText(s.buero), s.modell].filter(Boolean).join(' · ')), knoepfe) + leiste + auswahl + board + angaben + kenjoHinweis() + bFenster(s);
+  }
+  /* ---------- Eine Bewerbung im Seitenfenster ---------- */
+  function bFenster(s) {
+    var b = ui.bAuf ? L.bewerbung(d, ui.bAuf) : null; if (!b || b.sid !== s.id) return '';
+    var r = rolle().rolle, tl = r === 'Teamleitung', pers = L.darfEntscheiden(d), darfE = L.darfEinschaetzen(d, s) && b.stufe !== 'absage', bf = ui.bf || {}, name = b.vorname + ' ' + b.nachname;
+    var mein = L.urteilVon(b, tl ? 'Teamleitung' : 'Personal'), urteile = tl ? (mein ? [mein] : []) : (b.urteile || []);
+    var aggG = L.aggHinweise(bf.grund);
+    var ein = '<section class="b-abschnitt" id="b-einschaetzung"><h3>Einschätzung</h3>' +
+      (!tl && (b.urteile || []).length ? '<p class="b-summe">' + esc(L.einschaetzungSumme(b)) + '</p>' : '') +
+      (urteile.length ? '<ul class="b-urteile">' + urteile.map(function (u) {
+        return '<li><span class="b-urteil u-' + u.urteil + '">' + L.URTEILE[u.urteil] + '</span><span><strong>' + esc(u.von === 'Teamleitung' ? (u.pid ? L.name(d, u.pid) + ', Teamleitung' : 'Teamleitung') : 'Personal') + '</strong> <span class="leise">am ' + L.de(u.am) + '</span><br>' + esc(u.grund) + '</span></li>';
+      }).join('') + '</ul>' : '<p class="leise">' + (tl ? 'Du hast noch nicht eingeschätzt.' : 'Noch niemand hat eingeschätzt.') + '</p>') +
+      (darfE ? '<div class="b-form felder">' + wahl({ label: mein ? 'Deine Einschätzung ändern' : 'Deine Einschätzung', pfad: 'bf.urteil', wert: bf.urteil, pflicht: true, fehler: bf.versuch && !bf.urteil ? 'Bitte wähle „Passt“, „Unsicher“ oder „Passt nicht“.' : '', optionen: [{ w: 'passt', t: 'Passt' }, { w: 'unsicher', t: 'Unsicher' }, { w: 'passtNicht', t: 'Passt nicht' }] }) +
+        feld({ label: 'Begründung', pfad: 'bf.grund', wert: bf.grund, mehrzeilig: true, pflicht: true, breit: true, fehler: bf.versuch && L.sauber(bf.grund).length < 10 ? 'Bitte begründe kurz, mindestens zehn Zeichen.' : '', platz: 'Was spricht dafür oder dagegen? Nur, was mit der Stelle zu tun hat.', mehr: ' maxlength="500"',
+          hinweis: 'Nach dem AGG zählt nur, was mit der Arbeit zu tun hat. Nicht Alter, Herkunft, Geschlecht, Religion, Behinderung oder Familienplanung.' + (aggG.length ? ' <strong>Bitte prüfe: ' + aggG.map(function (x) { return esc(x.wort); }).join(', ') + '.</strong>' : ''), achtung: !!aggG.length }) +
+        '</div><button type="button" class="btn primaer klein" data-akt="bUrteil" data-id="' + b.id + '">Einschätzung speichern</button>' : '') + '</section>';
+    var kom = '<section class="b-abschnitt" id="b-kommentare"><h3>Kommentare</h3>' + ((b.kommentare || []).length ? '<ul class="b-kommentare">' + b.kommentare.map(function (k) { return '<li><strong>' + esc(k.name) + '</strong> <span class="leise">am ' + L.de(k.am) + '</span><p>' + esc(k.text) + '</p></li>'; }).join('') + '</ul>' : '<p class="leise">Noch keine Kommentare.</p>') +
+      (L.darfEinschaetzen(d, s) ? '<div class="felder">' + feld({ label: 'Neuer Kommentar', pfad: 'bf.kommentar', wert: bf.kommentar, mehrzeilig: true, breit: true, ohneFreiwillig: true, platz: 'z. B. Fragen für das Gespräch', mehr: ' maxlength="500"' }) + '</div><button type="button" class="btn sekundaer klein" data-akt="bKommentar" data-id="' + b.id + '">Kommentar speichern</button>' : '') + '</section>';
+    var ter = '<section class="b-abschnitt" id="b-termine"><h3>Gespräche</h3>' + ((b.termine || []).length ? '<ul class="b-termine">' + b.termine.map(function (t, i) {
+        return '<li>' + icon('kalender') + '<span><strong>' + esc(t.art || 'Gespräch') + '</strong> ' + L.lang(t.datum) + (t.zeit ? ', ' + t.zeit + ' Uhr' : '') + '</span>' + (pers ? '<button type="button" class="rund klein still" data-akt="bTerminWeg" data-id="' + b.id + '" data-nr="' + i + '" aria-label="Termin am ' + L.de(t.datum) + ' löschen">' + icon('x') + '</button>' : '') + '</li>';
+      }).join('') + '</ul>' : '<p class="leise">Noch kein Termin.</p>') +
+      (pers && b.stufe !== 'absage' && b.stufe !== 'zusage' ? '<div class="felder b-termin-form">' + feld({ label: 'Datum', pfad: 'bf.datum', wert: bf.datum, typ: 'date', pflicht: true, fehler: bf.tVersuch && !L.gueltig(bf.datum) ? 'Bitte wähle ein Datum.' : '', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN }) +
+        feld({ label: 'Uhrzeit', pfad: 'bf.zeit', wert: bf.zeit, optionen: ZEITEN, leer: false, ohneFreiwillig: true }) + feld({ label: 'Art', pfad: 'bf.art', wert: bf.art, optionen: ['Gespräch', 'Zweites Gespräch', 'Probetag'], leer: false, ohneFreiwillig: true }) + '</div>' +
+        '<button type="button" class="btn sekundaer klein" data-akt="bTermin" data-id="' + b.id + '">' + icon('kalender') + 'Termin eintragen</button><p class="hinweis">Die Einladung verschickst du wie bisher aus Outlook. Kontor trägt den Termin hier und im Kalender ein. Die Verbindung zu Outlook kommt beim Einbau.</p>' : '') + '</section>';
+    var akt = pers ? '<section class="b-abschnitt b-aktionen" id="b-entscheiden"><h3>Entscheiden</h3>' +
+      (b.stufe === 'zusage' ? '<p>' + zusageZeile(b) + '</p><button type="button" class="btn still gefahr-text klein" data-akt="bAbsage" data-id="' + b.id + '">Zusage zurückziehen und absagen</button>' :
+        (b.stufe === 'absage' ? '<button type="button" class="btn sekundaer klein" data-akt="bStufe" data-id="' + b.id + '" data-stufe="ansehen">' + icon('undo') + 'Absage zurücknehmen</button>' :
+          '<div class="chips" role="group" aria-label="Stufe wählen">' + L.STUFEN.slice(0, 4).map(function (st) { return '<button type="button" class="chip' + (b.stufe === st.k ? ' an' : '') + '" aria-pressed="' + (b.stufe === st.k) + '" data-akt="bStufe" data-id="' + b.id + '" data-stufe="' + st.k + '">' + st.name + '</button>'; }).join('') + '</div>' +
+          '<div class="b-akt-knoepfe"><button type="button" class="btn primaer" data-akt="bZusage" data-id="' + b.id + '"' + (L.plaetzeFrei(d, s) ? '' : ' aria-disabled="true"') + '>' + icon('haken') + 'Zusage geben</button><button type="button" class="btn sekundaer gefahr-text" data-akt="bAbsage" data-id="' + b.id + '">Absage</button></div>' +
+          (L.plaetzeFrei(d, s) ? '' : '<p class="hinweis">Alle Plätze sind schon zugesagt.</p>'))) + '</section>' :
+      '<p class="hinweis b-nur">' + icon('schloss') + '<span>Zusagen und Absagen gibt Personal. Deine Einschätzung hilft bei der Entscheidung.</span></p>';
+    return '<div class="sf-hg" data-akt="bZu"></div><aside class="seitenfenster b-fenster" id="seitenfenster" role="dialog" aria-modal="true" aria-labelledby="sf-titel"><header class="sf-kopf"><div><h2 id="sf-titel">' + esc(name) + '</h2><p>' + esc(L.stufeName(b.stufe)) + ' · eingegangen am ' + L.de(b.eingang) + '</p></div>' +
+      '<button type="button" class="rund" data-akt="bZu" aria-label="Bewerbung schließen">' + icon('x') + '</button></header><div class="sf-inhalt">' +
+      dl([['Private E-Mail-Adresse', b.mail || ''], ['Stelle', s.titel], ['In Kenjo', 'Nr. ' + (b.kenjo || 'offen') + '. Lebenslauf und Anhänge liegen dort.']]) +
+      (b.stufe === 'absage' ? '<div class="meldung ruhig" id="b-loeschen">' + icon('schloss') + '<span><strong>' + esc(L.loeschText(b)) + '.</strong> Absage am ' + L.de(b.absageAm) + '.' +
+        (pers ? ' <button type="button" class="link-knopf" data-akt="bTalentpool" data-id="' + b.id + '">' + (b.talentpool ? 'Einwilligung zurückgezogen' : 'Einwilligung für den Talentpool liegt vor') + '</button>' : '') + '</span></div>' : '') +
+      ein + kom + ter + akt + '</div></aside>';
+  }
+  /* Was eine Zusage reserviert hat, geht zurück ins Lager. */
+  function bZusageLoesen(b) { L.reserviertFuer(d, b.id).forEach(function (g) { g.status = 'Frei'; delete g.fuer; }); }
+  function bVerschieben(bid, stufe) {
+    var b = L.bewerbung(d, bid), s = b && L.stelle(d, b.sid);
+    if (!b || !s || !L.darfEntscheiden(d) || b.stufe === stufe || L.stufeNr(stufe) < 0) return;
+    if (stufe === 'zusage') { AKT.bZusage({ dataset: { id: bid } }); return; }
+    if (stufe === 'absage') { AKT.bAbsage({ dataset: { id: bid } }); return; }
+    var vorher = merke();
+    if (b.stufe === 'zusage') bZusageLoesen(b);
+    b.stufe = stufe; delete b.absageAm; b.talentpool = false;
+    if (s.status === 'besetzt' && L.plaetzeFrei(d, s)) s.status = 'ausgeschrieben';
+    speichern(); ui.neuB = b.id; zeichne();
+    toast(b.vorname + ' ' + b.nachname + ' steht jetzt bei „' + L.stufeName(stufe) + '“.', 'ok', zurueckAuf(vorher));
+  }
+  var ABSAGE_VORLAGE = 'Hallo {vorname},\n\nvielen Dank für deine Bewerbung als {stelle} und dein Interesse an uns.\n\nWir haben uns für eine andere Person entschieden. Das sagt nichts über dich als Mensch, nur über das, was wir für diese Stelle gerade brauchen.\n\nDeine Unterlagen löschen wir am {loeschen}. Wenn wir dich bei einer passenden Stelle wieder ansprechen dürfen, antworte einfach kurz auf diese Mail.\n\nViele Grüße\nDein Personalteam';
+  function absageText(s, vorname) { return ABSAGE_VORLAGE.replace('{vorname}', vorname).replace('{stelle}', L.titelOhneMwd(s.titel)).replace('{loeschen}', L.de(L.plusMonate(HEUTE, 6))); }
+  function absageVorschau(s, b) {
+    return '<div class="mail-kopf"><span><b>An:</b> ' + (b ? (b.mail ? mailHtml(b.mail) : 'Adresse aus Kenjo') : 'jede Person einzeln') + '</span><span><b>Betreff:</b> Deine Bewerbung als ' + esc(L.titelOhneMwd(s.titel)) + '</span></div>' +
+      '<div class="mail-text mail-vorschau" id="absage-text">' + esc(absageText(s, b ? b.vorname : '{Vorname}')) + '</div>';
+  }
+  /* Alle Plätze sind zugesagt: Bekommen die übrigen eine Absage? */
+  function restAbsagen(s) {
+    var rest = L.bewerbungenVon(d, s.id).filter(function (b) { return b.stufe !== 'zusage' && b.stufe !== 'absage'; });
+    s.status = 'besetzt'; speichern(); zeichne();
+    if (!rest.length) return;
+    frage({ titel: 'Alle Plätze sind besetzt', text: 'Sollen die übrigen ' + (rest.length === 1 ? 'Bewerbung' : rest.length + ' Bewerbungen') + ' jetzt eine Absage bekommen?', okLabel: rest.length === 1 ? 'Absage senden' : 'Allen ' + rest.length + ' absagen', neinLabel: 'Später entscheiden',
+      inhalt: '<ul class="modal-liste">' + rest.map(function (b) { return '<li>' + esc(b.vorname + ' ' + b.nachname) + ' <span class="leise">· ' + L.stufeName(b.stufe) + '</span></li>'; }).join('') + '</ul>' + absageVorschau(s, null) +
+        '<p class="modal-danach">Die Bewerbungen werden 6 Monate nach der Absage gelöscht, am ' + L.de(L.plusMonate(HEUTE, 6)) + '. Im Prototyp geht keine Mail raus.</p>',
+      ok: function () {
+        var vorher = merke();
+        rest.forEach(function (b) { b.stufe = 'absage'; b.absageAm = HEUTE; b.talentpool = false; });
+        speichern(); zeichne();
+        toast((rest.length === 1 ? 'Eine Absage ist raus.' : rest.length + ' Absagen sind raus.') + ' Die Stelle ist besetzt.', 'ok', zurueckAuf(vorher));
+      } });
+  }
+  /* Übersicht: offene Stellen und Gespräche dieser Woche. */
+  function stellenKurz() {
+    if (!darfSeite('stellen')) return '';
+    var offen = (d.stellen || []).filter(function (s) { return L.darfStelle(d, s) && s.status !== 'entwurf' && L.stelleOffen(d, s); }).sort(function (a, b) { return (a.schluss || '') < (b.schluss || '') ? -1 : 1; });
+    var gs = L.gespraeche(d, HEUTE, L.wocheVon(HEUTE).bis);
+    if (!offen.length && !gs.length) return '';
+    return '<section class="karte stellen-kurz" id="stellen-kurz"><header class="karte-kopf"><div><h2>Stellen</h2><p>Offene Stellen und die Gespräche dieser Woche.</p></div><a class="btn still klein" href="#/stellen">Alle Stellen' + icon('pfeil') + '</a></header><div class="sk-raster">' +
+      '<div><h3>Offene Stellen</h3>' + (offen.length ? '<ul class="sk-liste">' + offen.map(function (s) {
+        var n = L.bewerbungenVon(d, s.id).length, cd = L.countdown(s);
+        return '<li><a href="#/stelle/' + s.id + '"><strong>' + esc(s.titel) + '</strong><span>' + esc(cd.vorbei ? L.stelleStatus(d, s) : cd.text) + ' · ' + n + (n === 1 ? ' Bewerbung' : ' Bewerbungen') + '</span></a></li>';
+      }).join('') + '</ul>' : '<p class="leise">Gerade ist keine Stelle offen.</p>') + '</div>' +
+      '<div><h3>Gespräche diese Woche</h3>' + (gs.length ? '<ul class="sk-liste">' + gs.map(function (g) {
+        return '<li><a href="#/stelle/' + g.s.id + '?bewerbung=' + g.b.id + '"><strong>' + esc(g.name) + '</strong><span>' + L.kurz(g.datum) + (g.zeit ? ', ' + g.zeit + ' Uhr' : '') + ' · ' + esc(g.art) + ' · ' + esc(L.titelOhneMwd(g.s.titel)) + '</span></a></li>';
+      }).join('') + '</ul>' : '<p class="leise">Diese Woche steht kein Gespräch an.</p>') + '</div></div></section>';
+  }
+  function bOeffnen(id) {
+    var b = L.bewerbung(d, id); if (!b) return;
+    var m = L.urteilVon(b, rolle().rolle === 'Teamleitung' ? 'Teamleitung' : 'Personal');
+    ui.bAuf = b.id; ui.bf = { urteil: m ? m.urteil : '', grund: m ? m.grund : '', kommentar: '', datum: '', zeit: '10:00', art: b.stufe === 'gespraech' || b.stufe === 'gespraech2' ? 'Zweites Gespräch' : 'Gespräch', versuch: false, tVersuch: false };
+  }
+
   var FORM = {
     e: { namen: E_NAMEN, felder: E_FELDER, fehler: function () { return eFehler(); }, label: E_LABEL },
     a: { namen: A_NAMEN, felder: A_FELDER, fehler: function () { return aFehler(); }, label: A_LABEL },
     x: { namen: ['Wechsel'], felder: { 1: X_REIHE }, fehler: function () { return xFehler(); }, label: X_LABEL },
+    s: { namen: S_NAMEN, felder: S_FELDER, fehler: function () { return sFehler(); }, label: S_LABEL },
     f: { namen: KP.FRAGEBOGEN.schritte.map(function (x) { return x.name; }), felder: (function () { var o = {}; KP.FRAGEBOGEN.schritte.forEach(function (x, i) { o[i + 1] = x.felder; }); return o; })(),
       fehler: function () { var p = L.person(d, ui.fPid); return p ? R.fragebogenFehler(ui.f, fbCtx(p)) : {}; }, label: (function () { var o = {}; Object.keys(KP.FRAGEBOGEN.felder).forEach(function (k) { o[k] = KP.FRAGEBOGEN.felder[k].label; }); return o; })() }
   };
@@ -1981,7 +2268,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
+  var SEITEN = { stellen: sStellen, stelle: sStelle, anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
   var zeichnet = false, zeichneNochmal = false;
@@ -2059,6 +2346,11 @@
   /* ---------- Was nach einer Eingabe mitgezogen wird ---------- */
   function nachSetzen(pfad, wert) {
     var e = ui.e, a = ui.a, x = ui.x, p;
+    if (pfad.indexOf('s.') === 0) {
+      if (pfad === 's.unternehmen' && wert && !ui.s.buero) ui.s.buero = L.stammbuero(d, wert);
+      if (pfad === 's.art' && wert) ui.s.stunden = R.standardStunden(wert, vollzeit());
+      sMerken(); return;
+    }
     if (pfad.indexOf('f.') === 0) {
       var rec = fbRec(ui.fPid);
       if (rec) { rec.angefangen = true; ui.fZeit = uhr(); if (pfad === 'f.svKeine' && wert) { rec.werte.svNummer = ''; } speichern(); }
@@ -2319,7 +2611,9 @@
     planAuf: function () { ui.planAuf = true; zeichne(); var b = document.querySelector('#seitenfenster .rund'); if (b) b.focus(); },
     planZu: function () { ui.planAuf = false; zeichne(); var b = document.querySelector('[data-akt=planAuf]'); if (b) b.focus({ preventScroll: true }); },
     zuFeld: function (el) { var art = el.dataset.art, k = el.dataset.key; if (ui[art].step !== undefined) ui[art].step = fStufe(art, k); zeichne(); fokusFeld(art, k); },
-    spaeter: function () { speichereEntwurf(); ui.darfWeg = true; geheZu('#/vorgaenge?filter=Entw%C3%BCrfe'); toast('Dein Entwurf ist gespeichert. Er steht unter „Vorgänge“. Du machst weiter, wann es passt.', 'ok'); },
+    spaeter: function (el) {
+      if (el && el.dataset.art === 's') { sMerken(); ui.darfWeg = true; geheZu('#/stellen?filter=Entw%C3%BCrfe'); toast('Die Stelle ist als Entwurf gespeichert. Du findest sie unter „Stellen“.', 'ok'); return; }
+      speichereEntwurf(); ui.darfWeg = true; geheZu('#/vorgaenge?filter=Entw%C3%BCrfe'); toast('Dein Entwurf ist gespeichert. Er steht unter „Vorgänge“. Du machst weiter, wann es passt.', 'ok'); },
     entwurfAuf: function (el) {
       var n = oeffneEntwurf(el.dataset.id);
       if (!n) { zeichne(); toast('Diesen Entwurf gibt es nicht mehr.', 'info'); return; }
@@ -2374,6 +2668,8 @@
           d.personen.push(p);
           if (R.fbNoetig(e.art)) { d.fragebogen = d.fragebogen || {}; d.fragebogen[pid] = { werte: R.fragebogenVorbelegt(p, e.erlaubnis) }; }
           d.vorgaenge.push({ id: vid, art: 'Eintritt', pid: pid, datum: e.eintritt, d: { geraet: e.geraet, zubehoer: LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }), software: e.software.trim(), buddy: e.buddy, startZeit: e.startZeit, notiz: e.notiz.trim(), erlaubnis: e.erlaubnis || 'nein' }, done: {}, verlauf: [[HEUTE, 'Eintritt angelegt und an die IT übergeben', 'Personal']] });
+          /* Kommt der Eintritt aus einer Zusage, gibt Kontor deren Reservierung frei und reserviert gleich neu für die Person. */
+          if (e.bewerbung) { L.reserviertFuer(d, e.bewerbung).forEach(function (g) { g.status = 'Frei'; delete g.fuer; }); var bw = L.bewerbung(d, e.bewerbung); if (bw) { bw.pid = pid; delete bw.entwurf; } }
           /* Was im Büro frei ist, wird sofort reserviert. Nur das Fehlende wird bestellt. Ist alles da, ist „Gerät bestellen“ gleich erledigt. */
           var ab = L.abgleich(d, L.teileVon(L.vorlage(d, e.team)), e.buero), nv = d.vorgaenge[d.vorgaenge.length - 1];
           ab.vorhanden.forEach(function (x) { var g = findeG(x.id); if (g) { g.pid = pid; g.status = 'Reserviert'; } });
@@ -2383,6 +2679,118 @@
           else if (ab.vorhanden.length) nv.verlauf.push([HEUTE, 'Reserviert im Büro ' + e.buero + ': ' + nv.d.ausstattung.vorhanden.join(', '), 'Kontor']);
           ui.e = leerE(); ui.eVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
           toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
+        } });
+    },
+    /* Stellen und Bewerbungen */
+    sStufe: function (el) { geheStufe('s', Number(el.dataset.nr)); },
+    sZurueck: function () {
+      if (ui.s.step > 1) { geheStufe('s', ui.s.step - 1); return; }
+      ui.darfWeg = true; geheZu(sLive() ? '#/stelle/' + ui.s.id : '#/stellen');
+    },
+    sWeiter: function () {
+      var s = ui.s;
+      if (s.step < 4) { geheStufe('s', s.step + 1); return; }
+      if (fehlListe('s').length) { ui.sVersuch.alle = true; zeichne(); zeigeFehlKasten(); return; }
+      var live = sLive(), heikel = L.aggHinweise(s.titel + ' ' + s.text).length || !L.titelNeutral(s.titel);
+      frage({ titel: live ? 'Änderungen speichern?' : 'Stelle ausschreiben?', text: live ? 'Die Stelle bekommt die neuen Angaben.' : 'Die Stelle ist dann offen für Bewerbungen. Sie steht unter „Stellen“, und die Bewerbungen kommen über Kenjo.', okLabel: live ? 'Speichern' : 'Ausschreiben',
+        inhalt: dl([['Stelle', s.titel], ['Einsendeschluss', L.lang(s.schluss) + ' · ' + L.countdown(s).text], ['Start', L.lang(s.start)], ['Vorgesetzte Person', L.name(d, s.chef)]]) +
+          (heikel ? '<p class="modal-danach">' + icon('warn') + ' Im Titel oder Text steht noch etwas, das nach dem AGG heikel sein kann. Du kannst trotzdem ausschreiben.</p>' : ''),
+        ok: function () {
+          var vorher = merke(), st = sMerken(true);
+          if (!live) { st.status = 'ausgeschrieben'; st.ausgeschrieben = HEUTE; }
+          delete st.step; speichern(); ui.s = leerS(); ui.sVersuch = {}; ui.sZeit = ''; ui.darfWeg = true; geheZu('#/stelle/' + st.id);
+          toast(live ? 'Die Änderungen sind gespeichert.' : 'Die Stelle „' + st.titel + '“ ist ausgeschrieben.', 'ok', zurueckAuf(vorher, '#/stellen'));
+        } });
+    },
+    mwd: function () { ui.s.titel = L.sauber(ui.s.titel) + ' (m/w/d)'; ui.beruehrt['s.titel'] = true; sMerken(); zeichne(); var f = $('f-s-titel'); if (f) { f.value = ui.s.titel; f.focus({ preventScroll: true }); } },
+    stelleAuswahl: function (el) { var s = L.stelle(d, el.dataset.id); if (!s) return; var vorher = merke(); s.status = 'auswahl'; speichern(); zeichne(); toast('Die Stelle ist jetzt in der Auswahl.', 'ok', zurueckAuf(vorher)); },
+    stelleAbbrechen: function (el) {
+      var s = L.stelle(d, el.dataset.id); if (!s) return;
+      var offen = L.bewerbungenVon(d, s.id).filter(function (b) { return b.stufe !== 'absage' && b.stufe !== 'zusage'; }).length;
+      frage({ titel: 'Stelle abbrechen?', text: '„' + s.titel + '“ wird nicht besetzt.' + (offen ? ' Die ' + (offen === 1 ? 'offene Bewerbung bleibt' : offen + ' offenen Bewerbungen bleiben') + ' stehen, bis du absagst.' : ''), okLabel: 'Stelle abbrechen', neinLabel: 'Behalten', gefahr: true,
+        ok: function () { var vorher = merke(); s.status = 'abgebrochen'; speichern(); zeichne(); toast('Die Stelle ist abgebrochen.', 'ok', zurueckAuf(vorher)); } });
+    },
+    bAuf: function (el) { bOeffnen(Number(el.dataset.id)); zeichne(); var z = document.querySelector('#seitenfenster .sf-kopf .rund'); if (z) z.focus({ preventScroll: true }); },
+    bZu: function () {
+      var id = ui.bAuf; ui.bAuf = 0;
+      if (route.q.get('bewerbung')) { route.q.delete('bewerbung'); try { history.replaceState(null, '', '#/stelle/' + route.id); } catch (err) { /* geht auch ohne */ } }
+      zeichne(); var k = document.querySelector('.b-karte[data-bid="' + id + '"] .b-name'); if (k) k.focus({ preventScroll: true });
+    },
+    bStufe: function (el) { bVerschieben(Number(el.dataset.id), el.dataset.stufe); },
+    bUrteil: function (el) {
+      var b = L.bewerbung(d, el.dataset.id), s = b && L.stelle(d, b.sid); if (!b || !s || !L.darfEinschaetzen(d, s)) return;
+      var bf = ui.bf; bf.versuch = true;
+      if (!bf.urteil || L.sauber(bf.grund).length < 10) { zeichne(); var f = document.querySelector('#b-einschaetzung .hat-fehler textarea, #b-einschaetzung .hat-fehler button'); if (f) f.focus(); return; }
+      var si = rolle(), von = si.rolle === 'Teamleitung' ? 'Teamleitung' : 'Personal', vorher = merke();
+      b.urteile = (b.urteile || []).filter(function (u) { return u.von !== von; });
+      b.urteile.push({ von: von, pid: si.pid || 0, urteil: bf.urteil, grund: L.sauber(bf.grund), am: HEUTE });
+      bf.versuch = false; speichern(); zeichne();
+      toast('Deine Einschätzung ist gespeichert: ' + L.URTEILE[bf.urteil] + '.', 'ok', zurueckAuf(vorher));
+    },
+    bKommentar: function (el) {
+      var b = L.bewerbung(d, el.dataset.id), s = b && L.stelle(d, b.sid); if (!b || !s || !L.darfEinschaetzen(d, s)) return;
+      var t = L.sauber(ui.bf.kommentar);
+      if (!t) { toast('Schreib zuerst etwas in das Feld.', 'info'); var f = $('f-bf-kommentar'); if (f) f.focus(); return; }
+      var si = rolle(), vorher = merke();
+      b.kommentare = b.kommentare || [];
+      b.kommentare.push({ name: (si.pid && L.name(d, si.pid)) || ROLLE_NAME[si.anzeige] || 'Personal', von: si.rolle, text: t, am: HEUTE });
+      ui.bf.kommentar = ''; speichern(); zeichne(); toast('Dein Kommentar ist gespeichert.', 'ok', zurueckAuf(vorher));
+    },
+    bTermin: function (el) {
+      var b = L.bewerbung(d, el.dataset.id); if (!b || !L.darfEntscheiden(d)) return;
+      var bf = ui.bf; bf.tVersuch = true;
+      if (!L.gueltig(bf.datum)) { zeichne(); var f = $('f-bf-datum'); if (f) f.focus(); return; }
+      var vorher = merke(), t = { datum: bf.datum, zeit: bf.zeit, art: bf.art };
+      b.termine = b.termine || []; b.termine.push(t);
+      if (L.stufeNr(b.stufe) < 2) b.stufe = 'gespraech';
+      if (t.art === 'Zweites Gespräch' && b.stufe === 'gespraech') b.stufe = 'gespraech2';
+      bf.datum = ''; bf.tVersuch = false; speichern(); zeichne();
+      toast('Termin eingetragen: ' + t.art + ' am ' + L.de(t.datum) + ' um ' + t.zeit + ' Uhr. Er steht jetzt im Kalender.', 'ok', zurueckAuf(vorher));
+    },
+    bTerminWeg: function (el) {
+      var b = L.bewerbung(d, el.dataset.id); if (!b || !L.darfEntscheiden(d)) return;
+      var vorher = merke(); b.termine.splice(Number(el.dataset.nr), 1); speichern(); zeichne(); toast('Der Termin ist gelöscht.', 'ok', zurueckAuf(vorher));
+    },
+    bTalentpool: function (el) {
+      var b = L.bewerbung(d, el.dataset.id); if (!b || !L.darfEntscheiden(d)) return;
+      var vorher = merke(); b.talentpool = !b.talentpool; speichern(); zeichne();
+      toast((b.talentpool ? 'Mit Einwilligung im Talentpool. ' : 'Ohne Einwilligung. ') + L.loeschText(b) + '.', 'ok', zurueckAuf(vorher));
+    },
+    bZusage: function (el) {
+      var b = L.bewerbung(d, el.dataset.id), s = b && L.stelle(d, b.sid); if (!b || !s || !L.darfEntscheiden(d)) return;
+      if (b.stufe === 'zusage') { toast(b.vorname + ' ' + b.nachname + ' hat die Zusage schon.', 'info'); return; }
+      if (!L.plaetzeFrei(d, s)) { toast('Alle Plätze dieser Stelle sind schon zugesagt.', 'info'); return; }
+      var name = b.vorname + ' ' + b.nachname, ab = L.abgleich(d, L.teileVon(L.vorlage(d, s.team)), s.buero), rest = L.plaetzeFrei(d, s) - 1;
+      frage({ titel: 'Zusage an ' + name + '?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Zusage geben',
+        inhalt: dl([['Eintritt', 'Kontor legt einen Entwurf „Neuer Eintritt“ an. Name, private Mail, Unternehmen, Team, Büro, Art, Stunden, Start und vorgesetzte Person sind schon eingetragen.'],
+          ['Ausstattung', (ab.vorhanden.length ? 'Reserviert im Büro ' + L.bueroText(s.buero) + ': ' + ab.vorhanden.map(function (x) { return x.teil; }).join(', ') + '.' : 'Im Büro ist gerade nichts frei.') + (ab.fehlt.length ? ' Bestellt wird beim Anlegen: ' + ab.fehlt.join(', ') + '.' : '')],
+          ['Plätze', rest ? 'Danach ' + (rest === 1 ? 'ist noch 1 Platz' : 'sind noch ' + rest + ' Plätze') + ' frei.' : 'Danach sind alle Plätze besetzt.']]) +
+          '<p class="modal-danach">Die Zusage selbst schickst du wie bisher. Im Prototyp geht keine Mail raus.</p>',
+        ok: function () {
+          if (b.stufe === 'zusage' || !L.plaetzeFrei(d, s)) return;
+          var vorher = merke(), entwuerfeVorher = hole(ENTWURF);
+          b.stufe = 'zusage'; b.zusageAm = HEUTE; delete b.absageAm;
+          L.abgleich(d, L.teileVon(L.vorlage(d, s.team)), s.buero).vorhanden.forEach(function (x) { var g = findeG(x.id); if (g) { g.status = 'Reserviert'; g.fuer = 'b' + b.id; } });
+          var vor = L.eintrittAusBewerbung(d, s, b);
+          neuerEntwurf('e'); ui.e.art = vor.art; nachSetzen('e.art', vor.art); Object.assign(ui.e, vor); ui.e.step = 1;
+          speichereEntwurf(); b.entwurf = EN.akt.e;
+          speichern(); ui.neuB = b.id; zeichne();
+          toast('Zusage für ' + name + '. Der Eintritt liegt als Entwurf unter „Vorgänge“.', 'ok', function () { lege(ENTWURF, entwuerfeVorher); ladeEntwurf(); zurueckAuf(vorher)(); });
+          if (!L.plaetzeFrei(d, s)) setTimeout(function () { restAbsagen(s); }, 0);
+        } });
+    },
+    bAbsage: function (el) {
+      var b = L.bewerbung(d, el.dataset.id), s = b && L.stelle(d, b.sid); if (!b || !s || !L.darfEntscheiden(d) || b.stufe === 'absage') return;
+      var name = b.vorname + ' ' + b.nachname;
+      frage({ titel: 'Absage an ' + name + '?', text: 'So geht die Mail raus. Im Prototyp wird nichts versendet.', okLabel: 'Absage senden', gefahr: true,
+        inhalt: absageVorschau(s, b) + (b.stufe === 'zusage' ? '<p class="modal-danach">' + icon('warn') + ' Die Zusage wird zurückgezogen. Reservierte Geräte gehen zurück ins Lager.</p>' : '') +
+          '<p class="modal-danach">' + icon('schloss') + ' Die Bewerbung wird am ' + L.de(L.plusMonate(HEUTE, 6)) + ' gelöscht. Länger bleibt sie nur mit Einwilligung im Talentpool.</p>',
+        ok: function () {
+          var vorher = merke();
+          if (b.stufe === 'zusage') { bZusageLoesen(b); if (s.status === 'besetzt') s.status = 'auswahl'; }
+          b.stufe = 'absage'; b.absageAm = HEUTE; b.talentpool = false;
+          speichern(); zeichne();
+          toast('Die Absage an ' + name + ' ist raus. ' + L.loeschText(b) + '.', 'ok', zurueckAuf(vorher));
         } });
     },
     /* Austritt */
@@ -2709,6 +3117,7 @@
     { ziel: ['#laufend .mensch', '#laufend'], titel: 'Wer kommt, wer geht', text: 'Jede Karte ist eine Person mit ihrem Eintritt, Austritt oder Wechsel. Du siehst die Phase und wie weit ihr seid. Ein Klick öffnet den Zeitplan. Dort kannst du ihn auch drucken.' },
     { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT, beim Hardware-Team oder bei der Lohnbuchhaltung liegt. Dauert es zu lange, erinnerst du mit einem Klick.' },
     { ziel: ['.nav-punkt[href="#/kalender"]', '[data-akt="menue"]'], titel: 'Alles im Kalender', text: 'Der Kalender zeigt jede Fälligkeit und jeden ersten und letzten Tag, als Monat oder als Woche.' },
+    { ziel: ['.nav-punkt[href="#/stellen"]', '[data-akt="menue"]'], titel: 'Vor dem Eintritt: Stellen', text: 'Unter „Stellen“ schreibst du eine Stelle aus und siehst, wie viele Tage bis zum Einsendeschluss bleiben. Die Bewerbungen sortierst du in Spalten, die Teamleitung schätzt mit ein. Gibst du eine Zusage, legt Kontor den Eintritt als Entwurf an und reserviert die Ausstattung.' },
     { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus. Daraus entsteht der Zeitplan für alle Beteiligten. Was du nicht fertig machst, bleibt als Entwurf unter „Vorgänge“ liegen.' },
     { ziel: ['.nav-punkt[href="#/wiederkehrend"]', '[data-akt="menue"]'], titel: 'Was jedes Jahr wiederkommt', text: 'Unter „Jedes Jahr“ steht, wann die nächste Einweisung in den Arbeitsschutz oder die nächste Immatrikulation fällig ist.' },
     { ziel: ['#sicht'], titel: 'Mit anderen Augen sehen', text: 'Mit „Ansicht als“ schaust du dir Kontor aus Sicht der IT, des Hardware-Teams, der Lohnbuchhaltung oder einer Teamleitung an. Den Umschalter gibt es nur hier im Prototyp.' },
@@ -2846,11 +3255,26 @@
       speichern(); zeichne(); toast('Stammbüro von ' + su + ' ist jetzt ' + L.bueroText(sb) + '. Das gilt für neue Einträge.', 'ok', zurueckAuf(svor));
     }
   });
+  /* Bewerbungen per Ziehen verschieben, nur am Rechner. Knöpfe gibt es immer. */
+  document.addEventListener('dragstart', function (ev) {
+    var k = ev.target.closest && ev.target.closest('.b-karte[draggable="true"]'); if (!k) return;
+    ui.zieht = Number(k.dataset.bid); k.classList.add('zieht');
+    try { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', k.dataset.bid); } catch (err) { /* manche Browser wollen das nicht */ }
+  });
+  document.addEventListener('dragend', function () { ui.zieht = 0; [].forEach.call(document.querySelectorAll('.b-spalte.ziel, .b-karte.zieht'), function (x) { x.classList.remove('ziel'); x.classList.remove('zieht'); }); });
+  document.addEventListener('dragover', function (ev) {
+    var sp = ui.zieht && ev.target.closest && ev.target.closest('.b-spalte'); if (!sp) return;
+    ev.preventDefault(); [].forEach.call(document.querySelectorAll('.b-spalte.ziel'), function (x) { if (x !== sp) x.classList.remove('ziel'); }); sp.classList.add('ziel');
+  });
+  document.addEventListener('drop', function (ev) {
+    var sp = ui.zieht && ev.target.closest && ev.target.closest('.b-spalte'); if (!sp) return;
+    ev.preventDefault(); var bid = ui.zieht; ui.zieht = 0; sp.classList.remove('ziel'); bVerschieben(bid, sp.dataset.stufe);
+  });
   document.addEventListener('submit', function (ev) {
     var f = ev.target.dataset.form; if (!f) return;
     ev.preventDefault();
     if (ui.vonPruefen && ui.vonPruefen.art === f && FORM[f] && ui[f].step !== FORM[f].namen.length) { AKT.zuPruefen({ dataset: { art: f } }); return; }
-    ({ e: AKT.eWeiter, a: AKT.aWeiter, x: AKT.xMelden, g: AKT.gNeuSpeichern, f: AKT.fWeiter })[f]();
+    ({ e: AKT.eWeiter, a: AKT.aWeiter, x: AKT.xMelden, g: AKT.gNeuSpeichern, f: AKT.fWeiter, s: AKT.sWeiter })[f]();
   });
   function fangeTab(ev, ort) {
     var f = ort.querySelectorAll('button, select, input, textarea, summary, a[href]'); if (!f.length) return;
@@ -2876,6 +3300,10 @@
     if (ui.planAuf && !ui.modal) {
       if (ev.key === 'Escape') { AKT.planZu(); return; }
       if (ev.key === 'Tab' && $('seitenfenster')) fangeTab(ev, $('seitenfenster'));
+    }
+    if (ui.bAuf && !ui.modal && $('seitenfenster')) {
+      if (ev.key === 'Escape') { AKT.bZu(); return; }
+      if (ev.key === 'Tab') fangeTab(ev, $('seitenfenster'));
     }
     if (ev.key === 'Escape') {
       if (ui.modal) { modalZu(); return; }
@@ -2932,6 +3360,12 @@
     ui.neuV = ui.neuVNaechster || 0; ui.neuVNaechster = 0;
     if (route.seite === 'vorgaenge' && q.get('filter')) { ui.vFilter = q.get('filter'); ui.vSuche = ''; }
     if (route.seite === 'vorgaenge' && q.get('entwurf')) { var eid = q.get('entwurf'); setTimeout(function () { AKT.entwurfAuf({ dataset: { id: eid } }); }, 0); }
+    if (route.seite === 'stellen' && q.get('filter')) ui.stFilter = q.get('filter');
+    if (route.seite === 'stelle') {
+      ui.bAuf = 0;
+      if (route.id === 'neu') { if (ui.s.id) { ui.s = leerS(); ui.sVersuch = {}; ui.sZeit = ''; } }
+      else { var stl = L.stelle(d, route.id); if (stl && (stl.status === 'entwurf' || q.get('bearbeiten')) && ui.s.id !== stl.id) sLaden(stl); if (stl && q.get('bewerbung')) bOeffnen(Number(q.get('bewerbung'))); }
+    }
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; ui.vPflicht = false; ui.zu = {}; }
     if (route.seite === 'kalender' && L.gueltig(q.get('tag'))) ui.kTag = q.get('tag');
     if (route.seite === 'geraete') {

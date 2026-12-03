@@ -12,7 +12,7 @@ BASE = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].startswith('http') else 
 WURZEL = BASE.rsplit('/', 1)[0]
 NUR = [a for a in sys.argv[1:] if not a.startswith('http')]
 NUR = NUR[0].split(',') if NUR else ['chrome', 'firefox', 'webkit', 'iphone', 'android']
-SEITEN = ['uebersicht', 'vorgaenge', 'vorgang/1', 'kalender', 'personen', 'person/1', 'eintritt', 'austritt', 'wechsel', 'geraete', 'wiederkehrend', 'checklisten', 'einstellungen']
+SEITEN = ['uebersicht', 'vorgaenge', 'vorgang/1', 'kalender', 'personen', 'person/1', 'stellen', 'stelle/1', 'stelle/neu', 'eintritt', 'austritt', 'wechsel', 'geraete', 'wiederkehrend', 'checklisten', 'einstellungen']
 erg = []
 
 def pruef(name, ok, info=''):

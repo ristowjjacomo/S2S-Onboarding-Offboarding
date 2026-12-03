@@ -65,6 +65,20 @@ So hängen Vorlagen, Lager und Eintritt im Prototyp zusammen. Die Regeln stehen 
 | Absagen | Reservierte Geräte gehen zurück ins Lager, offene Bestellungen entfallen. | Ein Schreibvorgang mit Rückfrage. |
 | Vertraulichkeit | `geraetStatus(d, g)` zeigt „Ausgegeben“ statt „Rückgabe offen“, wenn die angemeldete Person den Austritt nicht sehen darf. | Diese Regel gehört auf den Server. |
 
+## 3b. Stellen und Bewerbungen
+
+Heute kommen Bewerbungen über die Karriereseite in Kenjo. Der Prototyp bildet sie nur nach. Lebenslauf und Anhänge bleiben in Kenjo, Kontor speichert nur die Nummer und verlinkt. Die Regeln stehen in `js/logik.js` und sind getestet (Gruppe „Feedback 9 und 20“ in `tests/logik.test.js`, Ablauf in `tests/ablauf/stellen.py`).
+
+| Baustein | Im Prototyp | Woher in Kontor |
+|---|---|---|
+| Stelle | `d.stellen[] = { id, titel, unternehmen, team, modell, buero, chef, art, stunden, start, plaetze, schluss, text, status, angelegt, ausgeschrieben }`. `status` ist `entwurf`, `ausgeschrieben`, `auswahl`, `besetzt` oder `abgebrochen`. „Bewerbungsschluss erreicht“ ergibt sich aus dem Datum (`stelleStatus`). | Kontor. Beim Ausschreiben geht die Stelle an Kenjo, damit sie auf der Karriereseite steht. |
+| Bewerbung | `d.bewerbungen[] = { id, sid, vorname, nachname, mail, eingang, stufe, kenjo, urteile[], kommentare[], termine[], absageAm, talentpool, zusageAm, entwurf, pid }` | Name, Mail, Eingang und die Kenjo-Nummer aus Kenjo. Stufe, Einschätzungen, Kommentare und Termine in Kontor. |
+| Stufe | `eingegangen`, `ansehen`, `gespraech`, `gespraech2`, `zusage`, `absage` | Kontor. Wenn Kenjo die Stufe auch kennt, in beide Richtungen abgleichen. |
+| Einschätzung | `{ von: 'Personal' oder 'Teamleitung', pid, urteil: 'passt', 'unsicher' oder 'passtNicht', grund, am }`, je Rolle eine | Kontor. |
+| Termin | `{ datum, zeit, art }`. Steht im Kalender, wer die Stelle sehen darf. | Kontor, später als Termin in Outlook (Microsoft Graph). Im Prototyp verschickt niemand eine Einladung. |
+| Zusage | Legt einen Entwurf „Neuer Eintritt“ an (`eintrittAusBewerbung`) und reserviert freie Geräte mit `fuer: 'b' + id`. Beim Anlegen des Eintritts gehen sie auf die neue Person über. | Ein Schreibvorgang auf dem Server. |
+| Absage | Mailvorlage mit Vorschau. Löschdatum 6 Monate nach der Absage, mit Einwilligung 24 Monate (Talentpool). | Die Mail schickt Kenjo oder Outlook. Das Löschen muss ein täglicher Lauf erledigen, in Kontor und in Kenjo. |
+
 ## 4. Die wichtigste offene Frage: Wo liegen Vorgänge, Checklisten und Verlauf?
 
 Kontor hat nach meinem Stand keinen eigenen Datenspeicher. Es legt eine Ebene über Microsoft 365. Die Personalansicht braucht aber einen Ort für drei Dinge, die es heute nirgends gibt: den Vorgang mit seinem Stand, die Checklisten-Vorlagen und den Verlauf. Personaldaten gehören nicht dazu, nur Verweise auf Personen, Daten und Haken.
