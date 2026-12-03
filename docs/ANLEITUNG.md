@@ -15,10 +15,11 @@ Stand: 03.12.2026. Diese Datei entsteht aus `js/anleitung.js`, genau wie die Sei
 9. [Einen Austritt melden](#austritt)
 10. [Vertrauliche Austritte](#vertraulich)
 11. [Einen Wechsel melden](#wechsel)
-12. [Geräte](#geraete)
-13. [Der Kalender](#kalender)
-14. [Checklisten einstellen](#checklisten)
-15. [Häufige Fragen](#fragen)
+12. [Personen finden und filtern](#personen)
+13. [Geräte](#geraete)
+14. [Der Kalender](#kalender)
+15. [Checklisten einstellen](#checklisten)
+16. [Häufige Fragen](#fragen)
 
 <a id="was"></a>
 
@@ -202,9 +203,27 @@ Ein Wechsel ist alles, was sich für eine Person ändert, ohne dass sie geht: ne
 
 ![Das Formular für einen Wechsel](screenshots/07-wechsel-melden-hell.png)
 
+<a id="personen"></a>
+
+## 12. Personen finden und filtern
+
+Unter [Personen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/personen) stehen alle, die du sehen darfst. Oben wählst du den Status: Aktiv, Kommen, Gehen oder Werkstudenten. Daneben suchst du nach Name, Team oder Position.
+
+1. Klick auf „Filter“. Wähl ein oder mehrere Unternehmen, Teams, Büros oder Beschäftigungsarten. Die Zahl an jedem Filter sagt, wie viele Personen dann übrig bleiben.
+2. Was du gewählt hast, steht oben als Chip. Ein Klick auf das Kreuz nimmt einen Filter heraus. „Alle Filter zurücksetzen“ nimmt alle heraus.
+3. Sortier nach Name, Team, Unternehmen oder Eintritt. Mit „Gruppieren“ fasst du die Liste nach Team oder Unternehmen zusammen. Jede Gruppe klappst du mit einem Klick auf und zu.
+
+![Die Personenliste mit geöffnetem Filter und gewählten Chips](screenshots/46-personen-filter-hell.png)
+
+- Die Filter stehen in der Adresse. Du kannst den Link also weitergeben, und „Zurück“ nimmt den letzten Klick zurück.
+- Dein Browser merkt sich die Auswahl bis zum nächsten Mal.
+- Bei sehr vielen Personen zeigt Kontor erst 50. „Mehr laden“ holt die nächsten.
+- Unter [Vorgänge](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/vorgaenge) und im [Kalender](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/kalender) wählst du oben auch ein Unternehmen und ein Team.
+- Am Handy öffnet „Filter“ ein Fenster von unten.
+
 <a id="geraete"></a>
 
-## 12. Geräte
+## 13. Geräte
 
 Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, Rückgabe offen, frei im Lager. Auf der Seite [Geräte](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/geraete) wählst du erst ein Büro oder einen Typ, dann erscheint die Liste.
 
@@ -216,7 +235,7 @@ Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, R�
 
 <a id="kalender"></a>
 
-## 13. Der Kalender
+## 14. Der Kalender
 
 Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feiertage. Du findest ihn klein in der Mitte der Übersicht und groß unter [Kalender](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/kalender).
 
@@ -229,7 +248,7 @@ Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feie
 
 <a id="checklisten"></a>
 
-## 14. Checklisten einstellen
+## 15. Checklisten einstellen
 
 1. Öffne [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten) und wähl oben Eintritt, Austritt, Wechsel, Schülerpraktikum oder Ausstattung je Team.
 2. Darunter stehen Karten für die Phasen. Jede sagt, wie viele Schritte darin sind und wie viele davon Pflicht.
@@ -239,7 +258,7 @@ Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feie
 
 <a id="fragen"></a>
 
-## 15. Häufige Fragen
+## 16. Häufige Fragen
 
 **Ich sehe eine Seite nicht, die meine Kollegin sieht. Warum?**
 Jede Rolle sieht nur ihre Seiten. Im Prototyp wechselst du die Rolle oben in der Leiste.

@@ -145,6 +145,22 @@
       ] },
       { t: 'bild', name: '07-wechsel-melden', alt: 'Das Formular für einen Wechsel' }
     ] },
+    { id: 'personen', titel: 'Personen finden und filtern', teile: [
+      { t: 'p', x: 'Unter [Personen](#/personen) stehen alle, die du sehen darfst. Oben wählst du den Status: Aktiv, Kommen, Gehen oder Werkstudenten. Daneben suchst du nach Name, Team oder Position.' },
+      { t: 'schritte', x: [
+        'Klick auf „Filter“. Wähl ein oder mehrere Unternehmen, Teams, Büros oder Beschäftigungsarten. Die Zahl an jedem Filter sagt, wie viele Personen dann übrig bleiben.',
+        'Was du gewählt hast, steht oben als Chip. Ein Klick auf das Kreuz nimmt einen Filter heraus. „Alle Filter zurücksetzen“ nimmt alle heraus.',
+        'Sortier nach Name, Team, Unternehmen oder Eintritt. Mit „Gruppieren“ fasst du die Liste nach Team oder Unternehmen zusammen. Jede Gruppe klappst du mit einem Klick auf und zu.'
+      ] },
+      { t: 'bild', name: '46-personen-filter', alt: 'Die Personenliste mit geöffnetem Filter und gewählten Chips' },
+      { t: 'punkte', x: [
+        'Die Filter stehen in der Adresse. Du kannst den Link also weitergeben, und „Zurück“ nimmt den letzten Klick zurück.',
+        'Dein Browser merkt sich die Auswahl bis zum nächsten Mal.',
+        'Bei sehr vielen Personen zeigt Kontor erst 50. „Mehr laden“ holt die nächsten.',
+        'Unter [Vorgänge](#/vorgaenge) und im [Kalender](#/kalender) wählst du oben auch ein Unternehmen und ein Team.',
+        'Am Handy öffnet „Filter“ ein Fenster von unten.'
+      ] }
+    ] },
     { id: 'geraete', titel: 'Geräte', teile: [
       { t: 'p', x: 'Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, Rückgabe offen, frei im Lager. Auf der Seite [Geräte](#/geraete) wählst du erst ein Büro oder einen Typ, dann erscheint die Liste.' },
       { t: 'punkte', x: [

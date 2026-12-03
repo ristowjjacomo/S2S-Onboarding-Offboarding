@@ -1049,7 +1049,7 @@
     gleich('Wirft der Adapter, läuft die Seite weiter', [S.holen('a'), S.legen('a', '1')], [null, false]);
     var fehler = ''; try { S.nutze({ holen: function () {} }); } catch (err) { fehler = err.message; }
     gleich('Ein halber Adapter wird abgelehnt', fehler, 'Ein Adapter braucht holen und legen.');
-    gleich('Sieben Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['anmeldung', 'daten', 'entwuerfe', 'geraeteBuero', 'kalender', 'thema', 'tour']);
+    gleich('Acht Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['anmeldung', 'daten', 'entwuerfe', 'geraeteBuero', 'kalender', 'personenFilter', 'thema', 'tour']);
     S.nutze(alt);
     gleich('Danach gilt wieder der Browser', S.adapterName(), 'Browser');
   })();

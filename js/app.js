@@ -895,9 +895,10 @@
       if (f === 'Alle') return true;
       return v.art === f && st.offen > 0;
     }
-    var meineV = d.vorgaenge.filter(function (v) { return L.darfSehen(d, v); }), pers = istPersonal();
+    var alleV = d.vorgaenge.filter(function (v) { return L.darfSehen(d, v); }), pers = istPersonal();
+    var meineV = alleV.filter(function (v) { return !orgAktiv() || orgPasst(L.person(d, v.pid)); });
     /* Entwürfe gehören dazu: Sie zählen als offen und stehen oben. */
-    var meineE = sichtbareEntwuerfe();
+    var meineE = orgAktiv() ? [] : sichtbareEntwuerfe();
     function passtEntwurf(n, f) { return f === 'Offen' || f === 'Alle' || f === 'Entwürfe' || f === E_ART[n.art]; }
     var zaehle = function (f) { return meineV.filter(function (v) { return passtFilter(v, f); }).length + meineE.filter(function (n) { return passtEntwurf(n, f); }).length; };
     var ents = meineE.filter(function (n) { return passtEntwurf(n, ui.vFilter) && (!q || (entwurfStand(n).name + ' entwurf').toLowerCase().indexOf(q) >= 0); });
@@ -908,10 +909,12 @@
     var filter = [['Offen', 'Offen'], ['Entwürfe', 'Entwürfe'], ['Überfällig', 'Überfällig'], ['Eintritt', 'Eintritte'], ['Austritt', 'Austritte'], ['Wechsel', 'Wechsel'], ['Abgeschlossen', 'Abgeschlossen'], ['Alle', 'Alle']].map(function (f) { return { w: f[0], t: f[1], n: zaehle(f[0]) }; });
     var leerKnopf = q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vSuche" data-wert="">Suche leeren</button>' : (ui.vFilter === 'Alle' || ui.vFilter === 'Offen' ? (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="vFilter" data-wert="Alle">Alle Vorgänge zeigen</button>');
     var leerSatz = q ? 'Zu „' + esc(ui.vSuche) + '“ gibt es hier keinen Vorgang.' : ({ 'Entwürfe': 'Du hast gerade nichts angefangen. Sobald du ein Formular beginnst und die Seite verlässt, findest du es hier wieder.', 'Überfällig': 'Nichts überfällig. Alles liegt im Plan.', Abgeschlossen: 'Noch ist kein Vorgang abgeschlossen.', Offen: rolle().rolle === 'Teamleitung' ? 'In deinem Team läuft gerade kein Eintritt, Austritt oder Wechsel.' : 'Gerade läuft kein Vorgang.' }[ui.vFilter] || 'Dazu gibt es gerade keinen Vorgang.');
-    if (!q && ui.vFilter === 'Entwürfe') leerKnopf = pers ? '<div class="leer-knoepfe">' + neuLinks() + '</div>' : '';
+    if (orgAktiv()) leerKnopf = '<button type="button" class="btn sekundaer" data-akt="orgReset">Alle Unternehmen und Teams zeigen</button>';
+    if (!q && !orgAktiv() && ui.vFilter === 'Entwürfe') leerKnopf = pers ? '<div class="leer-knoepfe">' + neuLinks() + '</div>' : '';
     return kopf('Vorgänge', rolle().rolle === 'Teamleitung' ? 'Eintritte, Austritte und Wechsel in deinem Team.' : 'Jeder Eintritt, Austritt und Wechsel mit seinem Zeitplan. ' + wort('vorgang', 'Was ist ein Vorgang?'), pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') +
       '<div class="werkzeug">' + chips(filter, ui.vFilter, 'vFilter', 'Vorgänge filtern') +
-        '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="vSuche">Vorgänge nach Name durchsuchen</label><input id="vSuche" type="search" data-feld="vSuche" value="' + esc(ui.vSuche) + '" placeholder="Name oder Team"></div></div>' +
+        '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="vSuche">Vorgänge nach Name durchsuchen</label><input id="vSuche" type="search" data-feld="vSuche" value="' + esc(ui.vSuche) + '" placeholder="Name oder Team"></div>' + orgWahl(alleV.map(function (v) { return L.person(d, v.pid); })) + '</div>' +
+      (orgAktiv() ? '<p class="org-hinweis">Nur ' + esc([ui.oU, ui.oT].filter(Boolean).join(', Team ')) + '. Entwürfe stehen nur ohne diesen Filter da. <button type="button" class="link-knopf" data-akt="orgReset">Alle zeigen</button></p>' : '') +
       (zeilen.length || ents.length ? '<ul class="liste">' + ents.map(entwurfZeile).join('') + zeilen.map(function (v) {
         var p = L.person(d, v.pid), st = L.stand(d, v), n = st.naechste;
         return '<li data-key="v' + v.id + '"><a class="zeile vorgang-zeile" href="#/vorgang/' + v.id + '">' + avatar(p) +
@@ -1009,7 +1012,7 @@
   function sKalender() {
     var tag = L.gueltig(ui.kTag) ? ui.kTag : HEUTE, monat = ui.kSicht === 'monat';
     var von = monat ? L.monatsRaster(tag)[0][0] : L.wocheStart(tag), bis = monat ? L.monatsRaster(tag).slice(-1)[0][6] : L.plusTage(von, 6);
-    var alle = kalDaten(von, bis).filter(function (x) { return (ui.kErledigt || !x.erledigt) && (ui.kNur === 'alle' || x.art === 'tag' || x.eigen); });
+    var alle = kalDaten(von, bis).filter(function (x) { return (ui.kErledigt || !x.erledigt) && (ui.kNur === 'alle' || x.art === 'tag' || x.eigen) && (!orgAktiv() || (x.pid && orgPasst(L.person(d, x.pid)))); });
     var am = function (s) { return alle.filter(function (x) { return x.datum === s; }); };
     var titel = monat ? L.monatName(tag) : 'Woche ' + L.kw(tag) + ' · ' + L.de(von).slice(0, 6) + ' bis ' + L.de(bis);
     var schritt = monat ? null : 7;
@@ -1021,7 +1024,7 @@
       '<div class="kal-wahl">' + chips([{ w: 'monat', t: 'Monat' }, { w: 'woche', t: 'Woche' }], ui.kSicht, 'kSicht', 'Ansicht wählen') + chips([{ w: 'alle', t: 'Alles' }, { w: 'meine', t: 'Nur meine Schritte' }], ui.kNur, 'kNur', 'Einträge filtern') +
       (monat ? '' : chips([{ w: 'liste', t: 'Liste' }, { w: 'raster', t: 'Zeitraster' }], ui.kForm === 'raster' ? 'raster' : 'liste', 'kForm', 'Woche als Liste oder Zeitraster')) +
       '<button type="button" class="chip' + (ui.kErledigt ? ' an' : '') + '" aria-pressed="' + ui.kErledigt + '" data-akt="umschalten" data-pfad="kErledigt">Erledigtes zeigen</button></div></div>' +
-      '<div class="kal-leiste">' + kalSchalter() + (darfSeite('stellen') && L.darfEntscheiden(d) ? '<button type="button" class="btn sekundaer klein" data-akt="zeitVorschlag">' + icon('uhr') + 'Zeit vorschlagen</button>' : '') + '</div>';
+      '<div class="kal-leiste">' + kalSchalter() + orgWahl(d.personen.filter(function (p) { return L.darfPerson(d, p); })) + (darfSeite('stellen') && L.darfEntscheiden(d) ? '<button type="button" class="btn sekundaer klein" data-akt="zeitVorschlag">' + icon('uhr') + 'Zeit vorschlagen</button>' : '') + '</div>';
     var raster;
     if (monat) {
       raster = '<div class="karte kal-karte"><table class="kal-monat" aria-labelledby="kal-titel"><thead><tr>' + WOCHENTAGE.map(function (w, i) { return '<th scope="col"><abbr title="' + ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][i] + '">' + w + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' +
@@ -1135,31 +1138,130 @@
     return '<ul class="aenderungen">' + aend.map(function (a) { return '<li data-key="' + esc(a.feld) + '"><span class="ae-feld">' + esc(a.feld) + '</span><span class="ae-alt">' + esc(a.alt) + '</span>' + icon('pfeil') + '<span class="ae-neu">' + esc(a.neu) + '</span></li>'; }).join('') + '</ul>';
   }
 
-  /* ---------- Seite: Personen ---------- */
+  /* ---------- Seite: Personen (Feedback 13: viele Personen filtern) ----------
+     Alle Filter stehen in der Adresse. So gehen Zurück, Neuladen und Links. Der Browser merkt sich die letzte Auswahl. */
+  var P_SCHRITT = 50;
+  var P_TITEL = { u: 'Unternehmen', team: 'Team', buero: 'Büro', art: 'Beschäftigungsart' };
+  var P_STATUS = ['Alle', 'Aktiv', 'Kommen', 'Gehen', 'Werkstudenten'];
+  function pFilter() {
+    var q = route.q;
+    var f = { status: P_STATUS.indexOf(q.get('status')) >= 0 ? q.get('status') : 'Alle', q: ui.pSuche || '', sort: L.P_SORT[q.get('sort')] ? q.get('sort') : 'name', gruppe: ['team', 'u'].indexOf(q.get('gruppe')) >= 0 ? q.get('gruppe') : '' };
+    L.P_FACETTEN.forEach(function (k) { f[k] = q.getAll(k).filter(Boolean); });
+    return f;
+  }
+  function pQuery(f) {
+    var t = new URLSearchParams();
+    if (f.status !== 'Alle') t.append('status', f.status);
+    L.P_FACETTEN.forEach(function (k) { f[k].forEach(function (w) { t.append(k, w); }); });
+    if (f.q) t.append('q', f.q);
+    if (f.sort !== 'name') t.append('sort', f.sort);
+    if (f.gruppe) t.append('gruppe', f.gruppe);
+    return t.toString();
+  }
+  /* Neuer Stand: in die Adresse (bei Klicks als neuer Eintrag für „Zurück“, beim Tippen ersetzt) und in den Browser. */
+  function pSetze(f, neuEintrag) {
+    var qs = pQuery(f), ziel = '#/personen?' + (qs || 'alle=1');
+    try { history[neuEintrag ? 'pushState' : 'replaceState'](null, '', ziel); } catch (err) { /* geht auch ohne */ }
+    route.q = new URLSearchParams(qs); lege(SP.SCHLUESSEL.personenFilter, qs); ui.pMehr = P_SCHRITT;
+  }
+  function pStatus(p) {
+    var k = L.status(d, p).k, s = ['Alle'];
+    if (k === 'aktiv' || k === 'wechselt') s.push('Aktiv');
+    if (k === 'kommt') s.push('Kommen');
+    if (k === 'geht' || k === 'weg') s.push('Gehen');
+    if (p.typ === 'Werkstudent') s.push('Werkstudenten');
+    return s;
+  }
+  function pWert(p, k) {
+    if (k === 'u') return p.unternehmen;
+    if (k === 'team') return p.team;
+    if (k === 'buero') return L.bueroVon(d, p);
+    if (k === 'art') return artText(p);
+    if (k === 'status') return pStatus(p);
+    return p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen;
+  }
+  function pZeile(p) {
+    var st = L.status(d, p);
+    return '<li data-key="p' + p.id + '"><a class="zeile person-zeile" href="#/person/' + p.id + '">' + avatar(p) +
+      '<span class="z-haupt"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position) + '</span></span>' +
+      '<span class="z-zwei"><span>' + esc(p.team) + '</span><span class="z-klein">' + esc(p.unternehmen) + '</span></span>' +
+      '<span class="z-zwei"><span>' + esc(artText(p)) + '</span><span class="z-klein">' + esc(p.modell + ' · ' + L.bueroVon(d, p)) + '</span></span>' +
+      '<span class="z-status">' + pille(st.t, st.k) + personGeheim(p) + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
+  }
   function sPersonen() {
-    var q = ui.pSuche.trim().toLowerCase();
-    function passtFilter(p, f) {
-      var k = L.status(d, p).k;
-      if (f === 'Aktiv') return k === 'aktiv' || k === 'wechselt';
-      if (f === 'Kommen') return k === 'kommt';
-      if (f === 'Gehen') return k === 'geht' || k === 'weg';
-      if (f === 'Werkstudenten') return p.typ === 'Werkstudent';
-      return true;
-    }
-    var meineP = d.personen.filter(function (p) { return L.darfPerson(d, p); }), pers = istPersonal();
-    var filter = ['Alle', 'Aktiv', 'Kommen', 'Gehen', 'Werkstudenten'].map(function (f) { return { w: f, t: f, n: meineP.filter(function (p) { return passtFilter(p, f); }).length }; });
-    var zeilen = meineP.filter(function (p) { return passtFilter(p, ui.pFilter) && (!q || (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen).toLowerCase().indexOf(q) >= 0); }).sort(nachName);
+    var f = pFilter(), pers = istPersonal(), meineP = d.personen.filter(function (p) { return L.darfPerson(d, p); });
+    var r = L.personenFilter(meineP, f, pWert), z = r.zahlen, zeilen = L.personenSortieren(r.treffer, f.sort);
+    var gewaehlt = L.P_FACETTEN.reduce(function (n, k) { return n + f[k].length; }, 0), mehr = ui.pMehr || P_SCHRITT;
+    /* Die Werte eines Filters kommen aus allen Personen, die du sehen darfst. Sie verschwinden nicht, wenn ein anderer Filter sie auf 0 bringt. */
+    var werte = {};
+    L.P_FACETTEN.forEach(function (k) {
+      var m = {}; meineP.forEach(function (p) { m[pWert(p, k)] = 1; }); f[k].forEach(function (w) { m[w] = 1; });
+      werte[k] = Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'de'); });
+    });
+    var gruppe = function (k) {
+      return '<div class="p-gruppe-filter"><span class="g-gruppe-titel" id="pg-' + k + '">' + P_TITEL[k] + '</span><div class="chips" role="group" aria-labelledby="pg-' + k + '">' + werte[k].map(function (w) {
+        var an = f[k].indexOf(w) >= 0, n = z[k][w] || 0;
+        return '<button type="button" class="chip' + (an ? ' an' : '') + (!n && !an ? ' null' : '') + '" aria-pressed="' + an + '" data-akt="pChip" data-k="' + k + '" data-wert="' + esc(w) + '">' + esc(w) + ' <span class="zahl">' + n + '</span></button>';
+      }).join('') + '</div></div>';
+    };
+    var statusChips = '<div class="chips" role="group" aria-label="Personen nach Status filtern">' + P_STATUS.map(function (w) {
+      var an = f.status === w;
+      return '<button type="button" class="chip' + (an ? ' an' : '') + '" aria-pressed="' + an + '" data-akt="pChip" data-k="status" data-wert="' + w + '">' + w + ' <span class="zahl">' + (z.status[w] || 0) + '</span></button>';
+    }).join('') + '</div>';
+    var wahl = function (pfad, label, wert, optionen) {
+      return '<label class="p-wahl"><span>' + label + '</span><select data-feld="' + pfad + '">' + optionen.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === wert ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+    };
+    var aktivChips = [];
+    if (f.status !== 'Alle') aktivChips.push(['status', f.status, 'Status']);
+    L.P_FACETTEN.forEach(function (k) { f[k].forEach(function (w) { aktivChips.push([k, w, P_TITEL[k]]); }); });
+    var filterAn = aktivChips.length || f.q;
+    var leiste = '<div class="p-leiste"><button type="button" class="btn sekundaer p-filter-knopf' + (gewaehlt ? ' an' : '') + '" data-akt="pFilterAuf" aria-expanded="' + !!ui.pFilterAuf + '" aria-controls="p-filter">' + icon('regler') + 'Filter' + (gewaehlt ? ' (' + gewaehlt + ')' : '') + '</button>' +
+      wahl('pSort', 'Sortieren', f.sort, Object.keys(L.P_SORT).map(function (k) { return [k, L.P_SORT[k]]; })) +
+      wahl('pGruppe', 'Gruppieren', f.gruppe, [['', 'nicht gruppieren'], ['team', 'nach Team'], ['u', 'nach Unternehmen']]) + '</div>';
+    var panel = ui.pFilterAuf ? '<div class="p-schleier" data-akt="pFilterAuf" aria-hidden="true"></div><section class="p-filter" id="p-filter" role="dialog" aria-label="Personen filtern"><header class="p-filter-kopf"><h2>Filter</h2><button type="button" class="rund klein" data-akt="pFilterAuf" aria-label="Filter schließen">' + icon('x') + '</button></header>' +
+      '<div class="p-filter-innen">' + L.P_FACETTEN.map(gruppe).join('') + '</div>' +
+      '<footer class="p-filter-fuss">' + (gewaehlt ? '<button type="button" class="btn still klein" data-akt="pReset">' + icon('reset') + 'Alle Filter zurücksetzen</button>' : '<span></span>') + '<button type="button" class="btn primaer" data-akt="pFilterAuf">' + (zeilen.length === 1 ? '1 Person zeigen' : zeilen.length + ' Personen zeigen') + '</button></footer></section>' : '';
+    var aktiv = filterAn ? '<div class="p-aktiv" aria-label="Gewählte Filter">' + aktivChips.map(function (a) {
+      return '<button type="button" class="chip an p-weg" data-akt="pChip" data-k="' + a[0] + '" data-wert="' + esc(a[1]) + '" aria-label="Filter ' + esc(a[2] + ' ' + a[1]) + ' entfernen"><span class="p-weg-art">' + esc(a[2]) + ':</span> ' + esc(a[1]) + icon('x') + '</button>';
+    }).join('') + (f.q ? '<button type="button" class="chip an p-weg" data-akt="setze" data-pfad="pSuche" data-wert="" aria-label="Suche nach ' + esc(f.q) + ' entfernen"><span class="p-weg-art">Suche:</span> „' + esc(f.q) + '“' + icon('x') + '</button>' : '') +
+      '<button type="button" class="link-knopf" data-akt="pReset">Alle Filter zurücksetzen</button></div>' : '';
+    var zahlSatz = '<p class="liste-zahl" id="p-zahl" aria-live="polite">' + (zeilen.length === 1 ? '1 Person' : zeilen.length + ' Personen') + (zeilen.length !== meineP.length ? ' von ' + meineP.length : '') + '</p>';
+    var gezeigt = zeilen.slice(0, mehr), liste;
+    if (!zeilen.length) liste = '<div class="karte">' + leer('personen', f.q && !aktivChips.length ? 'Zu „' + esc(f.q) + '“ gibt es hier niemanden.' : 'Niemand passt zu diesen Filtern. Nimm einen Filter oben heraus oder setz alle zurück.', '<button type="button" class="btn sekundaer" data-akt="pReset">Alle Filter zurücksetzen</button>') + '</div>';
+    else if (f.gruppe) {
+      var gr = {}, namen = [];
+      zeilen.forEach(function (p) { var g = pWert(p, f.gruppe); if (!gr[g]) { gr[g] = []; namen.push(g); } gr[g].push(p); });
+      namen.sort(function (a, b) { return a.localeCompare(b, 'de'); });
+      liste = namen.map(function (g) {
+        var key = f.gruppe + ':' + g, zu = !!(ui.pZu || {})[key], ganz = !!(ui.pGanz || {})[key], teil = zu ? [] : ganz ? gr[g] : gr[g].slice(0, P_SCHRITT);
+        return '<section class="p-gruppe" data-key="pg-' + esc(g) + '"><h2 class="p-gruppe-titel"><button type="button" class="p-gruppe-kopf" data-akt="pGruppeAuf" data-name="' + esc(f.gruppe + ':' + g) + '" aria-expanded="' + !zu + '">' + icon('pfeil', 'p-gruppe-pfeil') + '<span>' + esc(g) + '</span><span class="zahl">' + gr[g].length + '</span></button></h2>' +
+          (zu ? '' : '<ul class="liste">' + teil.map(pZeile).join('') + '</ul>' + (teil.length < gr[g].length ? '<div class="p-mehr"><button type="button" class="btn sekundaer klein" data-akt="pGruppeGanz" data-name="' + esc(key) + '">Alle ' + gr[g].length + ' in ' + esc(g) + ' zeigen</button></div>' : '')) + '</section>';
+      }).join('');
+    } else liste = '<ul class="liste">' + gezeigt.map(pZeile).join('') + '</ul>';
+    var mehrKnopf = !f.gruppe && zeilen.length > mehr ? '<div class="p-mehr"><button type="button" class="btn sekundaer" data-akt="pMehr">Mehr laden <span class="zahl">noch ' + (zeilen.length - mehr) + '</span></button></div>' : '';
     return kopf('Personen', rolle().rolle === 'Teamleitung' ? 'Dein Team, mit Zuordnung und Ausstattung.' : 'Das Stammdatenblatt jeder Person, mit Zuordnung und Ausstattung.', pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') +
-      '<div class="werkzeug">' + chips(filter, ui.pFilter, 'pFilter', 'Personen filtern') +
+      '<div class="werkzeug">' + statusChips +
         '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="pSuche">Personen durchsuchen</label><input id="pSuche" type="search" data-feld="pSuche" value="' + esc(ui.pSuche) + '" placeholder="Name, Team oder Position"></div></div>' +
-      (zeilen.length ? '<ul class="liste">' + zeilen.map(function (p) {
-        var st = L.status(d, p);
-        return '<li data-key="p' + p.id + '"><a class="zeile person-zeile" href="#/person/' + p.id + '">' + avatar(p) +
-          '<span class="z-haupt"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position) + '</span></span>' +
-          '<span class="z-zwei"><span>' + esc(p.team) + '</span><span class="z-klein">' + esc(p.unternehmen) + '</span></span>' +
-          '<span class="z-zwei"><span>' + esc(artText(p)) + '</span><span class="z-klein">' + esc(p.modell + ' · ' + L.bueroVon(d, p)) + '</span></span>' +
-          '<span class="z-status">' + pille(st.t, st.k) + personGeheim(p) + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
-      }).join('') + '</ul>' : '<div class="karte">' + leer('personen', q ? 'Zu „' + esc(ui.pSuche) + '“ gibt es hier niemanden.' : 'Niemand passt zu dieser Auswahl.', q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pSuche" data-wert="">Suche leeren</button>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pFilter" data-wert="Alle">Alle Personen zeigen</button>') + '</div>');
+      leiste + panel + aktiv + zahlSatz + liste + mehrKnopf;
+  }
+
+  /* Unternehmen und Team als Filter für Vorgänge und Kalender. Steht in der Adresse als u= und team=. */
+  function orgPasst(p) { return !!p && (!ui.oU || p.unternehmen === ui.oU) && (!ui.oT || p.team === ui.oT); }
+  function orgAktiv() { return !!(ui.oU || ui.oT); }
+  function orgWahl(personen) {
+    var us = {}, ts = {}; personen.forEach(function (p) { if (!p) return; us[p.unternehmen] = 1; if (!ui.oU || p.unternehmen === ui.oU) ts[p.team] = 1; });
+    if (ui.oU) us[ui.oU] = 1; if (ui.oT) ts[ui.oT] = 1;
+    var sel = function (pfad, label, alle, m, wert) {
+      return '<label class="p-wahl org-wahl"><span class="unsichtbar">' + label + '</span><select data-feld="' + pfad + '" aria-label="' + label + '"><option value="">' + alle + '</option>' + Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'de'); }).map(function (w) { return '<option value="' + esc(w) + '"' + (w === wert ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></label>';
+    };
+    return '<div class="org-filter">' + sel('oU', 'Unternehmen', 'Alle Unternehmen', us, ui.oU) + sel('oT', 'Team', 'Alle Teams', ts, ui.oT) + '</div>';
+  }
+  function orgInAdresse() {
+    var q = new URLSearchParams(route.q.toString());
+    if (ui.oU) q.set('u', ui.oU); else q.delete('u');
+    if (ui.oT) q.set('team', ui.oT); else q.delete('team');
+    route.q = q; var qs = q.toString();
+    try { history.replaceState(null, '', '#/' + route.seite + (qs ? '?' + qs : '')); } catch (err) { /* geht auch ohne */ }
   }
 
   /* Was alle Mitarbeitenden sehen: wer neu anfängt und wer geht, sobald es bekannt ist (Feedback 12). */
@@ -2548,6 +2650,14 @@
   /* ---------- Was nach einer Eingabe mitgezogen wird ---------- */
   function nachSetzen(pfad, wert) {
     var e = ui.e, a = ui.a, x = ui.x, p;
+    if (pfad === 'pSuche' || pfad === 'pSort' || pfad === 'pGruppe') {
+      var pf = pFilter(); if (pfad === 'pSort') pf.sort = wert; if (pfad === 'pGruppe') pf.gruppe = wert;
+      pSetze(pf, pfad !== 'pSuche'); return;
+    }
+    if (pfad === 'oU' || pfad === 'oT') {
+      if (pfad === 'oU' && ui.oT && !d.personen.some(function (pp) { return pp.team === ui.oT && (!ui.oU || pp.unternehmen === ui.oU); })) ui.oT = '';
+      orgInAdresse(); return;
+    }
     if (pfad === 'gp') {
       var gv = route.seite === 'vorgang' ? findeV(route.id) : null; ui.gpVid = gv ? gv.id : 0;
       if (gv && L.vertraulich(gv) && istPersonal() && (wert === '' || (L.gueltig(wert) && wert >= HEUTE)) && gv.vertraulich.geplant !== wert) {
@@ -3164,6 +3274,32 @@
     gAlle: function () { gSetzeLink({ buero: [], art: [], status: [], alle: true }); zeichne(); var z = $('g-zahl'); if (z) z.scrollIntoView({ block: 'nearest' }); },
     gReset: function () { lege(SP.SCHLUESSEL.geraeteBuero, null); ui.gSuche = ''; gSetzeLink({ buero: [], art: [], status: [] }); zeichne(); toast('Alle Filter sind zurückgesetzt.', 'info'); },
     gFilterAuf: function () { ui.gFilterAuf = !ui.gFilterAuf; zeichne(); },
+    /* Personen filtern (Feedback 13) */
+    pChip: function (el) {
+      var f = pFilter(), k = el.dataset.k, w = el.dataset.wert, weg = el.classList.contains('p-weg');
+      if (k === 'status') f.status = f.status === w && w !== 'Alle' ? 'Alle' : w;
+      else { var i = f[k].indexOf(w); if (i >= 0) f[k].splice(i, 1); else f[k].push(w); }
+      if (weg && k === 'status') f.status = 'Alle';
+      pSetze(f, true); zeichne();
+      var b = $('ansicht').querySelector(weg ? '#pSuche' : '[data-akt="pChip"][data-k="' + k + '"][data-wert="' + (window.CSS && CSS.escape ? CSS.escape(w) : w) + '"]:not(.p-weg)');
+      if (b) b.focus({ preventScroll: true });
+    },
+    pReset: function () {
+      var f = pFilter(); f.status = 'Alle'; f.q = ''; ui.pSuche = ''; L.P_FACETTEN.forEach(function (k) { f[k] = []; });
+      pSetze(f, true); zeichne(); toast('Alle Filter sind zurückgesetzt.', 'ok');
+    },
+    pFilterAuf: function () {
+      ui.pFilterAuf = !ui.pFilterAuf; zeichne();
+      var ziel = ui.pFilterAuf ? $('ansicht').querySelector('#p-filter [data-akt="pChip"]') : $('ansicht').querySelector('.p-filter-knopf');
+      if (ziel) ziel.focus({ preventScroll: !ui.pFilterAuf });
+    },
+    pMehr: function () {
+      ui.pMehr = (ui.pMehr || P_SCHRITT) + P_SCHRITT; var n = $('ansicht').querySelectorAll('.person-zeile').length; zeichne();
+      var z = $('ansicht').querySelectorAll('.person-zeile')[n]; if (z) z.focus({ preventScroll: true });
+    },
+    pGruppeAuf: function (el) { ui.pZu = ui.pZu || {}; var k = el.dataset.name; ui.pZu[k] = !ui.pZu[k]; zeichne(); var b = $('ansicht').querySelector('[data-akt="pGruppeAuf"][data-name="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]'); if (b) b.focus({ preventScroll: true }); },
+    pGruppeGanz: function (el) { ui.pGanz = ui.pGanz || {}; ui.pGanz[el.dataset.name] = true; zeichne(); },
+    orgReset: function () { ui.oU = ''; ui.oT = ''; orgInAdresse(); zeichne(); },
     /* Verschieben statt bestellen: Ein freies Gerät aus einem anderen Büro geht los, die Bestellung entfällt. */
     gVerschieben: function (el) {
       var platz = findeG(el.dataset.id), von = el.dataset.von; if (!platz) return;
@@ -3631,6 +3767,12 @@
     }
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; ui.vPflicht = false; ui.zu = {}; }
     if (route.seite === 'kalender' && L.gueltig(q.get('tag'))) ui.kTag = q.get('tag');
+    if (route.seite === 'vorgaenge' || route.seite === 'kalender') { ui.oU = q.get('u') || ''; ui.oT = q.get('team') || ''; }
+    if (route.seite === 'personen') {
+      /* Ohne Angaben in der Adresse gilt die letzte Auswahl dieses Browsers. „alle=1“ heißt ausdrücklich: ohne Filter. */
+      if (!teile[1]) { var pg = hole(SP.SCHLUESSEL.personenFilter); if (pg) { route.q = new URLSearchParams(pg); try { history.replaceState(null, '', '#/personen?' + pg); } catch (err) { /* geht auch ohne */ } } }
+      ui.pSuche = route.q.get('q') || ''; ui.pMehr = P_SCHRITT; ui.pFilterAuf = false;
+    }
     if (route.seite === 'geraete') {
       ui.gSuche = q.get('suche') || ''; ui.gNeu = null; ui.gFilterAuf = false;
       var gb = hole(SP.SCHLUESSEL.geraeteBuero);

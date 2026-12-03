@@ -71,6 +71,7 @@ BILDER = [
     ('43-handy-checklisten', '#/checklisten', H, None, False),
     ('44-ausstattung-je-team', '#/checklisten?tab=Ausstattung&team=Sales', B, None, False),
     ('45-vertraulich', '#/vorgang/11', B, None, False),
+    ('46-personen-filter', '#/personen?u=Nordlicht%20Software&team=Development&status=Aktiv', B, lambda: (klick('.p-filter-knopf'), w(0.3)), False),
     ('37-handy-fragebogen', '#/uebersicht', H, lambda: (rolle('Neu', 2), stufe(4)), False),
 ]
 for name, adresse, breite, vor, ganz in BILDER:

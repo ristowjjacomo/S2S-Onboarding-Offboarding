@@ -543,6 +543,38 @@ KP.logik = (function () {
   function verborgen(d, p, art) {
     return !!p && (d.vorgaenge || []).some(function (v) { return v.pid === p.id && (!art || v.art === art) && !geheimOffen(d, v, p); });
   }
+  /* ---------- Personen filtern (Feedback 13) ----------
+     wert(p, k) liefert für k = u, team, buero, art einen Text, für status eine Liste der passenden Status und für text den Suchtext.
+     Jede Zahl an einem Filter zählt, was mit allen anderen Filtern übrig bleibt. So stimmt sie, egal wie man kombiniert. */
+  var P_FACETTEN = ['u', 'team', 'buero', 'art'];
+  function personenFilter(liste, f, wert) {
+    var q = String(f.q || '').trim().toLowerCase(), zahlen = { status: {} };
+    P_FACETTEN.forEach(function (k) { zahlen[k] = {}; });
+    var zeilen = liste.map(function (p) { var o = { p: p, status: wert(p, 'status'), text: String(wert(p, 'text')).toLowerCase() }; P_FACETTEN.forEach(function (k) { o[k] = wert(p, k); }); return o; });
+    function passt(o, ohne) {
+      if (ohne !== 'status' && f.status && f.status !== 'Alle' && o.status.indexOf(f.status) < 0) return false;
+      for (var i = 0; i < P_FACETTEN.length; i++) { var k = P_FACETTEN[i]; if (k !== ohne && f[k] && f[k].length && f[k].indexOf(o[k]) < 0) return false; }
+      return !q || o.text.indexOf(q) >= 0;
+    }
+    var treffer = [];
+    zeilen.forEach(function (o) {
+      if (passt(o)) treffer.push(o.p);
+      if (passt(o, 'status')) o.status.forEach(function (st) { zahlen.status[st] = (zahlen.status[st] || 0) + 1; });
+      P_FACETTEN.forEach(function (k) { if (passt(o, k)) zahlen[k][o[k]] = (zahlen[k][o[k]] || 0) + 1; });
+    });
+    return { treffer: treffer, zahlen: zahlen };
+  }
+  var P_SORT = { name: 'Name', team: 'Team', unternehmen: 'Unternehmen', eintritt: 'Eintritt, neueste zuerst' };
+  function personenSortieren(liste, sort) {
+    var nm = function (p) { return (p.nachname + ' ' + p.vorname).toLowerCase(); };
+    var vgl = function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
+    return liste.slice().sort(function (a, b) {
+      if (sort === 'team') return vgl(a.team, b.team) || vgl(nm(a), nm(b));
+      if (sort === 'unternehmen') return vgl(a.unternehmen, b.unternehmen) || vgl(nm(a), nm(b));
+      if (sort === 'eintritt') return vgl(b.eintritt || '', a.eintritt || '') || vgl(nm(a), nm(b));
+      return vgl(nm(a), nm(b));
+    });
+  }
   /* Name einer Person, außer sie tritt vertraulich ein und die Rolle darf das nicht wissen. Dann leer. */
   function personName(d, pid) { var p = person(d, pid); return !p || verborgen(d, p, 'Eintritt') ? '' : p.vorname + ' ' + p.nachname; }
   /* Der letzte Tag, so wie ihn die angemeldete Rolle sehen darf. Bei einem vertraulichen Austritt: keiner. */
@@ -1068,7 +1100,7 @@ KP.logik = (function () {
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst, bueroText: bueroText, stammbuero: stammbuero, bueroVon: bueroVon, bueroVorschlag: bueroVorschlag, bueroGrundNoetig: bueroGrundNoetig, verschiebenVorschlag: verschiebenVorschlag, verschiebenSatz: verschiebenSatz, vorlage: vorlage, teileVon: teileVon, teilArt: teilArt, teilVon: teilVon, standardModell: standardModell, imLager: imLager, abgleich: abgleich, abgleichSatz: abgleichSatz, vorlagenVergleich: vorlagenVergleich, ersterTagFaellig: ersterTagFaellig, geraetOrt: geraetOrt, geraetStatus: geraetStatus, geraeteZahlen: geraeteZahlen, geraeteFiltern: geraeteFiltern, einkauf: einkauf,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
-    vertraulich: vertraulich, geheimOffen: geheimOffen, verborgen: verborgen, personName: personName, austrittVon: austrittVon, werktageBis: werktageBis, GEHEIM_WARNUNG: GEHEIM_WARNUNG, geheimWarnung: geheimWarnung, nachBekanntgabe: nachBekanntgabe, oeffentlich: oeffentlich,
+    vertraulich: vertraulich, geheimOffen: geheimOffen, verborgen: verborgen, personName: personName, P_FACETTEN: P_FACETTEN, personenFilter: personenFilter, P_SORT: P_SORT, personenSortieren: personenSortieren, austrittVon: austrittVon, werktageBis: werktageBis, GEHEIM_WARNUNG: GEHEIM_WARNUNG, geheimWarnung: geheimWarnung, nachBekanntgabe: nachBekanntgabe, oeffentlich: oeffentlich,
     ROLLEN: ROLLEN, sicht: sicht, imUnternehmen: imUnternehmen, darfGeraet: darfGeraet, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,
     schaltjahr: schaltjahr, alterAm: alterAm, altersPruefung: altersPruefung, stundenGrenze: stundenGrenze, verteile: verteile, summeJeTag: summeJeTag, datumLesen: datumLesen, datumMaske: datumMaske,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
