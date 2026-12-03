@@ -47,15 +47,15 @@ pruef('Schülerpraktikum: Hinweis, dass es die Eintritts-Liste ist', 'Checkliste
 
 # Ausstattung je Team
 klick('.chips a.chip', 'Ausstattung je Team'); w(0.4)
-pruef('Ausstattung: erstes Team gewählt, nur seine Vorlage', 'Development' in gewaehlt() and len(liste('.vt')) == 1 and 'Development' in text('.vt h2'))
-klick('#cl-phasen .phase a', 'Marketing'); w(0.4)
+pruef('Ausstattung: erstes Team gewählt, nur seine Vorlage', 'Development' in text('.ctw-team.an strong') and len(liste('.vt')) == 1 and 'Development' in text('.vt h2'))
+klick('.ctw-team', 'Marketing'); w(0.4)
 pruef('Klick auf Marketing: Adresse und Vorlage wechseln', 'team=Marketing' in hash_() and 'Marketing' in text('.vt h2') and len(liste('.vt')) == 1, hash_())
 klick('.vt [data-akt=vorlageZub][data-wert="Handy"]'); w(0.3)
-pruef('Zubehör ändern: Karte zählt mit', '4 Teile' in text('#cl-phasen .phase.gewaehlt'), text('#cl-phasen .phase.gewaehlt'))
-klick('#cl-phasen .phase.alle a'); w(0.3)
+pruef('Zubehör ändern: Handy ist an', ev("document.querySelector('.vt [data-akt=vorlageZub][data-wert=\"Handy\"]').getAttribute('aria-pressed')") == 'true')
+klick('.ctw-kopf a.btn'); w(0.3)
 pruef('„Alle Teams“ zeigt alle Vorlagen', len(liste('.vt')) > 20, len(liste('.vt')))
 zurueck()
-pruef('Zurück-Taste: wieder Marketing', 'Marketing' in gewaehlt() and len(liste('.vt')) == 1)
+pruef('Zurück-Taste: wieder Marketing', 'Marketing' in text('.ctw-team.an strong') and len(liste('.vt')) == 1)
 
 # Handy: wischen, kein seitliches Scrollen der Seite
 c.size(390, 844, mobile=True); go('#/checklisten?tab=Eintritt'); w(0.4)
@@ -63,7 +63,7 @@ sc = ev("(function(){var o=document.querySelector('#cl-phasen .phasen');return {
 pruef('390: Karten liegen nebeneinander und lassen sich wischen', sc['s'] > sc['c'] * 2 and sc['ov'] == 'auto' and 'x' in sc['snap'], sc)
 pruef('390: die Seite scrollt nicht zur Seite', breit())
 go('#/checklisten?tab=Ausstattung'); w(0.4)
-pruef('390: auch die Team-Karten wischen', ev("(function(){var o=document.querySelector('#cl-phasen .phasen');return o.scrollWidth>o.clientWidth*3})()") and breit())
+pruef('390: Teams nach Unternehmen mit Suche, ohne seitliches Scrollen', da('#clTSuche') and zahl('.ctw-gruppe') >= 2 and breit())
 c.size(1440, 1000)
 pruef('Keine Fehler in der Konsole', not fehler_konsole(), fehler_konsole()[:2])
 ende('Checklisten')

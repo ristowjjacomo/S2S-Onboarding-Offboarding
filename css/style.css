@@ -2007,3 +2007,20 @@ a.rund { display: inline-grid; place-items: center; color: var(--text); text-dec
   .org-filter, .org-filter .p-wahl, .org-filter select { width: 100%; }
   .kal-leiste .org-filter { margin-left: 0; }
 }
+
+/* ---------- Ausstattung je Team: Teams nach Unternehmen (Entscheidung 3) ---------- */
+.cl-teamwahl { margin-bottom: 16px; }
+.ctw-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 8px; }
+.ctw-kopf h2 { margin: 0; font-size: 17px; margin-right: auto; }
+.ctw-kopf .filterfeld { min-width: 240px; }
+.ctw-gruppe { padding: 10px 0; border-top: 1px solid var(--linie2); }
+.ctw-gruppe:first-of-type { border-top: 0; }
+.ctw-gruppe h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--leise); text-transform: none; letter-spacing: 0; }
+.ctw-gruppe h3 .zahl { font-size: 12px; background: var(--flaeche2); border-radius: 99px; padding: 1px 8px; margin-left: 4px; }
+.ctw-teams { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.ctw-team { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border: 1px solid var(--linie); border-radius: 12px; color: var(--text); text-decoration: none; background: var(--flaeche); transition: border-color .15s, background-color .15s; }
+.ctw-team:hover { border-color: var(--akzent); }
+.ctw-team span { font-size: 13px; color: var(--leise); }
+.ctw-team.an { border-color: var(--akzent); background: var(--akzent-weich); }
+.ctw-team.an strong { color: var(--akzent-text); }
+@media (max-width: 760px) { .ctw-kopf .filterfeld { min-width: 0; flex: 1 1 100%; } .ctw-teams { grid-template-columns: 1fr 1fr; } }

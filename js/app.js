@@ -246,6 +246,7 @@
   /* „Du“ steht dort, wo die eigene Rolle dran ist. */
   function werKurz(wer, eigen) { var r = rolle().rolle; return (r === 'Teamleitung' ? wer === 'Team' && eigen !== false : wer === r) ? 'Du' : WER[wer]; }
   function rolleWer() { var r = rolle().rolle; return r === 'Teamleitung' ? 'Team' : r; }
+  var HILFE_FUER = { Personal: 'die Personalabteilung', Team: 'die Teamleitung', IT: 'die IT', Hardware: 'das Hardware-Team', Lohn: 'die Lohnbuchhaltung' };
   var WER_LANG = { Personal: 'Personal', Team: 'Team', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn und Buchhaltung' };
   var GERAET_ICON = { Laptop: 'geraet', Monitor: 'monitor', Headset: 'headset', Dockingstation: 'docking', Handy: 'handy', 'Maus und Tastatur': 'geraet' };
   var G_TEXT = { Frei: 'Frei (im Lager)' };
@@ -447,6 +448,21 @@
     return d.personen.filter(function (p) { return filter(p) && L.darfPerson(d, p); }).sort(nachName).map(function (p) { return { w: p.id, t: p.vorname + ' ' + p.nachname + ' · ' + p.team }; });
   }
   function istIntern(p) { var k = L.status(d, p).k; return k === 'aktiv' || k === 'wechselt'; }
+  /* Vorgesetzt sein kann, wer fest angestellt ist und nicht in Ausbildung, Praktikum, Minijob oder Werkstudium. Wer schon führt, steht oben. */
+  var NICHT_FUEHREN = ['werkstudent', 'praktikum', 'ausbildung', 'minijob', 'schueler', 'freelancer', 'eor'];
+  function chefOptionen(gewaehlt, ohne) {
+    var le = {}; L.leitungen(d).forEach(function (p) { le[p.id] = 1; });
+    return d.personen.filter(function (p) { return L.darfPerson(d, p) && p.id !== ohne && (p.id === Number(gewaehlt) || (istIntern(p) && NICHT_FUEHREN.indexOf(R.artVon(p, vollzeit())) < 0)); })
+      .sort(function (a, b) { return (le[b.id] || 0) - (le[a.id] || 0) || nachName(a, b); })
+      .map(function (p) { return { w: p.id, t: p.vorname + ' ' + p.nachname + ' · ' + p.team + (le[p.id] ? ' · führt schon ein Team' : '') }; });
+  }
+  /* Pate oder Patin: seit mindestens drei Monaten da. Das eigene Team steht oben. */
+  function pateOptionen(gewaehlt, team) {
+    var grenze = L.plusTage(HEUTE, -90);
+    return d.personen.filter(function (p) { return L.darfPerson(d, p) && (p.id === Number(gewaehlt) || (istIntern(p) && p.eintritt <= grenze)); })
+      .sort(function (a, b) { return ((b.team === team) - (a.team === team)) || nachName(a, b); })
+      .map(function (p) { return { w: p.id, t: p.vorname + ' ' + p.nachname + ' · ' + p.team }; });
+  }
   /* ---------- Formulare in freier Reihenfolge ---------- */
   function fPfad(art, k) { return art === 'x' ? (k === 'pid' || k === 'datum' ? 'x.' + k : 'x.neu.' + k) : art + '.' + k; }
   function fLeer(art, k) {
@@ -632,7 +648,7 @@
       '<div class="schritt-mitte"><div class="schritt-titel">' + esc(t.text) + '</div><div class="schritt-meta">' +
       (o.person ? '<a href="#/vorgang/' + v.id + '">' + esc(p.vorname + ' ' + p.nachname) + ' · ' + v.art + '</a><span class="trenn">·</span>' : pille(werKurz(t.wer, t.eigen), t.wer)) +
       '<span>' + wann + '</span>' + frist + marken + (t.verlegt && !an ? '<span class="verlegt">' + icon('kalender') + esc(verlegtText(t)) + '</span>' : '') + (t.zusatz ? '<span class="zusatz">' + icon(t.erledigt ? 'haken' : 'geraet') + esc(t.zusatz) + '</span>' : '') + (o.person && !t.eigen ? '<span class="trenn">·</span><span>' + WER_LANG[t.wer] + '</span>' : '') + '</div>' +
-      (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + esc(t.hilfe) + '</div>' : '') + extra + '</div>' +
+      (o.hilfe && t.hilfe && !an ? '<div class="schritt-hilfe">' + (t.eigen ? '' : '<b>Für ' + HILFE_FUER[t.wer] + ':</b> ') + esc(t.hilfe) + '</div>' : '') + extra + '</div>' +
       '<div class="schritt-rechts">' + pille(LAGE[t.lage], t.lage) + aktion + '</div></li>';
   }
 
@@ -775,7 +791,8 @@
   }
 
   /* ---------- Seite: Übersicht ---------- */
-  function gruss() { var h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : (h < 18 ? 'Hallo' : 'Guten Abend'); }
+  /* Der Prototyp lebt am festen Heute. Eine Begrüßung nach der echten Uhr passte nicht dazu, deshalb ohne Tageszeit. */
+  function gruss() { var v = (demoFuer(rolle()).name || '').split(' ')[0]; return 'Hallo' + (v ? ' ' + v : ''); }
   function topf(t) { var n = L.tage(t.faellig); return n < 0 ? 'ueber' : (n === 0 ? 'heute' : (n <= 7 ? 'woche' : 'spaeter')); }
   function einkaufHinweis() {
     var ek = L.einkauf(d, 28); if (!ek.length) return '';
@@ -1009,6 +1026,8 @@
       chips([{ w: 'woche', t: 'Woche' }, { w: 'monat', t: 'Monat' }], monat ? 'monat' : 'woche', 'kuSicht', 'Kalender auf der Übersicht') + '</div>' + kalSchalter() + '</header>' +
       (alle.length || monat ? inhalt : '<div class="kk-leer">' + leer('kalender', 'In dieser Woche steht nichts an' + (Object.keys(kAus()).some(function (k) { return kAus()[k]; }) ? ', oder du hast es oben ausgeblendet' : '') + '.') + '</div>') + '</section>';
   }
+  /* Am Handy ist die Woche immer eine Liste. Das Zeitraster gibt es nur am Rechner (Entscheidung 1). */
+  function kalSchmal() { return (window.innerWidth || 1200) < 760; }
   function sKalender() {
     var tag = L.gueltig(ui.kTag) ? ui.kTag : HEUTE, monat = ui.kSicht === 'monat';
     var von = monat ? L.monatsRaster(tag)[0][0] : L.wocheStart(tag), bis = monat ? L.monatsRaster(tag).slice(-1)[0][6] : L.plusTage(von, 6);
@@ -1022,7 +1041,7 @@
       '<button type="button" class="rund" data-akt="setze" data-pfad="kTag" data-wert="' + vor + '" aria-label="' + (monat ? 'Nächster Monat' : 'Nächste Woche') + '">' + icon('pfeil') + '</button>' +
       '<h2 id="kal-titel" aria-live="polite">' + titel + '</h2>' + (tag === HEUTE || (monat && tag.slice(0, 7) === HEUTE.slice(0, 7)) ? '' : '<button type="button" class="btn sekundaer klein" data-akt="setze" data-pfad="kTag" data-wert="' + HEUTE + '">Heute</button>') + '</div>' +
       '<div class="kal-wahl">' + chips([{ w: 'monat', t: 'Monat' }, { w: 'woche', t: 'Woche' }], ui.kSicht, 'kSicht', 'Ansicht wählen') + chips([{ w: 'alle', t: 'Alles' }, { w: 'meine', t: 'Nur meine Schritte' }], ui.kNur, 'kNur', 'Einträge filtern') +
-      (monat ? '' : chips([{ w: 'liste', t: 'Liste' }, { w: 'raster', t: 'Zeitraster' }], ui.kForm === 'raster' ? 'raster' : 'liste', 'kForm', 'Woche als Liste oder Zeitraster')) +
+      (monat || kalSchmal() ? '' : chips([{ w: 'liste', t: 'Liste' }, { w: 'raster', t: 'Zeitraster' }], ui.kForm === 'raster' ? 'raster' : 'liste', 'kForm', 'Woche als Liste oder Zeitraster')) +
       '<button type="button" class="chip' + (ui.kErledigt ? ' an' : '') + '" aria-pressed="' + ui.kErledigt + '" data-akt="umschalten" data-pfad="kErledigt">Erledigtes zeigen</button></div></div>' +
       '<div class="kal-leiste">' + kalSchalter() + orgWahl(d.personen.filter(function (p) { return L.darfPerson(d, p); })) + (darfSeite('stellen') && L.darfEntscheiden(d) ? '<button type="button" class="btn sekundaer klein" data-akt="zeitVorschlag">' + icon('uhr') + 'Zeit vorschlagen</button>' : '') + '</div>';
     var raster;
@@ -1039,7 +1058,7 @@
       var heuteListe = am(tag);
       raster += '<section class="karte kal-tagesliste" id="kal-tag" aria-live="polite"><header class="karte-kopf"><div><h2>' + L.lang(tag) + '</h2><p>' + (heuteListe.length ? (heuteListe.length === 1 ? '1 Eintrag' : heuteListe.length + ' Einträge') + '. Ein Klick öffnet den Vorgang.' : 'An diesem Tag steht nichts an.') + (kalFt(tag).text ? ' Feiertag: ' + esc(kalFt(tag).text) + '. Für Fristen zählt der Standort der Person.' : '') + '</p></div></header>' +
         (heuteListe.length ? '<div class="kal-zeilen">' + heuteListe.map(function (x) { return kalEintrag(x, true); }).join('') + '</div>' : '') + '</section>';
-    } else if (ui.kForm === 'raster') {
+    } else if (ui.kForm === 'raster' && !kalSchmal()) {
       raster = kalZeitraster(von, am);
     } else {
       var tageW = []; for (var i = 0; i < 7; i++) tageW.push(L.plusTage(von, i));
@@ -1573,7 +1592,7 @@
         feld({ label: 'Unternehmen', pfad: 'e.unternehmen', wert: e.unternehmen, optionen: meineFirmen(), pflicht: true, fehler: F.unternehmen, hinweis: rolle().unternehmen ? 'Als Admin legst du nur für ' + esc(rolle().unternehmen) + ' an.' : '' }) +
         feld({ label: 'Team', pfad: 'e.team', wert: e.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
         feld({ label: 'Position', pfad: 'e.position', wert: e.position, fehler: F.position, platz: 'z. B. Account Executive', mehr: ' maxlength="80"' }) +
-        feld({ label: 'Vorgesetzte Person', pfad: 'e.chef', wert: e.chef, zahl: true, optionen: intern, leer: 'Noch offen', fehler: F.chef, hinweis: F.chef ? '' : teamHinweis(e.chef, e.team), achtung: true, wofuer: 'Sie begrüßt die Person am ersten Tag und steht so im Zeitplan.' }) +
+        feld({ label: 'Vorgesetzte Person', pfad: 'e.chef', wert: e.chef, zahl: true, optionen: chefOptionen(e.chef), leer: 'Noch offen', fehler: F.chef, hinweis: F.chef ? '' : teamHinweis(e.chef, e.team), achtung: true, wofuer: 'Sie begrüßt die Person am ersten Tag und steht so im Zeitplan.' }) +
         feld({ label: 'Land', pfad: 'e.land', wert: e.land, optionen: LISTEN.laender.map(function (l) { return { w: l, t: landT(l) }; }), pflicht: true, fehler: F.land, leer: false, hinweis: 'Das Land, in dem die Person arbeitet.' }) +
         wahl({ label: 'Arbeitsmodell', pfad: 'e.modell', wert: e.modell, pflicht: true, karten: true, fehler: F.modell, optionen: LISTEN.modelle.map(function (m) { return { w: m, t: m, text: LISTEN.modellText[m] }; }), hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(e.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
         bueroFelder('e', e.buero, e.bueroGrund, e.unternehmen, e.land, e.modell, F) +
@@ -1591,7 +1610,7 @@
     } else if (e.step === 6) {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Erster Tag</h2><p class="unter">Damit die Person gut ankommt.</p><div class="felder">' +
         wahl({ label: 'Beginn', pfad: 'e.startZeit', wert: e.startZeit, optionen: LISTEN.startZeiten.map(function (z) { return { w: z, t: z + ' Uhr' }; }) }) +
-        feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: intern, leer: 'Noch offen', breit: true, fehler: F.buddy, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen. ' + wort('pate', 'Wozu ist das gut?') }) +
+        feld({ label: 'Pate oder Patin', pfad: 'e.buddy', wert: e.buddy, zahl: true, optionen: pateOptionen(e.buddy, e.team), leer: 'Noch offen', breit: true, fehler: F.buddy, hinweis: 'Begleitet die ersten Wochen und beantwortet Fragen. ' + wort('pate', 'Wozu ist das gut?') }) +
         feld({ label: 'Notiz für IT und Team', pfad: 'e.notiz', wert: e.notiz, mehrzeilig: true, breit: true, fehler: F.notiz, platz: 'z. B. kommt erst um 10 Uhr, braucht einen höhenverstellbaren Tisch', mehr: ' maxlength="300"' }) + '</div>';
     } else {
       var frei = L.gueltig(e.eintritt) ? freiText(e.eintritt, ep) : '';
@@ -1833,7 +1852,7 @@
         feld({ label: 'Team', pfad: 's.team', wert: s.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
         wahl({ label: 'Arbeitsmodell', pfad: 's.modell', wert: s.modell, pflicht: true, karten: true, fehler: F.modell, optionen: LISTEN.modelle.map(function (m) { return { w: m, t: m, text: LISTEN.modellText[m] }; }) }) +
         feld({ label: 'Zuständiges Büro', pfad: 's.buero', wert: s.buero, optionen: LISTEN.bueros.map(function (b) { return { w: b, t: L.bueroText(b) }; }), pflicht: true, fehler: F.buero, hinweis: 'Von hier kommt die Ausstattung.' + (s.modell === 'Homeoffice' ? ' Im Homeoffice schickt das Büro alles nach Hause.' : '') }) +
-        feld({ label: 'Vorgesetzte Person', pfad: 's.chef', wert: s.chef, zahl: true, optionen: intern, pflicht: true, fehler: F.chef, hinweis: F.chef ? '' : (teamHinweis(s.chef, s.team) || (Number(s.chef) ? 'Sie sieht die Bewerbungen und kann sie einschätzen.' : '')) }) +
+        feld({ label: 'Vorgesetzte Person', pfad: 's.chef', wert: s.chef, zahl: true, optionen: chefOptionen(s.chef), pflicht: true, fehler: F.chef, hinweis: F.chef ? '' : (teamHinweis(s.chef, s.team) || (Number(s.chef) ? 'Sie sieht die Bewerbungen und kann sie einschätzen.' : '')) }) +
         '</div>';
     } else if (s.step === 2) {
       var ar = R.art(s.art);
@@ -2104,12 +2123,12 @@
           feld({ label: 'Unternehmen', pfad: 'x.neu.unternehmen', wert: x.neu.unternehmen, optionen: LISTEN.unternehmen, leer: false, pflicht: true }) +
           feld({ label: 'Team', pfad: 'x.neu.team', wert: x.neu.team, optionen: LISTEN.teams, leer: false, pflicht: true }) +
           feld({ label: 'Position', pfad: 'x.neu.position', wert: x.neu.position, fehler: F.position, platz: 'z. B. Junior Consultant', mehr: ' maxlength="80"' }) +
-          feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: personOptionen(function (q) { return (istIntern(q) && q.id !== p.id) || q.id === Number(x.neu.chef); }), leer: 'Keine', fehler: F.chef, hinweis: chefHinweis, achtung: !!chefHinweis }) +
+          feld({ label: 'Vorgesetzte Person', pfad: 'x.neu.chef', wert: x.neu.chef, zahl: true, optionen: chefOptionen(x.neu.chef, p.id), leer: 'Keine', fehler: F.chef, hinweis: chefHinweis, achtung: !!chefHinweis }) +
           feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true, fehler: F.modell, hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(p.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
           bueroFelder('x.neu', x.neu.buero, x.neu.bueroGrund, x.neu.unternehmen, p.land, x.neu.modell, F) + '</div>' + xAusstattung(p, x) +
           '<h2 class="abstand">Beschäftigung und Arbeitszeit</h2><p class="unter">Zum Beispiel: Werkstudent wird Teilzeit, eine Ausbildung endet mit der Übernahme, oder Vollzeit wird 32 Stunden.</p><div class="felder">' +
           feld({ label: 'Beschäftigungsart', pfad: 'x.neu.art', wert: x.neu.art, optionen: R.ARTEN.filter(function (a) { return a.k !== 'schuelerpraktikum' || x.neu.art === a.k; }).map(function (a) { return { w: a.k, t: a.name }; }), leer: false, pflicht: true, breit: true, hinweis: x.neu.art !== xHeute(p, 'art') ? 'Heute: ' + esc(R.artName(xHeute(p, 'art'))) + '. In Kontor läuft die neue Art als Typ „' + R.kontorTyp(x.neu.art) + '“.' : '' }) +
-          feld({ label: 'Wochenstunden', pfad: 'x.neu.stunden', wert: x.neu.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" step="0.5" inputmode="decimal"', schnell: schnell('x.neu.stunden', R.stundenVorschlaege(x.neu.art, vollzeit()), x.neu.stunden, 'Std.', 'Wochenstunden schnell wählen'), hinweis: F.stunden ? '' : esc(R.stundenHinweis(x.neu.art, x.neu.stunden, { vollzeit: vollzeit(), jahr: L.gueltig(x.datum) ? Number(x.datum.slice(0, 4)) : 2026 })) }) +
+          feld({ label: 'Wochenstunden', pfad: 'x.neu.stunden', wert: x.neu.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" step="0.5" inputmode="decimal"', schnell: schnell('x.neu.stunden', R.stundenVorschlaege(x.neu.art, vollzeit()), x.neu.stunden, 'Std.', 'Wochenstunden schnell wählen'), hinweis: F.stunden ? '' : (ui.xArtAuto ? esc(ui.xArtAuto) + ' ' : '') + esc(R.stundenHinweis(x.neu.art, x.neu.stunden, { vollzeit: vollzeit(), jahr: L.gueltig(x.datum) ? Number(x.datum.slice(0, 4)) : 2026 })) }) +
           feld({ label: 'Arbeitstage pro Woche', pfad: 'x.neu.tageZahl', wert: x.neu.tageZahl || '', typ: 'number', zahl: true, pflicht: true, fehler: F.tageZahl, mehr: ' min="1" max="6" step="1" inputmode="numeric"', schnell: schnell('x.neu.tageZahl', [1, 2, 3, 4, 5, 6], x.neu.tageZahl, '', 'Arbeitstage schnell wählen'),
             hinweis: F.tageZahl ? '' : (R.angestellt(x.neu.art) && x.neu.tageZahl >= 1 ? 'Urlaub im vollen Jahr: ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), x.neu.tageZahl)) + (Number(x.neu.tageZahl) !== tageVon(p) ? ', bisher ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + '.' : '.') : '') }) + '</div>'
           : '<div class="leer klein">' + icon('wechsel') + '<p>' + (sp ? 'Für diese Person kannst du gerade keinen Wechsel melden. Wähle oben jemand anderen.' : 'Wähle zuerst oben die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.') + '</p></div>') +
@@ -2352,7 +2371,7 @@
     karten.alleHref = clLink('Ausstattung', '', 'alle'); karten.alleStand = LISTEN.teams.length + ' Teams';
     return kopf('Checklisten', 'Wähl oben die Checkliste und darunter das Team. Dann stellst du nur dessen Ausstattung ein.', '<button type="button" class="btn sekundaer" data-akt="clStandard">' + icon('reset') + 'Standard wiederherstellen</button>') +
       clTabs() +
-      clKarten(karten, wahl, 'Alle Teams', true) +
+      clTeamWahl(wahl) +
       '<div class="meldung info">' + icon('info') + '<span>Jedes Team hat eine feste Vorlage. Beim Eintritt zieht Kontor sie über das Team und gleicht sie mit dem Lager im zuständigen Büro ab. Änderungen gelten für neue Eintritte. Pflegen dürfen Personal und IT.</span></div>' +
       '<ul class="vorlagen-teams' + (wahl === 'alle' ? '' : ' eins') + '">' + LISTEN.teams.map(function (t, i) {
         if (wahl !== 'alle' && t !== wahl) return '';
@@ -2426,6 +2445,31 @@
     }).join('') + '</div></div>';
   }
   /* Karten wie die Phasen im Zeitplan. Am Handy wischbar. */
+  /* Zu welchem Unternehmen gehört ein Team? Zu dem, in dem die meisten seiner Leute arbeiten. */
+  function teamFirma(t) {
+    var z = {}; d.personen.forEach(function (p) { if (p.team === t) z[p.unternehmen] = (z[p.unternehmen] || 0) + 1; });
+    var k = Object.keys(z).sort(function (a, b) { return z[b] - z[a] || a.localeCompare(b, 'de'); });
+    return k[0] || 'Noch ohne Personen';
+  }
+  /* Statt 27 Karten: Suche und Teams nach Unternehmen gruppiert (Entscheidung 3). */
+  function clTeamWahl(wahl) {
+    var q = (ui.clTSuche || '').trim().toLowerCase(), gr = {}, namen = [];
+    LISTEN.teams.forEach(function (t) {
+      var f = teamFirma(t), v = L.vorlage(d, t);
+      if (q && (t + ' ' + f + ' ' + (v.geraet || '')).toLowerCase().indexOf(q) < 0) return;
+      if (!gr[f]) { gr[f] = []; namen.push(f); } gr[f].push(t);
+    });
+    namen.sort(function (a, b) { return a === 'Noch ohne Personen' ? 1 : b === 'Noch ohne Personen' ? -1 : a.localeCompare(b, 'de'); });
+    return '<section class="karte polster cl-teamwahl" id="cl-phasen" aria-labelledby="ctw-titel"><div class="ctw-kopf"><h2 id="ctw-titel">Team wählen</h2>' +
+      '<div class="filterfeld">' + icon('suche') + '<label class="unsichtbar" for="clTSuche">Team suchen</label><input id="clTSuche" type="search" data-feld="clTSuche" value="' + esc(ui.clTSuche || '') + '" placeholder="Team, Unternehmen oder Gerät"></div>' +
+      '<a class="btn ' + (wahl === 'alle' ? 'primaer' : 'sekundaer') + ' klein" href="' + clLink('Ausstattung', '', 'alle') + '"' + (wahl === 'alle' ? ' aria-current="true"' : '') + '>' + icon('liste') + 'Alle ' + LISTEN.teams.length + ' Teams</a></div>' +
+      (namen.length ? namen.map(function (f) {
+        return '<div class="ctw-gruppe" data-key="ctw-' + esc(f) + '"><h3>' + esc(f) + ' <span class="zahl">' + gr[f].length + '</span></h3><ul class="ctw-teams">' + gr[f].map(function (t) {
+          var v = L.vorlage(d, t), an = wahl === t;
+          return '<li data-key="ctw-' + esc(t) + '"><a class="ctw-team' + (an ? ' an' : '') + '" href="' + clLink('Ausstattung', '', t) + '"' + (an ? ' aria-current="true"' : '') + '><strong>' + esc(t) + '</strong><span>' + esc(v.geraet || 'Kein Gerät') + '</span></a></li>';
+        }).join('') + '</ul></div>';
+      }).join('') : '<p class="hinweis">Zu „' + esc(ui.clTSuche) + '“ gibt es kein Team. <button type="button" class="link-knopf" data-akt="setze" data-pfad="clTSuche" data-wert="">Suche leeren</button></p>') + '</section>';
+  }
   function clKarten(karten, wahl, alleText, team) {
     return '<div class="phasen-box cl-phasen' + (team ? ' cl-teams' : '') + '" id="cl-phasen"><ol class="phasen" aria-label="Erst auswählen, dann einstellen">' + karten.map(function (x, i) {
       var an = wahl === x.key;
@@ -2684,7 +2728,13 @@
     }
     if (pfad === 'e.tageZahl' && e.verteilung === 'fest' && e.tage.length !== wert) { e.tage = R.tageVorschlag(wert); e.jeTag = {}; }
     if (pfad === 'e.verteilung' && wert === 'fest' && !e.tage.length) e.tage = R.tageVorschlag(e.tageZahl);
-    if (pfad === 'x.neu.art') { var xs = R.stundenPruefung(wert, x.neu.stunden, { vollzeit: vollzeit() }); if (!xs.ok) x.neu.stunden = R.standardStunden(wert, vollzeit()); if (x.neu.stunden / (x.neu.tageZahl || 5) > 10) x.neu.tageZahl = 5; }
+    if (pfad === 'x.neu.stunden' && x.pid) {
+      var xp = L.person(d, x.pid), xa = x.neu.art || (xp ? xHeute(xp, 'art') : ''), xv = vollzeit(), xn = Number(wert) || 0;
+      ui.xArtAuto = '';
+      if (xa === 'teilzeit' && xn >= xv) { x.neu.art = 'vollzeit'; ui.xArtAuto = 'Mit ' + R.zahlText(xn) + ' Std. ist das Vollzeit. Die Beschäftigungsart steht jetzt auf „Vollzeit“.'; }
+      else if (xa === 'vollzeit' && xn > 0 && xn < xv) { x.neu.art = 'teilzeit'; ui.xArtAuto = 'Mit ' + R.zahlText(xn) + ' Std. ist das Teilzeit. Die Beschäftigungsart steht jetzt auf „Teilzeit“.'; }
+    }
+    if (pfad === 'x.neu.art') { ui.xArtAuto = ''; var xs = R.stundenPruefung(wert, x.neu.stunden, { vollzeit: vollzeit() }); if (!xs.ok) x.neu.stunden = R.standardStunden(wert, vollzeit()); if (x.neu.stunden / (x.neu.tageZahl || 5) > 10) x.neu.tageZahl = 5; }
     if (/^e\.jeTag\.\d$/.test(pfad)) e.jeTagEigen = true;
     if (pfad === 'e.schulTageZahl' && e.schultage.length > wert) e.schultage = e.schultage.slice(0, wert);
     if (['e.stunden', 'e.tageZahl', 'e.tage', 'e.verteilung', 'e.jeTagAn', 'e.schulForm', 'e.schultage', 'e.schulTageZahl'].indexOf(pfad) >= 0) eAutoVerteilen();
@@ -2918,7 +2968,7 @@
       if (el.dataset.firma) { d.sicht.unternehmen = el.dataset.firma; speichern(); }
       var r = rolle().rolle; if (r !== 'Neu' && r !== 'Mitarbeitende') geheZu('#/uebersicht');
       ui.sichtSig = ''; zeichne(true);
-      if (r === 'Personal' && hole(TOUR) !== 'gesehen') setTimeout(function () { if (ui.tour === null && !ui.modal && route.seite === 'uebersicht') tourZeige(0); }, 450);
+      if (!tourGesehen(rolle().anzeige)) setTimeout(function () { if (ui.tour === null && !ui.modal && angemeldet()) tourZeige(0); }, 450);
     },
     abmelden: function () { if (FORMULARE[route.seite]) speichereEntwurf(); lege(ANMELDUNG, null); ui.sichtSig = ''; menue(false); geheZu('#/anmelden'); toast('Du bist abgemeldet.', 'info'); },
     vonPruefen: function (el) {
@@ -3509,7 +3559,7 @@
   }
 
   /* ---------- Kurze Tour beim ersten Öffnen ---------- */
-  var TOUR_SCHRITTE = [
+  var TOUR_PERSONAL = [
     { titel: 'Willkommen bei Kontor Personal', text: 'Hier planst du Eintritte, Austritte und Wechsel und siehst jederzeit, was schon erledigt ist. Die Tour dauert eine halbe Minute. Alle Namen sind erfunden, du kannst also nichts kaputt machen.' },
     { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben steht, womit du am besten anfängst. Daneben siehst du, was überfällig ist und was diese Woche noch kommt. Ein Klick auf eine Zahl zeigt dir genau diese Aufgaben.' },
     { ziel: ['#heute .haken', '#aufgaben .haken'], titel: 'Abhaken mit einem Klick', text: 'Erledigt? Dann klick auf das Kästchen. Falsch geklickt? Unten erscheint für ein paar Sekunden „Rückgängig“.' },
@@ -3523,6 +3573,68 @@
     { ziel: ['.suche'], titel: 'Schnell finden', text: 'Tippe einen Namen, ein Team oder eine Seriennummer ein, um direkt zur Person oder zum Gerät zu springen.' },
     { ziel: ['#tourKnopf', '#anleitungKnopf'], titel: 'Das war es schon', text: 'Über den runden Knopf mit dem Dreieck siehst du dir die Tour jederzeit noch einmal an. Das Fragezeichen daneben öffnet die Anleitung mit allen Abläufen und Bildern. Mit „Beispieldaten zurücksetzen“ unten links fängst du wieder von vorn an.' }
   ];
+  var TOUR_ENDE = { ziel: ['#tourKnopf', '#anleitungKnopf'], titel: 'Das war es schon', text: 'Über den runden Knopf mit dem Dreieck siehst du dir die Tour jederzeit noch einmal an. Das Fragezeichen daneben öffnet die Anleitung mit allen Abläufen und Bildern.' };
+  var TOUR_HAKEN = { ziel: ['#heute .haken', '#aufgaben .haken', '#heute'], titel: 'Abhaken mit einem Klick', text: 'Erledigt? Dann klick auf das Kästchen. Falsch geklickt? Unten erscheint für ein paar Sekunden „Rückgängig“.' };
+  var TOUR_SUCHE = { ziel: ['.suche'], titel: 'Schnell finden', text: 'Tippe einen Namen oder ein Team ein, um direkt zur Person zu springen.' };
+  /* Jede Rolle bekommt ihre eigene kurze Tour (Entscheidung 2). Sie zeigt nur, was diese Rolle sieht und tut. */
+  var TOUREN = {
+    Personal: TOUR_PERSONAL,
+    Admin: [
+      { titel: 'Willkommen bei Kontor Personal', text: 'Du machst die Personalarbeit für dein Unternehmen. Du siehst und meldest nur dort Eintritte, Austritte und Wechsel. Alle Namen sind erfunden.' },
+      { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben steht, womit du am besten anfängst. Es geht nur um dein Unternehmen.' },
+      TOUR_HAKEN,
+      { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Checklisten und Einstellungen gelten für alle Unternehmen, die pflegt die Personalabteilung.' },
+      TOUR_ENDE
+    ],
+    Geschaeftsfuehrung: [
+      { titel: 'Willkommen bei Kontor Personal', text: 'Du siehst alle Eintritte, Austritte, Wechsel und Stellen und wie weit sie sind. Du liest nur, abhaken und anlegen machen die anderen. Alle Namen sind erfunden.' },
+      { ziel: ['#laufend .mensch', '#laufend'], titel: 'Wer kommt, wer geht', text: 'Jede Karte ist eine Person mit ihrem Vorgang. Ein Schloss heißt: noch vertraulich, das sehen nur Personal und du.' },
+      { ziel: ['#kal-kurz', '.nav-punkt[href="#/kalender"]'], titel: 'Der Kalender', text: 'Erste und letzte Tage, Aufgaben, Gespräche und Feiertage auf einen Blick.' },
+      TOUR_ENDE
+    ],
+    Teamleitung: [
+      { titel: 'Willkommen bei Kontor Personal', text: 'Du siehst dein Team: wer kommt, wer geht und wer wechselt. Alle Namen sind erfunden.' },
+      { ziel: ['#heute'], titel: 'Deine Aufgaben fürs Team', text: 'Hier stehen die Schritte, die bei dir liegen, zum Beispiel die Begrüßung am ersten Tag oder ein Gespräch in der Probezeit.' },
+      TOUR_HAKEN,
+      { ziel: ['.nav-punkt[href="#/stellen"]', '[data-akt="menue"]'], titel: 'Deine Stellen', text: 'Unter „Stellen“ siehst du die Bewerbungen für dein Team und schätzt sie ein: „Passt“, „Unsicher“ oder „Passt nicht“, immer mit einem Satz dazu.' },
+      TOUR_ENDE
+    ],
+    IT: [
+      { titel: 'Willkommen bei Kontor Personal', text: 'Du siehst einen Eintritt, Austritt oder Wechsel erst, wenn ein Schritt für die IT darin steht. Alle Namen sind erfunden.' },
+      { ziel: ['#heute'], titel: 'Deine Schritte', text: 'Konten, Programme und Zugänge: Hier steht, was bald fällig ist. In Kontor werden deine Schritte von selbst grün, sobald du sie in Kontor ausgeführt hast.' },
+      { ziel: ['#kal-kurz', '.nav-punkt[href="#/kalender"]'], titel: 'Der Kalender', text: 'Du siehst deine Schritte und die der anderen, auf die du wartest, zum Beispiel den unterschriebenen Vertrag.' },
+      TOUR_SUCHE, TOUR_ENDE
+    ],
+    Hardware: [
+      { titel: 'Willkommen bei Kontor Personal', text: 'Du bestellst Geräte, richtest sie ein, gibst sie aus und nimmst sie zurück. Alle Namen sind erfunden.' },
+      { ziel: ['#heute'], titel: 'Deine Schritte', text: 'Hier steht, welches Gerät wann bestellt, eingerichtet oder zurückgenommen werden muss.' },
+      TOUR_HAKEN,
+      { ziel: ['.nav-punkt[href="#/geraete"]', '[data-akt="menue"]'], titel: 'Die Geräte', text: 'Unter „Geräte“ siehst du, was in welchem Büro liegt und was für kommende Eintritte gekauft werden muss.' },
+      TOUR_SUCHE, TOUR_ENDE
+    ],
+    Lohn: [
+      { titel: 'Willkommen bei Kontor Personal', text: 'Du siehst deine Schritte, zum Beispiel die Anmeldung bei der Krankenkasse und die letzte Abrechnung. Alle Namen sind erfunden.' },
+      { ziel: ['#heute'], titel: 'Deine Schritte', text: 'Hier steht, was bald fällig ist. Ein Klick öffnet den Zeitplan der Person.' },
+      TOUR_HAKEN,
+      { ziel: ['.nav-punkt[href="#/personen"]', '[data-akt="menue"]'], titel: 'Geschützte Angaben', text: 'Steuer, Sozialversicherung und Bank stehen auf dem Stammdatenblatt verdeckt. Du deckst eine Angabe nur auf, wenn du sie brauchst. Das steht dann im Verlauf.' },
+      TOUR_ENDE
+    ],
+    Mitarbeitende: [
+      { titel: 'Willkommen bei Kontor Personal', text: 'Hier siehst du dein eigenes Stammdatenblatt. Alle Namen sind erfunden.' },
+      { ziel: ['#oeffentlich'], titel: 'Wer kommt, wer geht', text: 'Hier steht, wer neu anfängt und wer uns verlässt, sobald es bekannt gegeben ist.' },
+      { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Fragen beantwortet die Personalabteilung. Die Tour siehst du über den runden Knopf mit dem Dreieck noch einmal.' }
+    ],
+    Neu: [
+      { titel: 'Willkommen', text: 'Schön, dass du bald bei uns anfängst. Hier füllst du deinen Fragebogen aus. Alle Namen sind erfunden.' },
+      { ziel: ['.fb-stufen', '.stufe', '#ansicht h1'], titel: 'Schritt für Schritt', text: 'Du gehst die Schritte nacheinander durch. Kontor speichert beim Tippen. Fehlt etwas, sagt dir das Feld, was.' },
+      { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Fragen beantwortet die Personalabteilung. Die Tour siehst du über den runden Knopf mit dem Dreieck noch einmal.' }
+    ]
+  };
+  var TOUR_SCHRITTE = TOUR_PERSONAL;
+  function tourFuer() { var r = rolle(); return TOUREN[r.anzeige] || TOUREN[r.rolle] || TOUR_PERSONAL; }
+  /* „gesehen“ heißt: alle Touren gesehen. Sonst merkt sich der Browser je Rolle, wer die Tour schon kennt. */
+  function tourGesehen(r) { var h = hole(TOUR); if (h === 'gesehen') return true; try { return (JSON.parse(h || '[]') || []).indexOf(r) >= 0; } catch (err) { return false; } }
+  function tourMerken(r) { var h = hole(TOUR); if (h === 'gesehen') return; var l = []; try { l = JSON.parse(h || '[]') || []; } catch (err) { l = []; } if (l.indexOf(r) < 0) l.push(r); lege(TOUR, JSON.stringify(l)); }
   function tourZiel(liste) {
     for (var i = 0; i < (liste || []).length; i++) {
       var el = document.querySelector(liste[i]); if (!el) continue;
@@ -3532,6 +3644,7 @@
     return null;
   }
   function tourZeige(nr) {
+    if (ui.tour === null) TOUR_SCHRITTE = tourFuer();
     var s = TOUR_SCHRITTE[nr], ort = $('tour'), erst = ui.tour === null;
     ui.tour = nr;
     if (erst) ui.tourZurueck = document.activeElement;
@@ -3562,11 +3675,13 @@
     karte.style.left = Math.min(Math.max(rand, r.left), bw - kw - rand) + 'px';
   }
   function tourEnde() {
-    ui.tour = null; $('tour').innerHTML = ''; document.body.classList.remove('tour-offen'); lege(TOUR, 'gesehen');
+    ui.tour = null; $('tour').innerHTML = ''; document.body.classList.remove('tour-offen'); tourMerken(rolle().anzeige);
     var z = ui.tourZurueck; if (z && document.body.contains(z)) z.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   window.addEventListener('resize', tourLage);
+  var kalBreit = !kalSchmal();
+  window.addEventListener('resize', function () { var b = !kalSchmal(); if (b !== kalBreit) { kalBreit = b; if (route.seite === 'kalender' && !ui.modal) zeichne(); } });
   window.addEventListener('scroll', tourLage, { passive: true });
 
   /* Kam man von „Prüfen“, um etwas Fehlendes einzutragen, geht es von selbst zurück, sobald der Schritt vollständig ist. */
@@ -3820,5 +3935,5 @@
   seitenwechsel();
   aktHash = location.hash || '#/uebersicht';
   /* Beim allerersten Öffnen der Übersicht startet die Tour von selbst. */
-  if (angemeldet() && route.seite === 'uebersicht' && hole(TOUR) !== 'gesehen' && istPersonal()) setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
+  if (angemeldet() && !tourGesehen(rolle().anzeige)) setTimeout(function () { if (ui.tour === null && !ui.modal) tourZeige(0); }, 450);
 })();

@@ -41,7 +41,7 @@ Zu jedem Vorgang rechnet Kontor einen Zeitplan aus. Jeder Schritt hat ein Datum 
 - **Oben** suchst du nach Personen, Geräten und Seriennummern. Die Taste / springt direkt ins Suchfeld.
 - **Oben rechts** öffnet das Fragezeichen diese Anleitung. Daneben stellst du hell oder dunkel ein.
 - Die **Übersicht** zeigt links deine Aufgaben, in der Mitte den Kalender und rechts, wer bald kommt, geht oder wechselt. Am Handy stehen deine Aufgaben zuerst.
-- Die **kurze Tour** unten links zeigt dir die wichtigsten Stellen in einer Minute.
+- Die **kurze Tour** unten links zeigt dir die wichtigsten Stellen in einer Minute. Jede Rolle hat ihre eigene Tour. Sie startet beim ersten Anmelden von selbst.
 - Im Prototyp wählst du oben in der Leiste, als wer du angemeldet bist. So siehst du die Seiten mit den Augen jeder Rolle.
 
 <a id="rollen"></a>
@@ -228,7 +228,7 @@ Unter [Personen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/pe
 Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, Rückgabe offen, frei im Lager. Auf der Seite [Geräte](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/geraete) wählst du erst ein Büro oder einen Typ, dann erscheint die Liste.
 
 - Oben steht, was gekauft werden muss, weil es im Lager fehlt.
-- Jedes Team hat eine feste Ausstattung. Du pflegst sie unter [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten?tab=Ausstattung).
+- Jedes Team hat eine feste Ausstattung. Du pflegst sie unter [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten?tab=Ausstattung). Dort stehen die Teams nach Unternehmen, und oben suchst du nach einem Team.
 - Fehlt eine Seriennummer, trägst du sie direkt in der Liste ein.
 
 ![Die Geräteseite mit Lager je Büro](screenshots/08-geraete-hell.png)
@@ -240,7 +240,7 @@ Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, R�
 Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feiertage. Du findest ihn klein in der Mitte der Übersicht und groß unter [Kalender](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/kalender).
 
 - Mit den Schaltern blendest du einzelne Arten aus. Kontor merkt sich deine Wahl.
-- Die Woche gibt es als Liste und als Zeitraster von Montag bis Freitag.
+- Die Woche gibt es als Liste und am Rechner auch als Zeitraster von Montag bis Freitag. Am Handy ist die Woche immer eine Liste.
 - „Zeit vorschlagen“ sucht die erste freie Stunde. In Kontor kommt später dein Outlook-Kalender dazu.
 - Du siehst nur, was du sehen darfst. Gespräche mit Bewerbern sehen nur Personal, Geschäftsführung und die Teamleitung der Stelle.
 
