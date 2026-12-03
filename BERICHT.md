@@ -109,7 +109,7 @@ Lokal, nach der letzten Änderung am Code:
 | Barrieren mit axe | 86 von 86 |
 | Chrome, Firefox, WebKit, iPhone, Android | 473 von 473 |
 
-Auf der Live-Seite habe ich nach dem Push die Adresse und die Dateien geprüft. Das Ergebnis steht in der README.
+Live nach dem Push: WebKit 95 von 95 und iPhone 94 von 94. Chrome 93 von 95, Firefox 94 von 95, Android 92 von 94. Rot sind dort nur „Konsole“ und „fremde Anfragen“, beides kommt vom Schutzprogramm auf dem Testrechner. Die Dateien live sind dieselben wie im Repo.
 
 **Nicht geprüft:** echte Handys und Safari auf einem Mac, Vorlesehilfen und der Durchgang mit Menschen.
 

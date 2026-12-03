@@ -42,7 +42,19 @@ Der Prototyp ist bereit für den Termin mit der Personalabteilung und einer Team
 
 Lokal, nach der letzten Änderung am Code, alle grün: Logik 904, Formulare 202, Fragebogen 138, Feedback 100, Stellen 74, Entwürfe 62, Anleitung 47, Filter 46, Geräte 44, Vertraulich 42, Rechte 35, Kalender 28, Entscheidungen 25, Checklisten 24, Chaos 19, Chaos Stellen 18, Austritt 16, Rollen 10, Schlank 10. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
 
-LIVE_PLATZHALTER
+### Live
+
+Die Live-Seite nach dem letzten Push, jeder Browser einzeln (`browser.py` gegen die Live-Adresse). `index.html`, `js/app.js`, `js/logik.js` und `css/style.css` sind live Byte für Byte die aus dem Repo.
+
+| Browser | Live |
+|---|---|
+| WebKit (Technik von Safari) | 95 von 95 |
+| iPhone (Nachbildung, WebKit) | 94 von 94 |
+| Firefox | 94 von 95 |
+| Chrome | 93 von 95 |
+| Android (Nachbildung, Chrome) | 92 von 94 |
+
+Rot sind live nur die Prüfungen „Konsole“ und „fremde Anfragen“. Sie kommen vom Schutzprogramm auf dem Testrechner, das in Chrome und Firefox eigene Skripte unter zufälligen Adressen einfügt. WebKit und die iPhone-Nachbildung laufen daran vorbei und zeigen die Seite ohne Befund.
 
 Nicht geprüft: echte Handys und Safari auf einem Mac (iPhone und Android sind Nachbildungen im Browser), Vorlesehilfen und der Durchgang mit Menschen.
 
