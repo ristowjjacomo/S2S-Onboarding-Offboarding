@@ -2024,3 +2024,15 @@ a.rund { display: inline-grid; place-items: center; color: var(--text); text-dec
 .ctw-team.an { border-color: var(--akzent); background: var(--akzent-weich); }
 .ctw-team.an strong { color: var(--akzent-text); }
 @media (max-width: 760px) { .ctw-kopf .filterfeld { min-width: 0; flex: 1 1 100%; } .ctw-teams { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Was ist neu (Punkt 24) ---------- */
+.anl-reiter { margin-bottom: 18px; }
+.anl-reiter a { text-decoration: none; }
+.anl-neu { display: grid; gap: 14px; max-width: 860px; }
+.neu-stand h2 { margin: 2px 0 8px; font-size: 18px; }
+.neu-datum { margin: 0; color: var(--leise); font-size: 13px; font-weight: 600; }
+
+/* ---------- Drucken: immer hell, auch wenn du dunkel eingestellt hast ---------- */
+@media print {
+  [data-theme="dunkel"] { --akzent: #5357ae; --akzent-hover: #44489a; --akzent-linie: #d3d5f0; --akzent-text: #40449c; --akzent-weich: #eeeffa; --auf-akzent: #ffffff; --auf-err: #ffffff; --auf-ok: #ffffff; --av0: #e9e9f8; --av0t: #40449c; --av1: #dcefeb; --av1t: #1d5f56; --av2: #f3e8d2; --av2t: #70501a; --av3: #f7e2e5; --av3t: #8a3848; --av4: #e0ecf8; --av4t: #29537f; --av5: #e4eed9; --av5t: #425f29; --bahn: #e0e2ee; --bg: #f4f5fa; --err: #c93434; --err-linie: #f3c4c4; --err-text: #a32020; --err-weich: #fdeeee; --feld: #ffffff; --flaeche: #ffffff; --flaeche2: #f0f1f8; --fokus: #5357ae; --hover: #e9eaf5; --info-linie: #c3daf7; --info-text: #1d4f91; --info-weich: #e8f1fd; --karten-rand: transparent; --leise: #585b6e; --linie: #dee0ec; --linie2: #e8e9f2; --ok: #1b7f45; --ok-linie: #bfe3cc; --ok-text: #176b3a; --ok-weich: #e8f6ee; --schatten: 0 1px 2px rgba(28, 30, 70, .04), 0 6px 20px rgba(28, 30, 70, .06); --schatten-gross: 0 18px 50px rgba(28, 30, 70, .2); --schleier: rgba(28, 29, 43, .45); --seite: #ffffff; --text: #1c1d2b; --warn-linie: #f2d79a; --warn-text: #7a5200; --warn-weich: #fff4dc; color-scheme: light; }
+}

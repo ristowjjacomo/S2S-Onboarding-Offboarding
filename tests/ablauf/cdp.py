@@ -66,15 +66,23 @@ class CDP:
         return r['result'].get('value')
 
     def size(self, w, h, mobile=False):
+        self.masse = (w, h, mobile)
         self.send('Emulation.setDeviceMetricsOverride', {'width': w, 'height': h, 'deviceScaleFactor': 1, 'mobile': mobile})
 
     def shot(self, name, full=False):
         p = {'format': 'png'}
-        if full: p['captureBeyondViewport'] = True
-        if full:
+        alt = getattr(self, 'masse', None)
+        if full and alt:
+            # Ganze Seite: das Fenster so hoch machen wie den Inhalt, damit Seitenleiste und Hintergrund bis unten reichen.
+            m = self.send('Page.getLayoutMetrics')['cssContentSize']
+            self.send('Emulation.setDeviceMetricsOverride', {'width': alt[0], 'height': int(min(max(m['height'], alt[1]), 4000)), 'deviceScaleFactor': 1, 'mobile': alt[2]})
+            time.sleep(0.4)
+        elif full:
+            p['captureBeyondViewport'] = True
             m = self.send('Page.getLayoutMetrics')['cssContentSize']
             p['clip'] = {'x': 0, 'y': 0, 'width': m['width'], 'height': min(m['height'], 4000), 'scale': 1}
         d = self.send('Page.captureScreenshot', p)['data']
+        if full and alt: self.size(*alt)
         f = os.path.join(OUT, name + '.png')
         open(f, 'wb').write(base64.b64decode(d)); return f
 

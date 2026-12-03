@@ -39,7 +39,7 @@ Zu jedem Vorgang rechnet Kontor einen Zeitplan aus. Jeder Schritt hat ein Datum 
 
 - **Links** steht das Menü. Du siehst nur die Seiten, die zu deiner Rolle gehören.
 - **Oben** suchst du nach Personen, Geräten und Seriennummern. Die Taste / springt direkt ins Suchfeld.
-- **Oben rechts** öffnet das Fragezeichen diese Anleitung. Daneben stellst du hell oder dunkel ein.
+- **Oben rechts** öffnet das Fragezeichen diese Anleitung. Dort steht als zweiter Reiter auch [Was ist neu](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung?teil=neu). Daneben stellst du hell oder dunkel ein.
 - Die **Übersicht** zeigt links deine Aufgaben, in der Mitte den Kalender und rechts, wer bald kommt, geht oder wechselt. Am Handy stehen deine Aufgaben zuerst.
 - Die **kurze Tour** unten links zeigt dir die wichtigsten Stellen in einer Minute. Jede Rolle hat ihre eigene Tour. Sie startet beim ersten Anmelden von selbst.
 - Im Prototyp wählst du oben in der Leiste, als wer du angemeldet bist. So siehst du die Seiten mit den Augen jeder Rolle.
@@ -283,4 +283,38 @@ Nein. Alles im Prototyp ist erfunden. Was du änderst, bleibt in deinem Browser 
 
 **Wie fange ich von vorn an?**
 Klick unten links auf „Beispieldaten zurücksetzen“.
+
+<a id="neu"></a>
+
+## Was ist neu
+
+### 03.12.2026, Abend: Vertraulichkeit und Filter
+
+- Ein neuer Austritt ist zuerst **noch vertraulich**. Ihn sehen nur Personal, Geschäftsführung, die eingeweihte Teamleitung und der freigegebene Admin. Mit „Jetzt als bekannt markieren“ sehen ihn alle anderen. Siehe [Vertrauliche Austritte](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung?k=vertraulich).
+- Auch ein Wechsel mit neuer Position oder neuem Gehalt und ein Eintritt vor der Unterschrift können vertraulich sein.
+- Mitarbeitende sehen auf ihrer Seite „Wer kommt, wer geht“.
+- [Personen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/personen) filterst du nach Unternehmen, Team, Büro und Beschäftigungsart, auch mehrere auf einmal. Sortieren, Gruppieren und „Mehr laden“ sind neu. Vorgänge und Kalender filtern nach Unternehmen und Team.
+- Jede Rolle hat ihre eigene kurze Tour.
+- Am Handy ist die Woche im Kalender immer eine Liste.
+- Unter „Ausstattung je Team“ stehen die Teams nach Unternehmen, mit Suche.
+- Bei „Vorgesetzte Person“ und „Pate oder Patin“ stehen nur passende Personen zur Wahl. 40 Stunden im Wechsel stellen von selbst auf Vollzeit.
+
+### 03.12.2026, Nachmittag: Stellen, Kalender und Anleitung
+
+- [Stellen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/stellen) mit Bewerbungen in Spalten, Einschätzung der Teamleitung und Zusage. Aus der Zusage wird ein Entwurf für den Eintritt.
+- Die Übersicht hat den Kalender in der Mitte. Gespräche, Feiertage und „Zeit vorschlagen“ sind dazugekommen.
+- Checklisten: erst die Phase wählen, dann einstellen. Ausstattung je Team und Geräte je Büro mit Einkaufsliste.
+- Diese Anleitung als Seite und als Datei.
+
+### 03.12.2026, Vormittag: Rollen und Rechte
+
+- Anmeldung als Demo-Person. Jede Rolle sieht nur, was sie braucht, der Admin nur sein Unternehmen.
+- Das Stammdatenblatt zeigt je Rolle nur die erlaubten Angaben.
+- Entwürfe liegen unter Vorgänge, du machst genau an der Stelle weiter.
+
+### 02.12.2026: Der erste Prototyp
+
+- Eintritt, Austritt und Wechsel mit Zeitplan, Phasen und Pflichtschritten aus dem Gesetz.
+- Beschäftigungsarten mit Arbeitszeit und Urlaub. Fragebogen der neuen Person mit Prüfziffern.
+- Geräte, Kalender, Jedes Jahr, Tour und Beispieldaten zum Zurücksetzen.
 

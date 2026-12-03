@@ -2392,8 +2392,14 @@
     var pfad = 'docs/screenshots/' + t.name;
     return '<figure class="anl-bild"><img class="nur-hell" src="' + pfad + '-hell.png" alt="' + esc(t.alt) + '" loading="lazy"><img class="nur-dunkel" src="' + pfad + '-dunkel.png" alt="' + esc(t.alt) + '" loading="lazy"><figcaption>' + esc(t.alt) + '</figcaption></figure>';
   }
+  /* Was ist neu (Punkt 24). Gleiche Quelle wie die Anleitung: KP.NEU in js/anleitung.js. */
+  function anlNeu() {
+    return '<div class="anl-neu">' + (KP.NEU || []).map(function (n, i) {
+      return '<section class="karte polster neu-stand" data-key="neu' + i + '"><p class="neu-datum">' + esc(n.stand) + (i === 0 ? ' <span class="pille ton-info">Neu</span>' : '') + '</p><h2>' + esc(n.titel) + '</h2><ul class="anl-punkte">' + n.x.map(function (x) { return '<li>' + anlText(x) + '</li>'; }).join('') + '</ul></section>';
+    }).join('') + '</div>';
+  }
   function sAnleitung() {
-    var meine = rolle().anzeige, kap = KP.ANLEITUNG || [];
+    var meine = rolle().anzeige, kap = KP.ANLEITUNG || [], neuSeite = route.q.get('teil') === 'neu';
     var inhalt = '<nav class="anl-inhalt" aria-label="Inhalt der Anleitung"><h2>Inhalt</h2><ol>' + kap.map(function (k) { return '<li><a href="#/anleitung?k=' + k.id + '" data-akt="anlSprung" data-ziel="anl-' + k.id + '">' + esc(k.titel) + '</a></li>'; }).join('') + '</ol></nav>';
     var text = kap.map(function (k, i) {
       return '<section class="anl-kapitel" id="anl-' + k.id + '" aria-labelledby="anl-h-' + k.id + '"><h2 id="anl-h-' + k.id + '"><span class="anl-nr">' + (i + 1) + '</span>' + esc(k.titel) + '</h2>' + k.teile.map(function (t) {
@@ -2407,8 +2413,9 @@
       }).join('') + '</section>';
     }).join('');
     return '<div class="druck-kopf nur-druck anl-druck"><img src="assets/logo-s2s.png" alt="Solutions2Share" width="180"><strong>Anleitung: Kontor Personal</strong><span>Prototyp mit erfundenen Daten · Stand ' + L.de(HEUTE) + '</span></div>' +
-      kopf('Anleitung', 'So arbeitest du mit Kontor Personal: was jede Rolle tut und wie die wichtigsten Abläufe gehen. Alles im Prototyp ist erfunden.', '<button type="button" class="btn sekundaer" data-akt="drucken" title="Im Druckfenster kannst du auch „Als PDF speichern“ wählen.">' + icon('drucker') + 'Drucken oder als PDF sichern</button>') +
-      '<div class="anleitung">' + inhalt + '<div class="anl-text">' + text + '</div></div>';
+      kopf(neuSeite ? 'Was ist neu' : 'Anleitung', neuSeite ? 'Was sich im Prototyp geändert hat, das Neueste oben.' : 'So arbeitest du mit Kontor Personal: was jede Rolle tut und wie die wichtigsten Abläufe gehen. Alles im Prototyp ist erfunden.', '<button type="button" class="btn sekundaer" data-akt="drucken" title="Im Druckfenster kannst du auch „Als PDF speichern“ wählen.">' + icon('drucker') + 'Drucken oder als PDF sichern</button>') +
+      '<nav class="reiter anl-reiter" aria-label="Anleitung oder Neuigkeiten"><a class="reiter-knopf' + (neuSeite ? '' : ' an') + '" href="#/anleitung"' + (neuSeite ? '' : ' aria-current="page"') + '>Anleitung</a><a class="reiter-knopf' + (neuSeite ? ' an' : '') + '" href="#/anleitung?teil=neu"' + (neuSeite ? ' aria-current="page"' : '') + '>Was ist neu</a></nav>' +
+      (neuSeite ? anlNeu() : '<div class="anleitung">' + inhalt + '<div class="anl-text">' + text + '</div></div>');
   }
 
   /* ---------- Seite: Jedes Jahr wieder ---------- */
@@ -3914,10 +3921,14 @@
     if (ui.tourNachWechsel) { ui.tourNachWechsel = false; tourZeige(0); }
   }
   var aktHash = location.hash || '#/uebersicht';
+  /* Drucken immer hell: Papier ist weiß. Danach kommt das gewählte Farbschema zurück. */
+  window.addEventListener('beforeprint', function () { var h = document.documentElement; if (h.dataset.theme === 'dunkel') { h.dataset.druckDunkel = '1'; h.dataset.theme = 'hell'; } });
+  window.addEventListener('afterprint', function () { var h = document.documentElement; if (h.dataset.druckDunkel) { delete h.dataset.druckDunkel; h.dataset.theme = 'dunkel'; } });
   window.addEventListener('hashchange', function () {
     if (ui.hashStumm) { ui.hashStumm = false; return; }
     ui.fbOffen = {};
     var ziel = location.hash;
+    if (ui.modal && zielSeite(ziel) !== route.seite) { ui.modal = null; zeichneModal(); }
     if (!ui.darfWeg && ungespeichert() && zielSeite(ziel) !== route.seite) {
       try { history.replaceState(null, '', aktHash); } catch (err) { ui.hashStumm = true; location.hash = aktHash; }
       fragVerlassen(ziel); return;

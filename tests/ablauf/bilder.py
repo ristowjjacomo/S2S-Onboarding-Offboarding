@@ -72,6 +72,7 @@ BILDER = [
     ('44-ausstattung-je-team', '#/checklisten?tab=Ausstattung&team=Sales', B, None, False),
     ('45-vertraulich', '#/vorgang/11', B, None, False),
     ('46-personen-filter', '#/personen?u=Nordlicht%20Software&team=Development&status=Aktiv', B, lambda: (klick('.p-filter-knopf'), w(0.3)), False),
+    ('47-was-ist-neu', '#/anleitung?teil=neu', B, None, False),
     ('37-handy-fragebogen', '#/uebersicht', H, lambda: (rolle('Neu', 2), stufe(4)), False),
 ]
 for name, adresse, breite, vor, ganz in BILDER:
@@ -83,6 +84,7 @@ for name, adresse, breite, vor, ganz in BILDER:
             ev("document.documentElement.dataset.theme = '%s'" % thema)
             if vor: vor(); w(0.4)
             ev("document.documentElement.dataset.theme = '%s'; var t = document.getElementById('toast'); if (t) t.innerHTML = ''" % thema); w(0.3)
+            if ganz: ev("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)"); w(0.3)
             print(os.path.basename(c.shot('%s-%s' % (name, thema), full=ganz)), text('h1')[:50], '| breit' if not breit() else '')
         except Exception as e:
             print('FEHLT', name, thema, repr(e)[:300])

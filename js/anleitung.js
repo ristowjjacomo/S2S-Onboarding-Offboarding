@@ -17,7 +17,7 @@
       { t: 'punkte', x: [
         '**Links** steht das Menü. Du siehst nur die Seiten, die zu deiner Rolle gehören.',
         '**Oben** suchst du nach Personen, Geräten und Seriennummern. Die Taste / springt direkt ins Suchfeld.',
-        '**Oben rechts** öffnet das Fragezeichen diese Anleitung. Daneben stellst du hell oder dunkel ein.',
+        '**Oben rechts** öffnet das Fragezeichen diese Anleitung. Dort steht als zweiter Reiter auch [Was ist neu](#/anleitung?teil=neu). Daneben stellst du hell oder dunkel ein.',
         'Die **Übersicht** zeigt links deine Aufgaben, in der Mitte den Kalender und rechts, wer bald kommt, geht oder wechselt. Am Handy stehen deine Aufgaben zuerst.',
         'Die **kurze Tour** unten links zeigt dir die wichtigsten Stellen in einer Minute. Jede Rolle hat ihre eigene Tour. Sie startet beim ersten Anmelden von selbst.',
         'Im Prototyp wählst du oben in der Leiste, als wer du angemeldet bist. So siehst du die Seiten mit den Augen jeder Rolle.'
@@ -203,6 +203,36 @@
   KP.ANLEITUNG_ROLLE = { Personal: 'Personal', Teamleitung: 'Teamleitung', IT: 'IT', Hardware: 'Hardware', Lohn: 'Lohn', Geschaeftsfuehrung: 'Geschaeftsfuehrung', Admin: 'Admin' };
 
   /* Die Anleitung als Markdown, für docs/ANLEITUNG.md. live ist die Adresse der Live-Seite, damit Links in den Prototyp funktionieren. */
+  /* Was ist neu: die Stände des Prototyps, das Neueste oben. Steht auf der Seite „Anleitung“ als eigener Reiter und am Ende von docs/ANLEITUNG.md. */
+  KP.NEU = [
+    { stand: '03.12.2026, Abend', titel: 'Vertraulichkeit und Filter', x: [
+      'Ein neuer Austritt ist zuerst **noch vertraulich**. Ihn sehen nur Personal, Geschäftsführung, die eingeweihte Teamleitung und der freigegebene Admin. Mit „Jetzt als bekannt markieren“ sehen ihn alle anderen. Siehe [Vertrauliche Austritte](#/anleitung?k=vertraulich).',
+      'Auch ein Wechsel mit neuer Position oder neuem Gehalt und ein Eintritt vor der Unterschrift können vertraulich sein.',
+      'Mitarbeitende sehen auf ihrer Seite „Wer kommt, wer geht“.',
+      '[Personen](#/personen) filterst du nach Unternehmen, Team, Büro und Beschäftigungsart, auch mehrere auf einmal. Sortieren, Gruppieren und „Mehr laden“ sind neu. Vorgänge und Kalender filtern nach Unternehmen und Team.',
+      'Jede Rolle hat ihre eigene kurze Tour.',
+      'Am Handy ist die Woche im Kalender immer eine Liste.',
+      'Unter „Ausstattung je Team“ stehen die Teams nach Unternehmen, mit Suche.',
+      'Bei „Vorgesetzte Person“ und „Pate oder Patin“ stehen nur passende Personen zur Wahl. 40 Stunden im Wechsel stellen von selbst auf Vollzeit.'
+    ] },
+    { stand: '03.12.2026, Nachmittag', titel: 'Stellen, Kalender und Anleitung', x: [
+      '[Stellen](#/stellen) mit Bewerbungen in Spalten, Einschätzung der Teamleitung und Zusage. Aus der Zusage wird ein Entwurf für den Eintritt.',
+      'Die Übersicht hat den Kalender in der Mitte. Gespräche, Feiertage und „Zeit vorschlagen“ sind dazugekommen.',
+      'Checklisten: erst die Phase wählen, dann einstellen. Ausstattung je Team und Geräte je Büro mit Einkaufsliste.',
+      'Diese Anleitung als Seite und als Datei.'
+    ] },
+    { stand: '03.12.2026, Vormittag', titel: 'Rollen und Rechte', x: [
+      'Anmeldung als Demo-Person. Jede Rolle sieht nur, was sie braucht, der Admin nur sein Unternehmen.',
+      'Das Stammdatenblatt zeigt je Rolle nur die erlaubten Angaben.',
+      'Entwürfe liegen unter Vorgänge, du machst genau an der Stelle weiter.'
+    ] },
+    { stand: '02.12.2026', titel: 'Der erste Prototyp', x: [
+      'Eintritt, Austritt und Wechsel mit Zeitplan, Phasen und Pflichtschritten aus dem Gesetz.',
+      'Beschäftigungsarten mit Arbeitszeit und Urlaub. Fragebogen der neuen Person mit Prüfziffern.',
+      'Geräte, Kalender, Jedes Jahr, Tour und Beispieldaten zum Zurücksetzen.'
+    ] }
+  ];
+
   KP.anleitungMarkdown = function (live, stand) {
     function inl(x) { return x.replace(/\[([^\]]+)\]\((#[^)]*)\)/g, function (m, t, h) { return '[' + t + '](' + live + h + ')'; }); }
     var md = ['# Anleitung: Kontor Personal', '', 'Stand: ' + stand + '. Diese Datei entsteht aus `js/anleitung.js`, genau wie die Seite „Anleitung“ im Prototyp. Live: ' + live, ''];
@@ -220,6 +250,8 @@
         else if (t.t === 'frage') md.push('**' + t.f + '**', inl(t.a), '');
       });
     });
+    md.push('<a id="neu"></a>', '', '## Was ist neu', '');
+    KP.NEU.forEach(function (n) { md.push('### ' + n.stand + ': ' + n.titel, ''); n.x.forEach(function (x) { md.push('- ' + inl(x)); }); md.push(''); });
     return md.join('\n');
   };
 })();

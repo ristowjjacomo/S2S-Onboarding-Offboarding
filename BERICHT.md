@@ -16,5 +16,5 @@ Reihenfolge wie vorgegeben. Nach jedem Punkt: testen, committen, pushen, hier ab
 - [x] **Entscheidung 2:** Eigene kurze Tour je Rolle.
 - [x] **Entscheidung 3:** Ausstattung je Team nach Unternehmen gruppiert, mit Suche.
 - [x] **23 Offene Befunde** aus `docs/DURCHGANG.md` beheben oder begründen. Danach neuer Durchgang durch alle Rollen mit Blick auf Vertraulichkeit und Filter.
-- [ ] **24 Feinschliff.** Seite „Was ist neu“ hinter dem Fragezeichen, aus derselben Quelle wie die Anleitung. `docs/DEMO.md` für 20 Minuten. Alle Seiten als Bild streng prüfen.
+- [x] **24 Feinschliff.** Seite „Was ist neu“ hinter dem Fragezeichen, aus derselben Quelle wie die Anleitung. `docs/DEMO.md` für 20 Minuten. Alle Seiten als Bild streng prüfen.
 - [ ] **25 Qualität und Bericht.** Alle Tests, fünf Browser, axe, Chaos, Anleitung. Bilder, Galerie, Anleitung und Durchgang neu. Dieser Bericht und die README. Hintergrundprozesse beenden.
