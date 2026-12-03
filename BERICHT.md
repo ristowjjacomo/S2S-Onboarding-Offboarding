@@ -1,12 +1,26 @@
 # Lauf-Bericht: Großer Lauf „Von vorne bis hinten, produktreif, bereit für Kontor“ · Abschluss
 
-**Stand: 03.12.2026, 09:51 Uhr**
+**Stand: 03.12.2026, 10:57 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 
 ## Kurz gesagt
 
 Alle zehn Etappen sind fertig und gepusht. Nach dem Abschluss kamen deine fünf Entscheidungen: Die vier zur Sicht der Rollen sind umgesetzt, getestet und gepusht (Commit a2132fd). Der Live-Test in Firefox, WebKit, iPhone und Android ist nachgeholt. Der Prototyp ist bereit für den Durchgang mit der Personalabteilung, das ist der nächste Schritt (Entscheidung 5 = a).
+
+## Zweiter Nachtrag: Stammdatenblatt je Rolle (Entscheidung 1 = b)
+
+Umgesetzt und gepusht (Commit b35a408):
+
+- **IT:** sieht auf dem Stammdatenblatt weder Probezeit noch Urlaub, keine private Mailadresse und keine Mobilnummer. Auch im Vorgang unter „Angaben“ steht keine Probezeit mehr. Statt der Kontaktdaten steht der Satz „Private Kontaktdaten sind für deine Rolle nicht sichtbar.“
+- **Teamleitung:** sieht Probezeit und Urlaub, aber keine private Mailadresse und keine Mobilnummer.
+- **Hardware und Lohn:** unverändert, sie sehen alles wie bisher. Dazu gab es keine Entscheidung. Falls Hardware auch weniger sehen soll, ist das dieselbe Liste.
+- **Schalter für die IT:** In `js/app.js` steht `var IT_KONTAKT_ZEIGEN = false;`. Auf `true` gesetzt, sieht die IT Mailadresse und Mobilnummer wieder, Probezeit und Urlaub bleiben verborgen. Ich habe das einmal umgestellt und geprüft: Die IT sah die Kontaktdaten dann wieder. Danach habe ich den Schalter zurückgestellt.
+- `docs/RECHTE.md` und `docs/DURCHGANG.md` sind angepasst. Entscheidung 2 = a: Die sechs offenen Befunde aus dem Durchgang bleiben bis nach dem Durchgang mit der Personalabteilung liegen.
+
+**Tests lokal:** Logik 640 von 640. Formulare 586 von 586 und Fragebogen 266 von 266, beide wieder in allen vier Breiten. Entwürfe 41 von 41, Austritt 16 von 16, Chaos 19 von 19. Neu ist `tests/ablauf/rollen.py`, es prüft je Rolle, was auf dem Stammdatenblatt und im Vorgang steht: 10 von 10. Alle fünf Browser einzeln nacheinander: 433 von 433.
+
+**Live geprüft:** Die Hauptdateien der Live-Seite sind Byte für Byte gleich mit dem Repo. `rollen.py` gegen die Live-Seite in Chrome: 9 von 10. Die eine rote Zeile ist „Keine Fehler in der Konsole“ und kommt vom Schutzprogramm auf dem Testrechner. Alle Prüfungen zur Sicht der Rollen sind live grün. WebKit live, wo das Schutzprogramm nicht eingreift: 87 von 87.
 
 ## Nachtrag: vier Entscheidungen umgesetzt
 
@@ -146,7 +160,7 @@ Geprüft nach dem Push von Commit a2132fd, jeder Browser einzeln nacheinander:
 
 ## Offene Punkte
 
-- Sieben Befunde aus dem Durchgang sind nicht behoben. Sie stehen in `docs/DURCHGANG.md` unter „Offen geblieben“.
+- Sechs Befunde aus dem Durchgang sind nicht behoben. Sie stehen in `docs/DURCHGANG.md` unter „Offen geblieben“ und kommen nach dem Durchgang mit der Personalabteilung dran (Entscheidung 2 = a).
 - Die Liste, auf welche Schritte IT, Hardware und Lohn warten, ist meine Festlegung und noch nicht von der Personalabteilung bestätigt.
 - Die Tour ist für alle Rollen die von Personal.
 - Hinweise an Schritten sprechen immer Personal an, auch wenn eine andere Rolle sie liest.
@@ -174,12 +188,9 @@ Geprüft nach dem Push von Commit a2132fd, jeder Browser einzeln nacheinander:
 
 ## Entscheidungen für dich
 
-Die fünf Entscheidungen aus dem Abschlussbericht sind getroffen (1 = b, 2 = b, 3 = b, 4 = b, 5 = a) und umgesetzt. Neu offen:
+Die zwei Entscheidungen aus dem letzten Nachtrag sind getroffen (1 = b, 2 = a), 1 ist umgesetzt. Offen bleibt eine kleine Frage:
 
-1. **Was sehen IT und Teamleitung auf dem Stammdatenblatt?** Dort stehen Probezeit-Ende, Urlaubstage, private Mailadresse und Mobilnummer offen.
+1. **Soll Hardware auf dem Stammdatenblatt weniger sehen?** Hardware sieht heute Probezeit, Urlaub, private Mailadresse und Mobilnummer.
    1. So lassen (so gebaut).
-   2. Für die IT ausblenden, für die Teamleitung nur Probezeit-Ende und Urlaub zeigen (meine Empfehlung).
-   3. Für beide ausblenden.
-2. **Die sieben offenen Befunde:**
-   1. Erst nach dem Durchgang mit der Personalabteilung angehen, zusammen mit deren Rückmeldungen (meine Empfehlung).
-   2. Jetzt beheben, vor dem Durchgang.
+   2. Wie die IT, nur mit Kontaktdaten, weil Hardware beim Versand nach Hause die Person erreichen muss (meine Empfehlung).
+   3. Wie die IT, ganz ohne.

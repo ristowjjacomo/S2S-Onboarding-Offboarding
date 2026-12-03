@@ -1,6 +1,6 @@
 # Kontor Personal · Klick-Prototyp für Eintritt, Austritt und Wechsel
 
-**Bericht vom 03.12.2026, 09:51 Uhr**
+**Bericht vom 03.12.2026, 10:57 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 **Galerie mit allen Seiten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/docs/screenshots/
@@ -31,7 +31,9 @@ Der große Lauf „Von vorne bis hinten“ ist abgeschlossen, alle zehn Etappen 
 
 ## Neu in dieser Sitzung
 
-Vier Entscheidungen des Projektleiters sind umgesetzt:
+Auf dem Stammdatenblatt sieht die IT weder Probezeit und Urlaub noch private Kontaktdaten, die Teamleitung keine privaten Kontaktdaten. Ein Schalter in `js/app.js` (`IT_KONTAKT_ZEIGEN`) blendet die Kontaktdaten für die IT mit einer Zeile wieder ein.
+
+Vorher am selben Tag umgesetzt:
 
 1. IT, Hardware und Lohn sehen im Zeitplan, auf der Übersicht und im Kalender nur eigene Schritte und die, auf die sie warten.
 2. Für Lohn sind Anschrift und Notfallkontakt verdeckt und einzeln aufdeckbar.
@@ -58,16 +60,15 @@ Lokal, nach der letzten Änderung am Code:
 | Prüfung | Ergebnis |
 |---|---|
 | Logik-Tests | 640 von 640 |
-| Formulare (`tests/ablauf/formulare.py`) | 202 von 202 |
-| Fragebogen (`tests/ablauf/fragebogen.py`) | 134 von 134 |
+| Formulare, vier Breiten (`tests/ablauf/formulare.py`) | 586 von 586 |
+| Fragebogen, vier Breiten (`tests/ablauf/fragebogen.py`) | 266 von 266 |
 | Entwürfe (`tests/ablauf/entwuerfe.py`) | 41 von 41 |
 | Austritt (`tests/ablauf/austritt.py`) | 16 von 16 |
+| Rollen (`tests/ablauf/rollen.py`) | 10 von 10 |
 | Chaos, 250 Aktionen je Rolle (`tests/ablauf/chaos.py`) | 19 von 19 |
 | Chrome, Firefox, WebKit, iPhone, Android (`tests/ablauf/browser.py`) | 433 von 433 |
 
-Formulare und Fragebogen liefen zuletzt in einer Breite. In vier Breiten liefen sie vor der letzten Änderung: 586 von 586 und 266 von 266.
-
-Live-Seite nach dem letzten Push, jeder Browser einzeln:
+Live-Seite nach dem Push der vier Entscheidungen, jeder Browser einzeln. Nach der letzten Änderung am Stammdatenblatt live geprüft: Rollen-Test in Chrome 9 von 10 (rot nur die Konsole, Schutzprogramm), WebKit 87 von 87.
 
 | Browser | Live | Lokal |
 |---|---|---|
@@ -85,7 +86,7 @@ Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjaco
 
 ## Offen
 
-- Sieben Befunde aus dem Durchgang, siehe `docs/DURCHGANG.md`.
+- Sechs Befunde aus dem Durchgang, siehe `docs/DURCHGANG.md`. Sie werden nach dem Durchgang mit der Personalabteilung angegangen.
 - Der Durchgang mit der Personalabteilung steht aus.
 - Rollen sind eine Ansicht und kein Schutz. In Kontor regelt das die Anmeldung.
 - Die Angaben aus dem Fragebogen liegen im Prototyp im Browser. In Kontor gehören sie nach Kenjo.
@@ -95,7 +96,7 @@ Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjaco
 ## Nächste Schritte
 
 1. Durchgang mit der Personalabteilung am Prototyp, danach die Abnahme.
-2. Die zwei neuen Entscheidungen in `BERICHT.md` treffen.
+2. Die offene Frage zu Hardware in `BERICHT.md` beantworten.
 3. Gespräch mit dem Kontor-Entwickler über `docs/KONTOR-EINBAU.md`, dann der Einbau in Stufen.
 
 ## Aufbau
@@ -126,6 +127,7 @@ Kein Build-Schritt und keine Abhängigkeiten. Die Tests in `tests/ablauf/` brauc
 
 ## Verlauf
 
+- **03.12.2026, 10:57 Uhr:** Stammdatenblatt je Rolle: IT ohne Probezeit, Urlaub und privaten Kontakt, Teamleitung ohne privaten Kontakt, Schalter für die IT.
 - **03.12.2026, 09:51 Uhr:** Vier Entscheidungen zur Sicht der Rollen umgesetzt, Live-Test in allen fünf Browsern nachgeholt.
 - **03.12.2026, 09:15 Uhr:** Großer Lauf abgeschlossen, Etappen 4 bis 10: Entwürfe, Marktrecherche, S2S-Look, Rechte und Kontor-Dokumente, Durchgang mit Testpersonen, alle Browser, neue Bilder.
 - **02.12.2026, 22:55 Uhr:** Großer Lauf „Von vorne bis hinten“, Etappen 1 bis 3: Ausrichtung und freie Reihenfolge, Beschäftigungsarten mit Arbeitszeit und Urlaub, Fragebogen der neuen Person.
