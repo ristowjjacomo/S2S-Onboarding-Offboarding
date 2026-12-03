@@ -15,6 +15,7 @@ Den ganzen fachlichen Hintergrund findest du in `BRIEFING.md`, die Originale (Tr
 4. **Öffentlich vs. privat:** `BRIEFING.md` und die Ordner `referenz/` und `quellen/` stehen in `.gitignore` und werden nie committet, weil dort echte Namen vorkommen.
 5. **Kein Build-Schritt.** Reines HTML, CSS und JavaScript, keine Abhängigkeiten. Die Schrift liegt lokal in `assets/fonts/`, die Seite macht keine einzige externe Anfrage. `index.html` muss per Doppelklick und auf GitHub Pages laufen.
 6. **Nach jeder Änderung** `git add`, `commit` und `push` auf `main`. GitHub Pages aktualisiert sich dann von selbst.
+7. **Anleitung:** Nach jeder Änderung an Abläufen oder Oberfläche `docs/ANLEITUNG.md` und die Seite Anleitung aktualisieren, inklusive Screenshots.
 
 ## Technik
 - Struktur:

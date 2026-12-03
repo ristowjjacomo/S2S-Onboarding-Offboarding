@@ -1424,3 +1424,8 @@ input { text-overflow: ellipsis; }
   .stufe.jetzt .stufe-text > :not(small) { white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.2; text-align: left; }
   .stufe.jetzt .stufe-text small { display: none; }
 }
+
+/* Feedback 03.12.2026: Stunden je Tag gleichmäßig verteilen, Schultage markieren */
+.jetag [data-akt="verteilen"] { margin-top: 10px; }
+.jetag-feld small { font-size: 11px; font-weight: 600; color: var(--akzent-text); background: var(--akzent-weich); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+.jetag .hinweis.achtung { color: var(--warn-text); }

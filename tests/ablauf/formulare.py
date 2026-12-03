@@ -183,7 +183,7 @@ klick('.stufe button[data-nr="2"]'); klick('.wahl-knopf', 'Auszubildende'); tipp
 pruef('Azubi: Probezeit bietet 1 bis 4 Monate', liste('.wahl[aria-labelledby="w-e-probezeit"] .wahl-knopf') == ['1 Monat', '2 Monate', '3 Monate', '4 Monate'], liste('.wahl[aria-labelledby="w-e-probezeit"] .wahl-knopf'))
 pruef('Azubi: Hinweis auf Mindestvergütung und Ende der Ausbildung', '764 Euro' in text('form') and '31.08.2030' in text('form'), text('form')[:600])
 pruef('Unter 18 wird am Geburtsdatum erkannt', 'Unter 18 am ersten Tag' in text('form .meldung.warn'), text('form'))
-klick('.stufe button[data-nr="3"]')
+klick('.stufe button[data-nr="3"]'); klick('[data-pfad="e.schulForm"][data-wert="woche"]'); klick('[data-akt=tagUm][data-pfad="e.schultage"][data-wert="2"]')
 pruef('Unter 18: 6 Arbeitstage stehen nicht zur Wahl', len(liste('.schnell[aria-label^="Arbeitstage"] .chip')) == 5, liste('.schnell .chip'))
 tippe('#f-e-stunden', '42'); verlasse('#f-e-stunden')
 pruef('Unter 18: mehr als 40 Std. werden abgelehnt', 'Unter 18 Jahren sind höchstens 40' in text('.feld.hat-fehler'), text('.feld.hat-fehler'))

@@ -904,6 +904,19 @@
     wahr('Andere Eintritte behalten Vertrag und Anmeldung', andere.indexOf('vertrag') >= 0 && andere.indexOf('svAn') >= 0 && andere.indexOf('schuelerEltern') < 0);
   })();
 
+  gruppe('Feedback 3: Berufsschule');
+  (function () {
+    var dd = KP.beispieldaten();
+    function plan(form) {
+      var p = { id: 910, vorname: 'Ole', nachname: 'Beispiel', typ: 'Mitarbeiter', art: 'azubi', unternehmen: 'Nordlicht', team: 'Development', land: 'Germany', modell: 'Office', buero: 'Wismar', eintritt: '2027-08-02', probezeit: 4, stunden: 40, geburt: '2008-01-10', schulForm: form };
+      return L.aufgaben(dd, { id: 910, art: 'Eintritt', pid: 910, datum: '2027-08-02', d: { geraet: 'Kein Gerät' }, done: {}, verlauf: [] }, p, H).map(function (t) { return t.key; });
+    }
+    wahr('„Weiß ich noch nicht“ bringt eine Erinnerung in den Zeitplan', plan('offen').indexOf('schulForm') >= 0);
+    wahr('Bei Blockunterricht keine solche Erinnerung', plan('block').indexOf('schulForm') < 0);
+    wahr('Bei jeder Woche keine solche Erinnerung', plan('woche').indexOf('schulForm') < 0);
+    wahr('Die Erinnerung zur Anmeldung bleibt immer', plan('block').indexOf('berufsschule') >= 0);
+  })();
+
   gruppe('Speicher');
   (function () {
     var S = KP.speicher, alt = S.browserAdapter(), m = S.merkAdapter({ a: '1' });

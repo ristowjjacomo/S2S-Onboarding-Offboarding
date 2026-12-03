@@ -101,7 +101,7 @@
   /* ---------- Zustand der Oberfläche ---------- */
   function leerE() {
     return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', geburt: '', art: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40, erlaubnis: '',
-      tageZahl: 5, verteilung: 'frei', tage: [], jeTagAn: false, jeTag: {}, urlaub: 30, beruf: '', dauer: 36, schultage: [], praktikumArt: '', schule: '', schulKontakt: '',
+      tageZahl: 5, verteilung: 'frei', tage: [], jeTagAn: false, jeTag: {}, urlaub: 30, beruf: '', dauer: 36, schultage: [], schulForm: '', schulTageZahl: 0, blockWochen: '', blockStart: '', jeTagEigen: false, praktikumArt: '', schule: '', schulKontakt: '',
       unternehmen: '', team: '', position: '', chef: 0, land: 'Germany', modell: '', buero: '',
       geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Dockingstation': false, 'Maus und Tastatur': true }, software: '',
       buddy: 0, startZeit: '09:00', notiz: '', doppeltOk: false };
@@ -874,7 +874,7 @@
         '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', p.austritt ? L.de(p.austritt) : ''],
           !zeigtAngabe('probezeit') ? null : ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std.' + (R.artVon(p, vollzeit()) === 'teilzeit' ? ', ' + R.prozent(p.stunden, vollzeit()) + ' % von Vollzeit' : '')], ['Arbeitstage', R.verteilungText({ tageZahl: tageVon(p), verteilung: p.verteilung, tage: p.tage })],
           R.angestellt(R.artVon(p, vollzeit())) && zeigtAngabe('urlaub') ? ['Urlaub im Jahr', R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + ', in ' + urlaubsJahr(p) + ': ' + R.urlaubText(R.urlaubImJahr({ jahr: urlaubsJahr(p), eintritt: p.eintritt, austritt: p.austritt || '', vertrag5: p.urlaub || urlaubStandard(), tageZahl: tageVon(p), geburt: p.geburt }).tage)] : null,
-          p.beruf ? ['Ausbildung', p.beruf + (p.ausbildungBis ? ', bis ' + L.de(p.ausbildungBis) : '')] : null, p.schultage && p.schultage.length ? ['Berufsschule', R.tageText(p.schultage)] : null,
+          p.beruf ? ['Ausbildung', p.beruf + (p.ausbildungBis ? ', bis ' + L.de(p.ausbildungBis) : '')] : null, p.schulForm || (p.schultage && p.schultage.length) ? ['Berufsschule', schulText({ schulForm: p.schulForm || 'woche', schultage: p.schultage || [], blockWochen: p.blockWochen, blockStart: p.blockStart, schulTageZahl: (p.schultage || []).length })] : null,
           R.unter18(p.geburt, HEUTE) ? ['Jugendarbeitsschutz', 'unter 18 bis ' + L.de(L.plusTage(R.achtzehnAm(p.geburt), -1))] : null,
           ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gilt bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard'], ['Immatrikulation', p.typ === 'Werkstudent' ? 'Bescheinigung ' + immaText(p) : '']]) + '</section>' +
         (fbRec(p.id) ? '' : '<section class="karte polster kenjo"><h2>' + icon('schloss') + 'Bleibt in Kenjo</h2><p class="unter">Diese Daten speichert Kontor nicht. Sie bleiben dort, wo sie heute schon liegen.</p><ul class="kenjo-liste">' + LISTEN.kenjo.map(function (k) { return '<li>' + icon('schloss') + esc(k) + '</li>'; }).join('') + '</ul>' +
@@ -952,7 +952,7 @@
   /* ---------- Seite: Neuer Eintritt ---------- */
   var ERLAUBNIS = { nein: 'nicht nötig', ja: 'nötig, wird geprüft', offen: 'noch unklar, wird geprüft' };
   var E_NAMEN = ['Person', 'Vertrag', 'Arbeitszeit', 'Zuordnung', 'Ausstattung', 'Erster Tag', 'Prüfen'];
-  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil', 'geburt'], 2: ['art', 'eintritt', 'beruf', 'dauer', 'praktikumArt', 'befristetBis', 'probezeit', 'erlaubnis'], 3: ['stunden', 'tageZahl', 'tage', 'jeTag', 'urlaub'], 4: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero'], 5: ['software'], 6: ['buddy', 'notiz'], 7: [] };
+  var E_FELDER = { 1: ['vorname', 'nachname', 'doppelt', 'privatMail', 'mobil', 'geburt'], 2: ['art', 'eintritt', 'beruf', 'dauer', 'praktikumArt', 'befristetBis', 'probezeit', 'erlaubnis'], 3: ['schulForm', 'blockWochen', 'blockStart', 'schultage', 'stunden', 'tageZahl', 'tage', 'jeTag', 'urlaub'], 4: ['unternehmen', 'team', 'position', 'chef', 'land', 'modell', 'buero'], 5: ['software'], 6: ['buddy', 'notiz'], 7: [] };
   function eDoppelt() {
     var e = ui.e;
     if (!L.sauber(e.vorname) || !L.sauber(e.nachname)) return null;
@@ -979,7 +979,11 @@
       praktikumArt: e.art === 'praktikum' && !e.praktikumArt ? 'Bitte wähle, ob das Praktikum vorgeschrieben oder freiwillig ist. Davon hängt der Mindestlohn ab.' : '',
       probezeit: e.art && !R.probezeitOk(e.art, e.probezeit) ? (e.art === 'azubi' ? 'In der Ausbildung dauert die Probezeit 1 bis 4 Monate. Bitte wähle eine davon.' : 'Bitte wähle eine Probezeit.') : '',
       tageZahl: vp.feld === 'tageZahl' ? vp.text : '',
-      tage: vp.feld === 'tage' ? vp.text : '',
+      tage: vp.feld === 'tage' ? vp.text : schulTagFehlt(e),
+      schulForm: e.art === 'azubi' && !e.schulForm ? 'Bitte wähle, wie die Berufsschule läuft. „Weiß ich noch nicht“ ist auch in Ordnung.' : '',
+      blockWochen: e.art === 'azubi' && e.schulForm === 'block' && e.blockWochen !== '' && e.blockWochen !== null && !(e.blockWochen >= 1 && e.blockWochen <= 12 && e.blockWochen === Math.round(e.blockWochen)) ? 'Bitte trage 1 bis 12 ganze Wochen ein oder lass das Feld leer.' : '',
+      blockStart: e.art === 'azubi' && e.schulForm === 'block' && e.blockStart && !L.gueltig(e.blockStart) ? 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.' : '',
+      schultage: e.art === 'azubi' && e.schulForm === 'woche' && e.schultage.length > (e.schulTageZahl || 2) ? 'Es sind ' + e.schultage.length + ' Tage gewählt, vereinbart ' + (e.schulTageZahl === 1 ? 'ist einer' : 'sind ' + (e.schulTageZahl || 2)) + '. Bitte wähle einen ab.' : '',
       jeTag: vp.feld === 'jeTag' ? vp.text : '',
       urlaub: !R.angestellt(e.art) ? '' : (!(e.urlaub >= 1) ? 'Bitte trage die Urlaubstage aus dem Vertrag ein.' : (e.urlaub < 20 ? 'Das Gesetz verlangt bei einer 5-Tage-Woche mindestens 20 Tage. Bitte trage 20 oder mehr ein.' : (e.urlaub > 60 ? 'Mehr als 60 Tage sind ungewöhnlich. Bitte prüfe die Zahl.' : (e.urlaub * 2 !== Math.round(e.urlaub * 2) ? 'Bitte trage ganze oder halbe Tage ein.' : '')))),
       vorname: nameFehler(e.vorname, 'Vornamen'),
@@ -1002,6 +1006,29 @@
       buddy: werFehler(e.buddy),
       notiz: zuLang(e.notiz, 300, 'Die Notiz')
     };
+  }
+  /* Schultage zählen als Arbeitszeit. Bei festen Tagen muss jeder Schultag unter den Arbeitstagen sein. */
+  function schulTage(e) { return e.art === 'azubi' && e.schulForm === 'woche' ? e.schultage : []; }
+  function schulTagFehlt(e) {
+    if (e.verteilung !== 'fest' || !e.tage.length) return '';
+    var fehlt = schulTage(e).filter(function (t) { return e.tage.indexOf(t) < 0; });
+    return fehlt.length ? 'Der Schultag ' + R.WOCHENTAGE.filter(function (t) { return fehlt.indexOf(t.k) >= 0; }).map(function (t) { return t.name; }).join(' und ') + ' fehlt bei den Arbeitstagen. Schultage zählen als Arbeitszeit. Bitte wähle ihn mit aus.' : '';
+  }
+  function schulText(e) {
+    if (e.schulForm === 'block') return 'Blockunterricht' + (e.blockWochen ? ', ' + e.blockWochen + (Number(e.blockWochen) === 1 ? ' Woche' : ' Wochen') + ' am Stück' : '') + (L.gueltig(e.blockStart) ? ', erster Block ab ' + L.de(e.blockStart) : '');
+    if (e.schulForm === 'woche') return 'Jede Woche' + (e.schultage.length ? ', ' + R.tageText(e.schultage) : (e.schulTageZahl ? ', ' + e.schulTageZahl + (e.schulTageZahl === 1 ? ' Tag' : ' Tage') : ''));
+    if (e.schulForm === 'offen') return 'Noch offen, im Zeitplan steht eine Erinnerung';
+    return '';
+  }
+  /* Verteilt die Wochenstunden neu, solange niemand eigene Stunden je Tag eingetragen hat. */
+  function eAutoVerteilen() { var e = ui.e; if (e.verteilung === 'fest' && e.jeTagAn && !e.jeTagEigen) e.jeTag = L.verteile(e.stunden, e.tage, schulTage(e)); }
+  function schulFelder(e, F) {
+    return wahl({ label: 'Wie läuft die Berufsschule?', pfad: 'e.schulForm', wert: e.schulForm, pflicht: true, karten: true, fehler: F.schulForm, optionen: [{ w: 'block', t: 'Blockunterricht', text: 'Mehrere Wochen am Stück in der Schule' }, { w: 'woche', t: 'Jede Woche', text: 'Ein oder zwei feste Schultage' }, { w: 'offen', t: 'Weiß ich noch nicht', text: 'Dann erinnert dich der Zeitplan' }], hinweis: 'Das klärst du am besten zuerst. Davon hängt ab, wie die Stunden verteilt werden.' }) +
+      (e.schulForm === 'block' ? feld({ label: 'Wochen je Block', pfad: 'e.blockWochen', wert: e.blockWochen || '', typ: 'number', zahl: true, fehler: F.blockWochen, platz: 'z. B. 2', mehr: ' min="1" max="12" step="1" inputmode="numeric"', hinweis: F.blockWochen ? '' : 'In Wismar sind es oft rund 2 Wochen am Stück. Es reicht zu wissen, dass es Block ist.' }) +
+        feld({ label: 'Beginn des ersten Blocks', pfad: 'e.blockStart', wert: e.blockStart, typ: 'date', fehler: F.blockStart, mehr: L.gueltig(e.eintritt) ? ' min="' + e.eintritt + '"' : '' }) : '') +
+      (e.schulForm === 'woche' ? wahl({ label: 'Wie viele Schultage pro Woche?', pfad: 'e.schulTageZahl', wert: e.schulTageZahl, zahl: true, optionen: [{ w: 1, t: '1 Tag' }, { w: 2, t: '2 Tage' }] }) +
+        tageWahl({ label: 'An welchen Tagen?', pfad: 'e.schultage', wert: e.schultage, fehler: F.schultage, hinweis: F.schultage ? '' : 'Schultage zählen als Arbeitszeit. Ein langer Schultag zählt wie ein durchschnittlicher Arbeitstag.' }) : '') +
+      (e.schulForm === 'offen' ? '<div class="feld breit"><div class="meldung info">' + icon('info') + '<span>In Ordnung. Im Zeitplan steht dann eine Erinnerung für dich, das mit der Schule zu klären.</span></div></div>' : '');
   }
   function eStufeOk(n) { var f = eFehler(); return E_FELDER[n].every(function (k) { return !f[k]; }); }
   /* Räumt Eingaben auf: Leerzeichen am Rand weg, Mobilnummer mit Ländervorwahl. */
@@ -1067,6 +1094,7 @@
       var uE = uJ && L.gueltig(e.eintritt) ? R.urlaubImJahr({ jahr: jahrE, eintritt: e.eintritt, austritt: e.befristet && L.gueltig(e.befristetBis) ? e.befristetBis : '', vertrag5: e.urlaub, tageZahl: e.tageZahl, geburt: e.geburt }) : null;
       var vp3 = R.verteilungPruefung({ stunden: e.stunden, tageZahl: e.tageZahl, verteilung: 'frei', unter18: u18b });
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Arbeitszeit</h2><p class="unter">Stunden, Arbeitstage und Urlaub. Den Urlaubsanspruch rechnet Kontor gleich mit aus.</p><div class="felder">' +
+        (e.art === 'azubi' ? schulFelder(e, F) : '') +
         feld({ label: 'Wochenstunden', pfad: 'e.stunden', wert: e.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, platz: 'z. B. ' + R.standardStunden(e.art, vz), mehr: ' min="1" max="48" step="0.5" inputmode="decimal"',
           schnell: e.art ? schnell('e.stunden', R.stundenVorschlaege(e.art, vz), e.stunden, 'Std.', 'Wochenstunden schnell wählen') : '', hinweis: F.stunden ? '' : esc(e.art ? R.stundenHinweis(e.art, e.stunden, { vollzeit: vz, jahr: jahrE }) : 'Wähle zuerst im Schritt „Vertrag“ die Beschäftigungsart. Dann schlägt Kontor passende Stunden vor.') }) +
         feld({ label: 'Arbeitstage pro Woche', pfad: 'e.tageZahl', wert: e.tageZahl || '', typ: 'number', zahl: true, pflicht: true, fehler: F.tageZahl, mehr: ' min="1" max="6" step="1" inputmode="numeric"', schnell: schnell('e.tageZahl', u18b ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6], e.tageZahl, '', 'Arbeitstage schnell wählen'),
@@ -1074,9 +1102,9 @@
         wahl({ label: 'Wie sind die Tage verteilt?', pfad: 'e.verteilung', wert: e.verteilung, karten: true, optionen: [{ w: 'fest', t: 'Feste Tage', text: 'Immer dieselben Wochentage' }, { w: 'frei', t: 'Frei verteilt', text: 'Die Tage wechseln, die Zahl bleibt' }] }) +
         (e.verteilung === 'fest' ? tageWahl({ label: 'An welchen Tagen?', pfad: 'e.tage', wert: e.tage, pflicht: true, fehler: F.tage, hinweis: F.tage ? '' : (e.tage.length ? esc(R.verteilungText(e)) + '.' : '') }) +
           '<div class="feld breit"><div class="wahl"><button type="button" class="wahl-knopf' + (e.jeTagAn ? ' an' : '') + '" aria-pressed="' + !!e.jeTagAn + '" data-akt="umschalten" data-pfad="e.jeTagAn"><span class="wahl-titel">' + icon(e.jeTagAn ? 'haken' : 'plus') + 'Stunden je Tag festlegen</span></button></div></div>' +
-          (e.jeTagAn ? '<div class="feld breit jetag' + (F.jeTag ? ' hat-fehler' : '') + '"><div class="jetag-reihe">' + R.WOCHENTAGE.filter(function (t) { return e.tage.indexOf(t.k) >= 0; }).map(function (t) { return '<label class="jetag-feld"><span>' + t.name + '</span><input type="number" data-feld="e.jeTag.' + t.k + '" data-typ="zahl" value="' + esc(e.jeTag[t.k] || '') + '" min="0.5" max="10" step="0.5" inputmode="decimal" placeholder="Std."' + (F.jeTag ? ' aria-invalid="true"' : '') + '></label>'; }).join('') + '</div>' +
-            (F.jeTag ? '<p class="fehler">' + icon('warn') + '<span>' + esc(F.jeTag) + '</span></p>' : '<p class="hinweis">Zusammen müssen die Tage ' + R.zahlText(e.stunden) + ' Std. ergeben.</p>') + '</div>' : '') : '') +
-        (e.art === 'azubi' ? tageWahl({ label: 'Berufsschultage', pfad: 'e.schultage', wert: e.schultage, hinweis: 'Wenn du sie schon kennst. Die Zeit in der Berufsschule zählt als Arbeitszeit.' }) : '') +
+          (e.jeTagAn ? '<div class="feld breit jetag' + (F.jeTag ? ' hat-fehler' : '') + '"><div class="jetag-reihe">' + R.WOCHENTAGE.filter(function (t) { return e.tage.indexOf(t.k) >= 0; }).map(function (t) { return '<label class="jetag-feld"><span>' + t.name + (schulTage(e).indexOf(t.k) >= 0 ? ' <small>Schule</small>' : '') + '</span><input type="number" data-feld="e.jeTag.' + t.k + '" data-typ="zahl" value="' + esc(e.jeTag[t.k] || '') + '" min="0.5" max="10" step="0.5" inputmode="decimal" placeholder="Std."' + (F.jeTag ? ' aria-invalid="true"' : '') + '></label>'; }).join('') + '</div>' +
+            (F.jeTag ? '<p class="fehler">' + icon('warn') + '<span>' + esc(F.jeTag) + '</span></p>' : (e.jeTagEigen && e.stunden > 0 && Math.abs(L.summeJeTag(e.jeTag, e.tage) - e.stunden) > 0.001 ? '<p class="hinweis achtung">Die Tage ergeben zusammen ' + R.zahlText(L.summeJeTag(e.jeTag, e.tage)) + ' Std., vereinbart sind ' + R.zahlText(e.stunden) + ' Std.</p>' : '<p class="hinweis">Zusammen müssen die Tage ' + R.zahlText(e.stunden) + ' Std. ergeben.' + (e.jeTagEigen ? '' : ' Solange du nichts selbst einträgst, verteilt Kontor die Stunden gleichmäßig.') + '</p>')) +
+            '<button type="button" class="btn sekundaer klein" data-akt="verteilen">' + icon('reset') + 'Gleichmäßig verteilen</button></div>' : '') : '') +
         (mitUrlaub ? feld({ label: 'Urlaubstage im Jahr bei einer 5-Tage-Woche', pfad: 'e.urlaub', wert: e.urlaub || '', typ: 'number', zahl: true, pflicht: true, fehler: F.urlaub, breit: true, mehr: ' min="20" max="60" step="0.5" inputmode="decimal"', schnell: schnell('e.urlaub', [24, 25, 28, 30], e.urlaub, 'Tage', 'Urlaubstage schnell wählen'), hinweis: F.urlaub ? '' : 'So steht es im Vertrag. Kontor rechnet auf die Arbeitstage um. ' + wort('urlaub', 'Wie wird gerechnet?') }) : '') +
         '</div>' + (uJ && !F.urlaub && !F.tageZahl ? '<div class="rechnung" id="urlaub-rechnung"><div class="rechnung-zahl"><strong>' + R.zahlText(uJ.jahresurlaub) + '</strong><span>Urlaubstage im vollen Jahr</span></div><div class="rechnung-text"><p>' +
           (e.tageZahl === 5 ? 'Bei 5 Arbeitstagen gilt der Vertrag unverändert.' : R.zahlText(e.urlaub) + ' Tage bei 5 Tagen, umgerechnet auf ' + e.tageZahl + (e.tageZahl === 1 ? ' Arbeitstag' : ' Arbeitstage') + ' pro Woche.') + ' Gesetzliches Minimum: ' + R.zahlText(uJ.minimum) + ' Tage.' + (u18b ? ' Für unter 18-Jährige liegt es höher.' : '') + '</p>' +
@@ -1109,7 +1137,7 @@
       var bloecke = [
         ['Person', 1, [fehltWert('Name', e.vorname && e.nachname ? (e.vorname + ' ' + e.nachname).trim() : ''), fehltWert('Private E-Mail-Adresse', e.privatMail), ['Mobilnummer', e.mobil || 'keine'], e.geburt || e.art === 'azubi' ? fehltWert('Geburtsdatum', L.gueltig(e.geburt) ? L.de(e.geburt) + (R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE) ? ', unter 18 am ersten Tag' : '') : '') : null]],
         ['Vertrag', 2, [fehltWert('Beschäftigungsart', R.artName(e.art) + (e.art ? ' (Kontor-Typ ' + e.typ + ')' : '')), e.art === 'azubi' ? fehltWert('Ausbildungsberuf', e.beruf) : null, e.art === 'azubi' ? ['Dauer', (e.dauer / 12 + ' Jahre').replace('.', ',') + (L.gueltig(e.eintritt) ? ', bis ' + L.de(R.ausbildungsEnde(e.eintritt, e.dauer)) : '')] : null, e.art === 'praktikum' ? fehltWert('Art des Praktikums', e.praktikumArt === 'pflicht' ? 'Pflichtpraktikum' : (e.praktikumArt ? 'freiwillig' : '')) : null, fehltWert('Erster Tag', L.gueltig(e.eintritt) ? L.lang(e.eintritt) : ''), ['Befristung', e.befristet ? (L.gueltig(e.befristetBis) ? 'bis ' + L.de(e.befristetBis) : 'befristet, das Ende fehlt noch') : 'unbefristet'], ['Probezeit', e.probezeit ? e.probezeit + ' Monate' + (probeEnde ? ', bis ' + probeEnde : '') : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[e.erlaubnis] || '']]],
-        ['Arbeitszeit', 3, [fehltWert('Wochenstunden', e.stunden ? R.zahlText(e.stunden) + ' Std.' + (e.art === 'teilzeit' ? ', ' + R.prozent(e.stunden, vollzeit()) + ' %' : '') : ''), fehltWert('Arbeitstage', R.verteilungText(e)), R.angestellt(e.art) ? fehltWert('Urlaub', e.urlaub >= 20 && e.tageZahl >= 1 ? R.urlaubText(R.urlaubJahr(e.urlaub, e.tageZahl)) + ' im Jahr' + (L.gueltig(e.eintritt) ? ', im Eintrittsjahr ' + R.urlaubText(R.urlaubImJahr({ jahr: Number(e.eintritt.slice(0, 4)), eintritt: e.eintritt, austritt: e.befristet && L.gueltig(e.befristetBis) ? e.befristetBis : '', vertrag5: e.urlaub, tageZahl: e.tageZahl, geburt: e.geburt }).tage) : '') : '') : null, e.art === 'azubi' && e.schultage.length ? ['Berufsschule', R.tageText(e.schultage)] : null]],
+        ['Arbeitszeit', 3, [fehltWert('Wochenstunden', e.stunden ? R.zahlText(e.stunden) + ' Std.' + (e.art === 'teilzeit' ? ', ' + R.prozent(e.stunden, vollzeit()) + ' %' : '') : ''), fehltWert('Arbeitstage', R.verteilungText(e)), R.angestellt(e.art) ? fehltWert('Urlaub', e.urlaub >= 20 && e.tageZahl >= 1 ? R.urlaubText(R.urlaubJahr(e.urlaub, e.tageZahl)) + ' im Jahr' + (L.gueltig(e.eintritt) ? ', im Eintrittsjahr ' + R.urlaubText(R.urlaubImJahr({ jahr: Number(e.eintritt.slice(0, 4)), eintritt: e.eintritt, austritt: e.befristet && L.gueltig(e.befristetBis) ? e.befristetBis : '', vertrag5: e.urlaub, tageZahl: e.tageZahl, geburt: e.geburt }).tage) : '') : '') : null, e.art === 'azubi' ? fehltWert('Berufsschule', schulText(e)) : null]],
         ['Zuordnung', 4, [fehltWert('Unternehmen', e.unternehmen), fehltWert('Team', e.team), ['Position', e.position || 'nicht angegeben'], ['Vorgesetzte Person', e.chef ? L.name(d, e.chef) : 'noch offen'], ['Land', landT(e.land)], fehltWert('Arbeitsmodell', e.modell + (e.buero ? ', Büro ' + e.buero : ''))]],
         ['Ausstattung', 5, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
         ['Erster Tag', 6, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
@@ -1219,7 +1247,7 @@
   var X_REIHE = ['pid', 'datum', 'position', 'chef', 'modell', 'buero', 'stunden', 'tageZahl', 'nichts'];
   /* Der heutige Wert einer Person. Art und Arbeitstage leiten wir ab, wenn sie noch nicht gespeichert sind. */
   function xHeute(p, k) { return k === 'art' ? R.artVon(p, vollzeit()) : (k === 'tageZahl' ? tageVon(p) : (k === 'stunden' ? Number(p.stunden) || 0 : (p[k] || (k === 'chef' ? 0 : '')))); }
-  var E_LABEL = { vorname: 'Vorname', nachname: 'Nachname', doppelt: 'Gleicher Name', privatMail: 'Private E-Mail-Adresse', mobil: 'Mobilnummer', geburt: 'Geburtsdatum', art: 'Beschäftigungsart', beruf: 'Ausbildungsberuf', dauer: 'Dauer der Ausbildung', praktikumArt: 'Art des Praktikums', probezeit: 'Probezeit', tageZahl: 'Arbeitstage pro Woche', tage: 'Feste Arbeitstage', jeTag: 'Stunden je Tag', urlaub: 'Urlaubstage', eintritt: 'Erster Arbeitstag', stunden: 'Wochenstunden', befristetBis: 'Befristet bis', erlaubnis: 'Arbeitserlaubnis', unternehmen: 'Unternehmen', team: 'Team', position: 'Position', chef: 'Vorgesetzte Person', land: 'Land', modell: 'Arbeitsmodell', buero: 'Büro', software: 'Besondere Programme', buddy: 'Pate oder Patin', notiz: 'Notiz' };
+  var E_LABEL = { schulForm: 'Berufsschule', blockWochen: 'Wochen je Block', blockStart: 'Beginn des ersten Blocks', schultage: 'Schultage', vorname: 'Vorname', nachname: 'Nachname', doppelt: 'Gleicher Name', privatMail: 'Private E-Mail-Adresse', mobil: 'Mobilnummer', geburt: 'Geburtsdatum', art: 'Beschäftigungsart', beruf: 'Ausbildungsberuf', dauer: 'Dauer der Ausbildung', praktikumArt: 'Art des Praktikums', probezeit: 'Probezeit', tageZahl: 'Arbeitstage pro Woche', tage: 'Feste Arbeitstage', jeTag: 'Stunden je Tag', urlaub: 'Urlaubstage', eintritt: 'Erster Arbeitstag', stunden: 'Wochenstunden', befristetBis: 'Befristet bis', erlaubnis: 'Arbeitserlaubnis', unternehmen: 'Unternehmen', team: 'Team', position: 'Position', chef: 'Vorgesetzte Person', land: 'Land', modell: 'Arbeitsmodell', buero: 'Büro', software: 'Besondere Programme', buddy: 'Pate oder Patin', notiz: 'Notiz' };
   var A_LABEL = { pid: 'Person', datum: 'Letzter Arbeitstag', austrittArt: 'Art des Austritts', zugriff: 'Wer die Mails weiter liest', dateien: 'Wer die Dateien bekommt' };
   var X_LABEL = { pid: 'Person', datum: 'Gilt ab', position: 'Position', chef: 'Vorgesetzte Person', modell: 'Arbeitsmodell', buero: 'Büro', stunden: 'Wochenstunden', tageZahl: 'Arbeitstage pro Woche', nichts: 'Neue Werte' };
   var FORM = {
@@ -1667,13 +1695,16 @@
     if (pfad === 'e.art') {
       var ea = R.art(wert);
       e.typ = ea ? ea.typ : ''; e.stunden = R.standardStunden(wert, vollzeit()); e.probezeit = ea ? ea.probe : 6;
-      e.tageZahl = wert === 'werkstudent' || wert === 'minijob' ? 2 : 5; e.verteilung = 'frei'; e.tage = []; e.jeTag = {}; e.jeTagAn = false; e.urlaub = urlaubStandard();
+      e.tageZahl = wert === 'werkstudent' || wert === 'minijob' ? 2 : 5; e.verteilung = 'frei'; e.tage = []; e.jeTag = {}; e.jeTagAn = false; e.jeTagEigen = false; e.urlaub = urlaubStandard();
       e.befristet = wert === 'praktikum' || wert === 'schuelerpraktikum' ? true : (wert === 'azubi' ? false : e.befristet);
       if (wert !== 'praktikum') e.praktikumArt = '';
     }
     if (pfad === 'e.tageZahl' && e.verteilung === 'fest' && e.tage.length !== wert) { e.tage = R.tageVorschlag(wert); e.jeTag = {}; }
     if (pfad === 'e.verteilung' && wert === 'fest' && !e.tage.length) e.tage = R.tageVorschlag(e.tageZahl);
     if (pfad === 'x.neu.art') { var xs = R.stundenPruefung(wert, x.neu.stunden, { vollzeit: vollzeit() }); if (!xs.ok) x.neu.stunden = R.standardStunden(wert, vollzeit()); if (x.neu.stunden / (x.neu.tageZahl || 5) > 10) x.neu.tageZahl = 5; }
+    if (/^e\.jeTag\.\d$/.test(pfad)) e.jeTagEigen = true;
+    if (pfad === 'e.schulTageZahl' && e.schultage.length > wert) e.schultage = e.schultage.slice(0, wert);
+    if (['e.stunden', 'e.tageZahl', 'e.tage', 'e.verteilung', 'e.jeTagAn', 'e.schulForm', 'e.schultage', 'e.schulTageZahl'].indexOf(pfad) >= 0) eAutoVerteilen();
     if (pfad === 'e.vorname' || pfad === 'e.nachname') e.doppeltOk = false;
     if (pfad === 'e.modell' && wert === 'Homeoffice') e.buero = '';
     /* Land und Büro gehören zusammen: Passt das Büro nicht mehr, wird es geleert. Gibt es nur eins, ist es gleich gewählt. */
@@ -1870,10 +1901,14 @@
       } });
     },
     fbVerdecken: function (el) { delete ui.fbOffen[el.dataset.pid + ':' + el.dataset.key]; zeichne(); var b = $('ansicht').querySelector('[data-akt="fbZeige"][data-key="' + el.dataset.key + '"]'); if (b) b.focus({ preventScroll: true }); },
+    verteilen: function () {
+      var e = ui.e; e.jeTag = L.verteile(e.stunden, e.tage, schulTage(e)); e.jeTagEigen = false; ui.beruehrt['e.jeTag'] = true; zeichne();
+      toast('Verteilt: ' + R.WOCHENTAGE.filter(function (t) { return e.tage.indexOf(t.k) >= 0; }).map(function (t) { return t.kurz + ' ' + R.zahlText(e.jeTag[t.k]); }).join(', ') + ' Std.', 'ok');
+    },
     tagUm: function (el) {
       var pfad = el.dataset.pfad, liste = (lese(ui, pfad) || []).slice(), w = Number(el.dataset.wert), i = liste.indexOf(w);
       if (i >= 0) liste.splice(i, 1); else liste.push(w);
-      liste.sort(); setze(ui, pfad, liste); ui.beruehrt[pfad] = true; zeichne();
+      liste.sort(); setze(ui, pfad, liste); ui.beruehrt[pfad] = true; nachSetzen(pfad, liste); zeichne();
     },
     einstellung: function (el) {
       var k = el.dataset.key, w = Number(el.dataset.wert), vorher = merke();
@@ -1928,7 +1963,7 @@
           if (e.verteilung === 'fest' && e.jeTagAn) p.jeTag = e.jeTag;
           if (R.angestellt(e.art)) p.urlaub = e.urlaub;
           if (e.geburt) p.geburt = e.geburt;
-          if (e.art === 'azubi') { p.beruf = L.sauber(e.beruf); p.ausbildungBis = R.ausbildungsEnde(e.eintritt, e.dauer); p.schultage = e.schultage.slice().sort(); }
+          if (e.art === 'azubi') { p.beruf = L.sauber(e.beruf); p.ausbildungBis = R.ausbildungsEnde(e.eintritt, e.dauer); p.schulForm = e.schulForm; p.schultage = e.schulForm === 'woche' ? e.schultage.slice().sort() : []; if (e.schulForm === 'block') { p.blockWochen = e.blockWochen || ''; p.blockStart = e.blockStart || ''; } }
           if (e.art === 'praktikum') p.praktikumArt = e.praktikumArt;
           if (e.art === 'schuelerpraktikum') { p.schule = L.sauber(e.schule); p.schulKontakt = L.sauber(e.schulKontakt); }
           if (fa.vergeben) p.mail = fa.adresse;

@@ -290,6 +290,7 @@ KP.logik = (function () {
     var RG = window.KP.regeln, ar = RG ? RG.artVon(p) : '', fo = d.folgen || {};
     if (bed === 'azubi') return ar === 'azubi';
     if (bed === 'schueler') return ar === 'schuelerpraktikum';
+    if (bed === 'schulOffen') return ar === 'azubi' && p.schulForm === 'offen';
     if (bed === 'jugend') return !!RG && ar !== 'schuelerpraktikum' && RG.unter18(p.geburt, v.datum);
     if (bed === 'jugendNach') return !!RG && RG.unter18(p.geburt, plusMonate(v.datum, 12));
     if (bed === 'minijob') return ar === 'minijob';
