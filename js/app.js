@@ -450,7 +450,7 @@
     ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
   ];
   var TITEL = { uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
-  function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { a.push({ v: v, t: t }); }); }); return a; }
+  function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { if (L.schrittSichtbar(d, v, t)) a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
     var aktiv = { vorgang: 'vorgaenge', person: 'personen' }[route.seite] || route.seite;
     var zz = L.zahlen(d), meine = zz.ueber + zz.heute, offen = zz.offen;
@@ -744,7 +744,7 @@
     var v = findeV(route.id);
     if (!v) return kopf('Diesen Vorgang gibt es nicht', 'Vielleicht hat ihn jemand zurückgenommen, oder der Link ist alt.') + '<div class="karte">' + leer('liste', 'In der Liste findest du alle Vorgänge.', '<a class="btn primaer" href="#/vorgaenge">Zu den Vorgängen</a>') + '</div>';
     if (!L.darfSehen(d, v)) return sGesperrt('Dieser Vorgang gehört zu einem anderen Team');
-    var p = L.person(d, v.pid) || {}, st = L.stand(d, v), aufg = L.aufgaben(d, v), pers = istPersonal();
+    var p = L.person(d, v.pid) || {}, st = L.stand(d, v), aufgAlle = L.aufgaben(d, v), aufg = aufgAlle.filter(function (t) { return L.schrittSichtbar(d, v, t); }), pers = istPersonal();
     var tagWort = { Eintritt: 'Erster Tag', Austritt: 'Letzter Tag', Wechsel: 'Wechsel zum' }[v.art];
     var umfang = 2 * Math.PI * 26;
     var tabs = [['zeitplan', 'Zeitplan'], ['angaben', 'Angaben'], ['verlauf', 'Verlauf']];
@@ -768,7 +768,7 @@
           '<span class="ph-name">' + esc(x.name) + '</span><span class="ph-zeit">' + phaseZeit(x) + '</span><span class="ph-stand' + (fertig === alle.length ? ' fertig' : '') + '">' + (fertig === alle.length ? icon('haken') + 'alles erledigt' : fertig + ' von ' + alle.length + ' erledigt') + '</span></button>' + (x.lage === 'jetzt' ? '<span class="ph-jetzt">Jetzt</span>' : '') + '</li>' +
           (zu ? '' : a.map(function (t) { return schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'heute' || t.lage === 'bald' }); }).join(''));
       }).join('');
-      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>' + (pers ? 'Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist.' : 'Du hakst nur deine eigenen Schritte ab. Sie tragen das Zeichen „Du“. Alles andere wird grün, sobald es dort erledigt ist.') + ' Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag. ' + wort('pflicht', 'Was ist ein Pflichtschritt?') + '</p></div></header>' +
+      innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>' + (pers ? 'Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist.' : 'Du hakst nur deine eigenen Schritte ab. Sie tragen das Zeichen „Du“. Alles andere wird grün, sobald es dort erledigt ist.' + (aufg.length < aufgAlle.length ? ' Du siehst deine Schritte und die, auf die du wartest: ' + aufg.length + ' von ' + aufgAlle.length + '.' : '')) + ' Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag. ' + wort('pflicht', 'Was ist ein Pflichtschritt?') + '</p></div></header>' +
         phasenLeiste(v, p, aufg) +
         '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') +
           '<button type="button" class="chip nur-pflicht' + (ui.vPflicht ? ' an' : '') + '" aria-pressed="' + ui.vPflicht + '" data-akt="umschalten" data-pfad="vPflicht" title="Zeigt nur, was das Gesetz vorgibt.">' + icon('paragraf') + 'Nur Pflichtschritte <span class="zahl">' + nPflicht + '</span></button></div>' +
@@ -882,7 +882,7 @@
             '<button type="button" class="btn primaer" data-akt="zuweisen" data-pid="' + p.id + '">Ausgeben</button></div>' : '<p class="hinweis">Im Lager liegt gerade kein freies Gerät.</p><a class="btn sekundaer klein" href="#/geraete">' + icon('plus') + 'Gerät eintragen</a>') : '') + '</section>' +
         '<section class="karte polster breit"><h2>Vorgänge von ' + esc(p.vorname) + '</h2>' +
           (vorg.length ? '<ul class="liste eng">' + vorg.map(function (v) { var s = L.stand(d, v); return '<li data-key="pv' + v.id + '"><a class="zeile mini-zeile" href="#/vorgang/' + v.id + '">' + pille(v.art) + '<span class="z-datum">' + L.de(v.datum) + '</span><span class="z-stand">' + balken(s) + '<span>' + s.fertig + ' von ' + s.gesamt + ' erledigt</span></span>' + icon('pfeil', 'weiter') + '</a></li>'; }).join('') + '</ul>'
-            : leer('liste', 'Zu ' + esc(p.vorname) + ' läuft kein Vorgang.', st.k === 'aktiv' ? '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a>' : '')) + '</section>' +
+            : leer('liste', d.vorgaenge.some(function (v) { return v.pid === p.id && L.stand(d, v).offen > 0; }) ? 'Zu ' + esc(p.vorname) + ' läuft ein Vorgang. Für deine Rolle steht darin kein Schritt.' : 'Zu ' + esc(p.vorname) + ' läuft kein Vorgang.', st.k === 'aktiv' && istPersonal() ? '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a>' : '')) + '</section>' +
       '</div>';
   }
 
@@ -1297,7 +1297,7 @@
   function fbUebersicht(p, w, c, offenAlle, mitKnopf) {
     return KP.FRAGEBOGEN.schritte.filter(function (x) { return x.felder.length; }).map(function (x, i) {
       var zeilen = x.felder.filter(function (k) { return (R.fbSicht(k, w, c) || (k === 'svNummer' && w.svKeine)) && k !== 'svKeine'; }).map(function (k) {
-        var f = KP.FRAGEBOGEN.felder[k], auf = offenAlle || !!ui.fbOffen[p.id + ':' + k], wert = R.fragebogenAnzeige(k, w, auf), leerW = wert === '';
+        var fRoh = KP.FRAGEBOGEN.felder[k], streng = rolle().rolle === 'Lohn', f = streng && fRoh.sensibelLohn ? Object.assign({}, fRoh, { sensibel: true }) : fRoh, auf = offenAlle || !!ui.fbOffen[p.id + ':' + k], wert = R.fragebogenAnzeige(k, w, auf, streng), leerW = wert === '';
         var knopf = mitKnopf === true && f.sensibel && !leerW && !(k === 'svNummer' && w.svKeine) ? (auf ? '<button type="button" class="btn still klein" data-akt="fbVerdecken" data-pid="' + p.id + '" data-key="' + k + '">' + icon('schloss') + 'Verdecken</button>' : '<button type="button" class="btn still klein" data-akt="fbZeige" data-pid="' + p.id + '" data-key="' + k + '" aria-label="' + esc(f.label) + ' anzeigen">' + icon('auge') + 'Anzeigen</button>') : '';
         return '<tr' + (leerW && R.fbSicht(k, w, c) === 2 ? ' class="fehlt"' : '') + '><th scope="row">' + esc(k === 'kasse' && w.kassenart === 'privat' ? 'Krankenversicherung' : f.label) + '</th><td><span class="fb-wert' + (f.sensibel && !auf && !leerW && !(k === 'svNummer' && w.svKeine) ? ' verdeckt' : '') + '">' + (leerW ? (R.fbSicht(k, w, c) === 2 ? '<span class="fehlt-wert">fehlt noch</span>' : '<span class="leise">keine Angabe</span>') : esc(wert)) + '</span>' + knopf + '</td><td class="fb-ort">' + ortMarke(k) + '</td></tr>';
       }).join('');

@@ -57,20 +57,30 @@ Der erste Handy-Durchgang lief versehentlich in Rechnerbreite. Der Fehler lag im
 | 23 | Handy: Platzhalter der Suchfelder mitten im Wort abgeschnitten. | Sie enden mit Auslassungspunkten. |
 | 24 | Handy: Meldungen lagen über dem Fuß des Formulars. | Sie stehen darüber. |
 
+## Entschieden und umgesetzt am 03.12.2026
+
+Vier Befunde brauchten eine Entscheidung des Projektleiters. Sie sind entschieden und gebaut.
+
+| Befund | Entscheidung | Was jetzt gilt |
+|---|---|---|
+| IT, Hardware und Lohn sahen im Zeitplan alle Schritte, auch „Entscheidung zur Probezeit“. | Nur eigene Schritte und die, auf die sie warten. | Zeitplan, Übersicht und Kalender zeigen diesen Rollen nur das. Der Zeitplan sagt dazu, wie viele Schritte es insgesamt sind. |
+| Lohn sah Anschrift und Notfallkontakt offen. | Zusätzlich verdeckt. | Für Lohn stehen beide verdeckt da und lassen sich einzeln aufdecken, mit Vermerk im Verlauf. |
+| Lohn sah einen Wechsel nicht. | Eigener Schritt für Lohn. | Ändern sich Stunden oder Beschäftigungsart, steht „Abrechnung anpassen“ für Lohn im Zeitplan, und Lohn sieht den Wechsel. |
+| „In die neuen Aufgaben einweisen“ gehörte beiden Teamleitungen. | Nur die neue Teamleitung. | Beim Wechsel in ein anderes Team hakt nur die neue Teamleitung ab. Bleibt das Team gleich, die bisherige. |
+
+Auf dem Stammdatenblatt steht für Rollen ohne eigenen Schritt jetzt „Es läuft ein Vorgang, für deine Rolle steht darin kein Schritt“ statt „läuft kein Vorgang“.
+
 ## Offen geblieben
 
-Diese Punkte sind richtig beobachtet, aber nicht in diesem Lauf behoben. Die ersten vier brauchen eine Entscheidung.
+Diese Punkte sind richtig beobachtet, aber nicht behoben.
 
-1. **Was IT, Hardware und Lohn von fremden Schritten sehen.** Sie sehen im Zeitplan auch Schritte anderer Rollen, zum Beispiel „Entscheidung zur Probezeit treffen“. Auf dem Stammdatenblatt sehen IT und Teamleitung Probezeit-Ende, Urlaubstage, private Mailadresse und Mobilnummer.
-2. **Was Lohn unverdeckt sieht.** Geburtsdatum, Anschrift, Notfallkontakt, Geschlecht und Krankenkasse stehen offen da. Verdeckt sind Steuer-ID, Sozialversicherungsnummer, Kinder und IBAN.
-3. **Lohn und der Wechsel.** Lohn sieht einen Wechsel nicht, weil dort kein eigener Schritt für Lohn steht. Personal gibt nur Bescheid. Das Stammdatenblatt sagt dann oben „Wechselt am …“ und unten „läuft kein Vorgang“.
-4. **Zwei Teamleitungen beim Wechsel.** Der Schritt „In die neuen Aufgaben einweisen“ gehört der alten und der neuen Teamleitung zugleich.
-5. **Die Tour ist für alle Rollen die von Personal.** IT liest „Hier planst du Eintritte“.
-6. **Hinweise an Schritten sprechen immer Personal an**, auch wenn eine andere Rolle sie liest („Nach deiner Freigabe …“).
-7. **Die neue Person kann nach dem Absenden ihre geschützten Angaben nicht mehr im Klartext prüfen** und sieht keinen Kontaktweg zur Personalabteilung.
-8. **Auswahl „Vorgesetzte Person“ und „Pate“ zeigt alle Personen**, auch Werkstudenten und gerade Eingetretene.
-9. **Beim Wechsel auf 40 Stunden** muss man erst oben auf „Vollzeit“ umstellen. Die Meldung sagt es, die Reihenfolge führt aber in den Fehler.
-10. **Kleinigkeiten:** Seriennummer wird ohne Hinweis umgeschrieben. Im Wochenkalender steht bei „Erster Tag“ das Wort „Eintritt“ doppelt. Der Titel eines Pflicht-Dialogs heißt anders als der Schritt. Die Suche findet nur Personen und Geräte, keine Begriffe wie „Urlaub“. Auf der Geräteseite steht am Handy viel vor der Liste. „Gespeichert um“ zeigt die echte Uhrzeit, alles andere das feste Prototyp-Datum. „Development“ und „Development-Free“ stehen ohne Erklärung nebeneinander.
+1. **Was IT und Teamleitung auf dem Stammdatenblatt sehen.** Probezeit-Ende, Urlaubstage, private Mailadresse und Mobilnummer stehen dort offen.
+2. **Die Tour ist für alle Rollen die von Personal.** IT liest „Hier planst du Eintritte“.
+3. **Hinweise an Schritten sprechen immer Personal an**, auch wenn eine andere Rolle sie liest („Nach deiner Freigabe …“).
+4. **Die neue Person kann nach dem Absenden ihre geschützten Angaben nicht mehr im Klartext prüfen** und sieht keinen Kontaktweg zur Personalabteilung.
+5. **Auswahl „Vorgesetzte Person“ und „Pate“ zeigt alle Personen**, auch Werkstudenten und gerade Eingetretene.
+6. **Beim Wechsel auf 40 Stunden** muss man erst oben auf „Vollzeit“ umstellen. Die Meldung sagt es, die Reihenfolge führt aber in den Fehler.
+7. **Kleinigkeiten:** Seriennummer wird ohne Hinweis umgeschrieben. Im Wochenkalender steht bei „Erster Tag“ das Wort „Eintritt“ doppelt. Der Titel eines Pflicht-Dialogs heißt anders als der Schritt. Die Suche findet nur Personen und Geräte, keine Begriffe wie „Urlaub“. Auf der Geräteseite steht am Handy viel vor der Liste. „Gespeichert um“ zeigt die echte Uhrzeit, alles andere das feste Prototyp-Datum. „Development“ und „Development-Free“ stehen ohne Erklärung nebeneinander.
 
 ## Was der Durchgang nicht geprüft hat
 

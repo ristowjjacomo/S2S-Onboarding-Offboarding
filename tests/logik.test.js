@@ -760,6 +760,36 @@
   gleich('Sie sieht keinen Vorgang', d.vorgaenge.filter(function (v) { return L.darfSehen(dR('Neu', 2), v); }).length, 0);
   gleich('Sie sieht nur sich selbst', d.personen.filter(function (p) { return L.darfPerson(dR('Neu', 2), p); }).map(function (p) { return p.id; }), [2]);
 
+  gruppe('Entscheidungen vom 03.12.2026');
+  (function () {
+    var d0 = KP.beispieldaten(), vE = d0.vorgaenge.filter(function (v) { return v.id === 1; })[0], vW = d0.vorgaenge.filter(function (v) { return v.id === 4; })[0];
+    function mit(rolle, pid) { var x = KP.beispieldaten(); x.sicht = { rolle: rolle, pid: pid || 0 }; return x; }
+    function sichtbar(rolle, v) { var dr = mit(rolle); return L.aufgaben(dr, v).filter(function (t) { return L.schrittSichtbar(dr, v, t); }); }
+    ['IT', 'Hardware', 'Lohn'].forEach(function (r) {
+      var liste = sichtbar(r, vE), fremd = liste.filter(function (t) { return t.wer !== r; }).map(function (t) { return t.key; });
+      gleich(r + ' sieht im Eintritt die eigenen Schritte', liste.filter(function (t) { return t.wer === r; }).length, L.aufgaben(d0, vE).filter(function (t) { return t.wer === r; }).length);
+      gleich(r + ' sieht von anderen nur, worauf die Rolle wartet', fremd.every(function (k) { return L.WARTET.Eintritt[r].indexOf(k) >= 0; }) && fremd.length > 0, true);
+      gleich(r + ' sieht die Entscheidung zur Probezeit nicht', liste.some(function (t) { return t.key === 'probeEnt' || t.key === 'probezeit'; }), false);
+    });
+    gleich('Personal sieht alle Schritte', sichtbar('Personal', vE).length, L.aufgaben(d0, vE).length);
+    gleich('Die Teamleitung sieht alle Schritte ihres Vorgangs', sichtbar('Teamleitung', vE).length, L.aufgaben(d0, vE).length);
+    gleich('Die neue Person sieht keinen Schritt', sichtbar('Neu', vE).length, 0);
+    var alt = mit('Teamleitung', 13), neu = mit('Teamleitung', 5), pers = mit('Personal');
+    function eigen(dx, key) { return L.aufgaben(dx, vW).filter(function (t) { return t.key === key; })[0].eigen; }
+    gleich('Wechsel: Nur die neue Teamleitung weist in die neuen Aufgaben ein', [eigen(alt, 'unterweisung'), eigen(neu, 'unterweisung'), eigen(pers, 'unterweisung')], [false, true, true]);
+    var ohneTeam = { id: 99, art: 'Wechsel', pid: 4, datum: '2027-02-01', d: { aenderungen: [], alt: { stunden: 40 }, neu: { stunden: 32 }, folgen: { stunden: true, arbeitszeit: true } }, done: {}, verlauf: [['2026-12-02', '', '']] };
+    gleich('Wechsel ohne neue Teamleitung: Die bisherige weist ein', L.aufgaben(alt, ohneTeam).filter(function (t) { return t.key === 'unterweisung'; })[0].eigen, true);
+    gleich('Wechsel der Stunden: Lohn bekommt „Abrechnung anpassen“', L.aufgaben(d0, ohneTeam).filter(function (t) { return t.wer === 'Lohn'; }).map(function (t) { return t.key; }), ['lohnStunden']);
+    var dl = mit('Lohn'); dl.vorgaenge.push(ohneTeam);
+    gleich('Lohn sieht den Wechsel der Stunden, den reinen Teamwechsel nicht', [L.darfSehen(dl, ohneTeam), L.darfSehen(dl, vW)], [true, false]);
+    var mitArt = JSON.parse(JSON.stringify(ohneTeam)); mitArt.d.folgen = { art: true, stunden: true, arbeitszeit: true };
+    gleich('Wechsel der Art: ein Schritt für Lohn, nicht zwei', L.aufgaben(d0, mitArt).filter(function (t) { return t.key === 'lohnArt' || t.key === 'lohnStunden'; }).map(function (t) { return t.key; }), ['lohnArt']);
+    var w = { strasse: 'Beispielweg 1', notfallTel: '+49 30 5550100', vorname: 'Lena' };
+    gleich('Lohn sieht Anschrift und Notfallkontakt verdeckt', [R.fragebogenAnzeige('strasse', w, false, true), R.fragebogenAnzeige('notfallTel', w, false, true), R.fragebogenAnzeige('vorname', w, false, true)], ['••••••', '••••••', 'Lena']);
+    gleich('Personal sieht die Anschrift offen', R.fragebogenAnzeige('strasse', w, false), 'Beispielweg 1');
+    gleich('Aufgedeckt steht die Anschrift auch für Lohn im Klartext', R.fragebogenAnzeige('strasse', w, true, true), 'Beispielweg 1');
+  })();
+
   gruppe('Feiertage an mehreren Standorten');
   gleich('Neujahr gilt überall', L.feiertagOrte('2027-01-01', ['BY', 'MV', 'NW']), { name: 'Neujahr', ueberall: true, wo: ['BY', 'MV', 'NW'] });
   gleich('Heilige Drei Könige nur in Bayern', L.feiertagOrte('2027-01-06', ['BY', 'MV', 'NW']), { name: 'Heilige Drei Könige', ueberall: false, wo: ['BY'] });

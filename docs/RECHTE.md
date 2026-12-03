@@ -35,12 +35,16 @@ Diese Datei beschreibt die Rollen der Personalansicht, was jede Rolle sieht und 
 
 „Nur mit eigenem Schritt“ heißt: IT, Hardware und Lohn sehen einen Vorgang erst, wenn in seinem Zeitplan mindestens ein Schritt für sie steht. So entschieden am 02.12.2026. Die Regel steht in `js/logik.js` (`darfSehen`) und ist getestet.
 
+Im Zeitplan, auf der Übersicht und im Kalender sehen IT, Hardware und Lohn nur ihre eigenen Schritte und die Schritte anderer, auf die sie warten. Die IT sieht zum Beispiel, ob der Vertrag unterschrieben ist, aber nicht die Entscheidung zur Probezeit. So entschieden am 03.12.2026. Welche Schritte das je Rolle sind, steht in `js/logik.js` (`WARTET`, `schrittSichtbar`). Personal und Teamleitung sehen alle Schritte.
+
+Lohn sieht einen Wechsel, wenn sich Stunden oder Beschäftigungsart ändern. Dann steht dort der Schritt „Abrechnung anpassen“ für Lohn. Einen reinen Teamwechsel sieht Lohn nicht.
+
 ## 3. Wer darf was tun
 
 | Aktion | Personal | IT | Hardware | Lohn | Teamleitung | Neue Person |
 |---|---|---|---|---|---|---|
 | Vorgang anlegen oder melden | ja | nein | nein | nein | nein | nein |
-| Eigenen Schritt abhaken | ja | ja | ja | ja | ja (Team-Schritte) | nein |
+| Eigenen Schritt abhaken | ja | ja | ja | ja | ja (Team-Schritte). Beim Wechsel in ein anderes Team weist nur die neue Teamleitung ein | nein |
 | Schritt einer anderen Rolle abhaken | nur für das Team | nein | nein | nein | nein | nein |
 | Andere Rolle erinnern | ja | nein | nein | nein | nein | nein |
 | Gerät eintragen, ausgeben, zurücknehmen | ja | ja | ja | nein | nein | nein |
@@ -59,7 +63,8 @@ Die Personalansicht teilt Angaben in drei Stufen.
 |---|---|---|---|
 | Offen im Betrieb | Name, Team, Position, vorgesetzte Person, Büro, Arbeitsmodell, Firmenadresse | alle Rollen außer der neuen Person | Microsoft 365 |
 | Personalsache | Erster und letzter Arbeitstag, Beschäftigungsart, Stunden, Arbeitstage, Befristung, Probezeit, private Mailadresse, Mobilnummer, Geburtsdatum | Personal ganz. IT, Hardware und Teamleitung nur, was sie für ihren Schritt brauchen (Datum, Art, Gerät) | Kenjo, einzelne Werte in Microsoft 365 |
-| Geschützt | Steuer-ID, Sozialversicherungsnummer, Bankverbindung, Krankenkasse, Kinder, Schwerbehinderung, private Anschrift | Personal und Lohn, verdeckt, einzeln aufdeckbar | Kenjo |
+| Geschützt | Steuer-ID, Sozialversicherungsnummer, Bankverbindung, Kinder, Schwerbehinderung, weitere Beschäftigung | Personal und Lohn, verdeckt, einzeln aufdeckbar | Kenjo |
+| Für Lohn zusätzlich verdeckt | Private Anschrift, Notfallkontakt mit Telefon | Personal offen. Lohn verdeckt, einzeln aufdeckbar, weil die Abrechnung sie selten braucht | Kenjo |
 
 Regeln für geschützte Angaben, so im Prototyp gebaut und so für Kontor empfohlen:
 
@@ -67,7 +72,7 @@ Regeln für geschützte Angaben, so im Prototyp gebaut und so für Kontor empfoh
 2. „Anzeigen“ deckt genau eine Angabe auf, nach einer Rückfrage.
 3. Jedes Aufdecken steht im Verlauf: wer, wann, welche Angabe. Der Wert selbst steht nicht im Verlauf.
 4. Nach einem Seitenwechsel ist alles wieder verdeckt.
-5. Lohn deckt genauso einzeln auf wie Personal. So entschieden am 03.12.2026.
+5. Lohn deckt genauso einzeln auf wie Personal. Für Lohn sind zusätzlich Anschrift und Notfallkontakt verdeckt. So entschieden am 03.12.2026.
 6. IT, Hardware und Teamleitung sehen nur den Hinweis, dass es die Angaben gibt.
 
 Welche Angabe auf welcher Rechtsgrundlage erhoben wird und wie lange sie aufzubewahren ist, steht im Datenkatalog in [`MARKT.md`](MARKT.md), Kapitel 4, und in [`RECHERCHE.md`](RECHERCHE.md), Kapitel 11.

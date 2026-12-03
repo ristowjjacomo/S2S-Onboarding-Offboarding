@@ -297,6 +297,7 @@ KP.logik = (function () {
     if (bed === 'praktikumFrei') return ar === 'praktikum' && p.praktikumArt !== 'pflicht';
     if (bed === 'xArbeitszeit') return !!fo.arbeitszeit;
     if (bed === 'xArt') return !!fo.art;
+    if (bed === 'xStunden') return !!fo.stunden && !fo.art;
     if (bed === 'xUebernahme') return !!fo.uebernahme;
     if (bed === 'xStudentEnde') return !!fo.studentEnde;
     if (bed === 'xStudentNeu') return !!fo.studentNeu;
@@ -360,11 +361,26 @@ KP.logik = (function () {
   }
   function darfPerson(d, p) { var s = sicht(d); if (s.rolle === 'Neu') return !!p && p.id === s.pid; return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid)); }
   /* Darf die Rolle diesen Schritt abhaken? Personal hakt auch für das Team ab, alle anderen nur das Eigene. */
-  function eigenFuer(d, wer, v, p) {
+  function eigenFuer(d, wer, v, p, key) {
     var s = sicht(d);
     if (s.rolle === 'Personal') return wer === 'Personal' || wer === 'Team';
-    if (s.rolle === 'Teamleitung') return wer === 'Team' && imTeam(v, p, s.pid);
+    if (s.rolle === 'Teamleitung') return wer === 'Team' && imTeam(v, p, s.pid) && (!nurNeueLeitung(v, p, key) || Number(v.d.neu.chef) === s.pid);
     return wer === s.rolle;
+  }
+  /* Beim Wechsel in ein anderes Team weist nur die neue Teamleitung in die neuen Aufgaben ein. So entschieden am 03.12.2026. */
+  function nurNeueLeitung(v, p, key) { return !!v && v.art === 'Wechsel' && key === 'unterweisung' && !!v.d && !!v.d.neu && Number(v.d.neu.chef) > 0 && !!p && Number(v.d.neu.chef) !== p.chef; }
+  /* Auf welche Schritte anderer wartet eine Rolle? IT, Hardware und Lohn sehen im Zeitplan nur ihre eigenen Schritte und diese hier.
+     So entschieden am 03.12.2026. Schritte wie die Entscheidung zur Probezeit bleiben damit bei Personal und Teamleitung. */
+  var WARTET = {
+    Eintritt: { IT: ['vertrag', 'signatur', 'einrichten', 'versand'], Hardware: ['vertrag', 'signatur', 'konto'], Lohn: ['vertrag', 'signatur', 'unterlagen', 'fbPruefen'] },
+    Austritt: { IT: ['kuendigung', 'kenjo'], Hardware: ['rueckgabeTermin'], Lohn: ['kuendigung', 'kenjo', 'lohnInfo', 'urlaub'] },
+    Wechsel: { IT: ['vertrag', 'info'], Hardware: ['info', 'attribute'], Lohn: ['vertrag', 'lohn'] }
+  };
+  function schrittSichtbar(d, v, t) {
+    var r = sicht(d).rolle;
+    if (r === 'Personal' || r === 'Teamleitung') return true;
+    if (r === 'Neu') return false;
+    return t.wer === r || (((WARTET[v.art] || {})[r]) || []).indexOf(t.key) >= 0;
   }
 
   /* Der Zeitplan eines Vorgangs: alle Schritte mit Datum, Phase, Zuständigkeit und Status. */
@@ -381,7 +397,7 @@ KP.logik = (function () {
       var erledigt = (v.done || {})[t.key] || '';
       return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', pflicht: t.pflicht || '', phase: keys.indexOf(t.phase) >= 0 ? t.phase : letzte,
         faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll && !f.gekappt, grund: f.grund, frist: f.frist || '',
-        erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: eigenFuer(d, t.wer, v, p), nr: i };
+        erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: eigenFuer(d, t.wer, v, p, t.key), nr: i };
     }).sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.nr - b.nr; });
   }
   function stand(d, v, heute) {
@@ -515,6 +531,6 @@ KP.logik = (function () {
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
-    ROLLEN: ROLLEN, sicht: sicht, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer,
+    ROLLEN: ROLLEN, sicht: sicht, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
 })();

@@ -421,13 +421,13 @@
     return w;
   }
   /* So zeigt Kontor einen Wert an. Sensible Werte verdeckt, bis jemand sie bewusst aufdeckt. */
-  function fragebogenAnzeige(k, w, offen) {
+  function fragebogenAnzeige(k, w, offen, streng) {
     var f = KP.FRAGEBOGEN.felder[k] || {}, v = w ? w[k] : '', o;
     if (k === 'svNummer' && w && w.svKeine) return 'hat noch keine';
     if (leerWert(v)) return '';
     if (f.typ === 'date') return L.de(v);
     if (f.optionen) { o = f.optionen.filter(function (x) { return x.w === v; })[0]; v = o ? o.t : v; }
-    if (f.sensibel && !offen) return f.maske ? R.maske(v, f.maske) : '••••••';
+    if ((f.sensibel || (streng && f.sensibelLohn)) && !offen) return f.maske ? R.maske(v, f.maske) : '••••••';
     if (k === 'iban') { o = R.iban(v); return o.ok ? o.schoen : v; }
     if (k === 'steuerId') { o = R.steuerId(v); return o.ok ? o.schoen : v; }
     if (k === 'svNummer') { o = R.svNummer(v); return o.ok ? o.schoen : v; }
