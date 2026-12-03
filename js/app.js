@@ -101,7 +101,7 @@
   /* ---------- Zustand der Oberfläche ---------- */
   function leerE() {
     return { step: 1, vorname: '', nachname: '', privatMail: '', mobil: '', geburt: '', art: '', typ: '', eintritt: '', befristet: false, befristetBis: '', probezeit: 6, stunden: 40, erlaubnis: '',
-      tageZahl: 5, verteilung: 'frei', tage: [], jeTagAn: false, jeTag: {}, urlaub: 30, beruf: '', dauer: 36, schultage: [], praktikumArt: '',
+      tageZahl: 5, verteilung: 'frei', tage: [], jeTagAn: false, jeTag: {}, urlaub: 30, beruf: '', dauer: 36, schultage: [], praktikumArt: '', schule: '', schulKontakt: '',
       unternehmen: '', team: '', position: '', chef: 0, land: 'Germany', modell: '', buero: '',
       geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Dockingstation': false, 'Maus und Tastatur': true }, software: '',
       buddy: 0, startZeit: '09:00', notiz: '', doppeltOk: false };
@@ -958,14 +958,21 @@
     if (!L.sauber(e.vorname) || !L.sauber(e.nachname)) return null;
     return d.personen.filter(function (p) { return gleicherName(p.vorname, e.vorname) && gleicherName(p.nachname, e.nachname); })[0] || null;
   }
+  /* Hinweis unter dem Geburtsdatum: Alter am ersten Tag, Jugendarbeitsschutz, bei 13 und 14 der Knopf zum Schülerpraktikum. */
+  function alterHinweis(e) {
+    var ap = L.altersPruefung(e.geburt, e.eintritt, e.art, HEUTE);
+    if (!ap.hinweis) return '';
+    return esc(ap.hinweis) + (ap.schuelerKnopf ? uebernehmen('e.art', 'schuelerpraktikum', 'Als Schülerpraktikum anlegen') : '') + (ap.stufe === 'jugend' || ap.stufe === 'kind' ? ' ' + wort('jugend', 'Was heißt das?') : '');
+  }
   function eFehler() {
     var e = ui.e, mob = L.mobil(e.mobil, e.land), mail = L.sauber(e.privatMail), probeEnde = L.gueltig(e.eintritt) ? L.probezeitEnde(e.eintritt, e.probezeit) : '';
     var u18 = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE), jahr = L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : Number(HEUTE.slice(0, 4));
-    var sp = R.stundenPruefung(e.art, e.stunden, { vollzeit: vollzeit(), unter18: u18, jahr: jahr });
-    var vp = R.verteilungPruefung({ stunden: e.stunden, tageZahl: e.tageZahl, verteilung: e.verteilung, tage: e.tage, jeTag: e.jeTagAn ? e.jeTag : null, unter18: u18 });
+    var ap = L.altersPruefung(e.geburt, e.eintritt, e.art, HEUTE), gr = L.stundenGrenze(e.art, ap.alter);
+    var sp = R.stundenPruefung(e.art, e.stunden, { vollzeit: vollzeit(), unter18: u18, jahr: jahr, kind: ap.stufe === 'kind' });
+    var vp = R.verteilungPruefung({ stunden: e.stunden, tageZahl: e.tageZahl, verteilung: e.verteilung, tage: e.tage, jeTag: e.jeTagAn ? e.jeTag : null, unter18: u18 || e.art === 'schuelerpraktikum', tagMax: gr.tag });
     var alt = R.alter(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE);
     return {
-      geburt: !e.geburt ? (e.art === 'azubi' ? 'Bitte trage das Geburtsdatum ein. Für Auszubildende unter 18 gelten eigene Regeln.' : '') : (!L.gueltig(e.geburt) || alt === null ? 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.' : (alt < 15 ? 'Unter 15 Jahren dürfen wir niemanden beschäftigen. Bitte prüfe das Jahr.' : (alt > 80 ? 'Das Geburtsjahr liegt sehr weit zurück. Bitte prüfe es.' : ''))),
+      geburt: !e.geburt ? (e.art === 'azubi' ? 'Bitte trage das Geburtsdatum ein. Für Auszubildende unter 18 gelten eigene Regeln.' : (e.art === 'schuelerpraktikum' ? 'Bitte trage das Geburtsdatum ein. Im Schülerpraktikum hängen die Regeln vom Alter ab.' : '')) : L.altersPruefung(e.geburt, e.eintritt, e.art, HEUTE).fehler,
       art: !e.art ? 'Bitte wähle die Beschäftigungsart.' : '',
       beruf: e.art === 'azubi' ? (!L.sauber(e.beruf) ? 'Bitte trage den Ausbildungsberuf ein.' : zuLang(e.beruf, 80, 'Der Beruf')) : '',
       dauer: e.art === 'azubi' && !(e.dauer >= 12 && e.dauer <= 48) ? 'Bitte wähle die Dauer der Ausbildung.' : '',
@@ -983,7 +990,7 @@
       erlaubnis: R.angestellt(e.art) && !e.erlaubnis ? 'Bitte wähle eine Antwort. „Weiß ich noch nicht“ ist auch in Ordnung.' : '',
       eintritt: !L.gueltig(e.eintritt) ? 'Bitte wähle den ersten Arbeitstag.' : (L.tage(e.eintritt) < 0 ? 'Der erste Tag liegt in der Vergangenheit. Bitte wähle ein Datum ab heute.' : (zuWeit(e.eintritt) ? 'Der erste Tag liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : '')),
       stunden: sp.ok ? '' : sp.text,
-      befristetBis: !e.befristet || e.art === 'azubi' ? '' : (!L.gueltig(e.befristetBis) ? (e.art === 'praktikum' ? 'Bitte wähle den letzten Tag des Praktikums.' : 'Bitte wähle, wann die Befristung endet.') : (L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Die Befristung muss nach dem ersten Tag enden. Bitte wähle ein späteres Datum.' : (probeEnde && e.befristetBis < probeEnde ? 'Die Befristung endet vor der Probezeit (' + L.de(probeEnde) + '). Bitte verlängere die Befristung oder verkürze die Probezeit.' : (e.befristetBis > L.plusMonate(HEUTE, 120) ? 'Das Ende liegt sehr weit in der Zukunft. Bitte prüfe das Jahr.' : '')))),
+      befristetBis: !e.befristet || e.art === 'azubi' ? '' : (!L.gueltig(e.befristetBis) ? (e.art === 'praktikum' || e.art === 'schuelerpraktikum' ? 'Bitte wähle den letzten Tag des Praktikums.' : 'Bitte wähle, wann die Befristung endet.') : (L.gueltig(e.eintritt) && e.befristetBis <= e.eintritt ? 'Die Befristung muss nach dem ersten Tag enden. Bitte wähle ein späteres Datum.' : (probeEnde && e.befristetBis < probeEnde ? 'Die Befristung endet vor der Probezeit (' + L.de(probeEnde) + '). Bitte verlängere die Befristung oder verkürze die Probezeit.' : (e.befristetBis > L.plusMonate(HEUTE, 120) ? 'Das Ende liegt sehr weit in der Zukunft. Bitte prüfe das Jahr.' : '')))),
       unternehmen: !e.unternehmen ? 'Bitte wähle das Unternehmen.' : '',
       team: !e.team ? 'Bitte wähle das Team.' : '',
       position: zuLang(e.position, 80, 'Die Position'),
@@ -1034,7 +1041,7 @@
           (F.doppelt ? '<p class="fehler">' + icon('warn') + esc(F.doppelt) + '</p>' : '') + '</div>' : '') +
         feld({ label: 'Private E-Mail-Adresse', pfad: 'e.privatMail', wert: e.privatMail, typ: 'email', pflicht: true, fehler: F.privatMail, platz: 'z. B. nora@beispiel.de', wofuer: 'Das Firmenkonto gibt es erst kurz vor dem Start. Bis dahin erreichen wir die Person nur privat. Dorthin geht auch die Willkommensmail.', mehr: ' autocomplete="off" maxlength="254" inputmode="email"' }) +
         feld({ label: 'Mobilnummer', pfad: 'e.mobil', wert: e.mobil, typ: 'tel', fehler: F.mobil, platz: 'z. B. 0151 2345678', hinweis: !F.mobil && mob.ok && mob.wert && mob.wert !== L.sauber(e.mobil) ? 'Wir speichern sie mit Ländervorwahl: ' + esc(mob.wert) : '', wofuer: 'Für die sichere Anmeldung am ersten Tag. Die Bestätigung dafür kommt aufs Handy.', mehr: ' autocomplete="off" maxlength="24" inputmode="tel"' }) +
-        feld({ label: 'Geburtsdatum', pfad: 'e.geburt', wert: e.geburt, typ: 'date', pflicht: e.art === 'azubi', fehler: F.geburt, mehr: ' max="' + HEUTE + '" min="1940-01-01"', hinweis: F.geburt ? '' : (R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE) ? 'Unter 18 am ersten Tag. Die Schritte zum Jugendarbeitsschutz stehen dann im Zeitplan. ' + wort('jugend', 'Was heißt das?') : ''), achtung: true, wofuer: 'Wichtig bei Auszubildenden und allen, die unter 18 sein könnten. Dann gelten kürzere Arbeitszeiten und mehr Urlaub, und vor dem Start ist eine ärztliche Untersuchung nötig. Sonst kannst du das Feld leer lassen, die Person trägt es im Fragebogen ein.' }) + '</div>';
+        feld({ label: 'Geburtsdatum', pfad: 'e.geburt', wert: e.geburt, typ: 'date', pflicht: e.art === 'azubi' || e.art === 'schuelerpraktikum', fehler: F.geburt, mehr: ' max="' + HEUTE + '" min="1940-01-01"', hinweis: F.geburt ? '' : alterHinweis(e), achtung: true, wofuer: 'Wichtig bei Auszubildenden und allen, die unter 18 sein könnten. Dann gelten kürzere Arbeitszeiten und mehr Urlaub, und vor dem Start ist eine ärztliche Untersuchung nötig. Sonst kannst du das Feld leer lassen, die Person trägt es im Fragebogen ein.' }) + '</div>';
     } else if (e.step === 2) {
       var dh = F.eintritt ? { hinweis: '' } : datumHinweis(e.eintritt, ep), ar = R.art(e.art), u18 = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE);
       var ausbEnde = e.art === 'azubi' ? R.ausbildungsEnde(e.eintritt, e.dauer) : '', pm = e.art === 'praktikum' && e.praktikumArt ? R.praktikumMindestlohn(e.praktikumArt, e.eintritt, e.befristetBis) : null;
@@ -1044,13 +1051,15 @@
         (e.art === 'azubi' ? feld({ label: 'Ausbildungsberuf', pfad: 'e.beruf', wert: e.beruf, pflicht: true, fehler: F.beruf, platz: 'z. B. Fachinformatiker/in Anwendungsentwicklung', mehr: ' maxlength="80"' }) +
           wahl({ label: 'Dauer der Ausbildung', pfad: 'e.dauer', wert: e.dauer, pflicht: true, fehler: F.dauer, optionen: [{ w: 24, t: '2 Jahre' }, { w: 30, t: '2,5 Jahre' }, { w: 36, t: '3 Jahre' }, { w: 42, t: '3,5 Jahre' }], hinweis: (ausbEnde ? 'Die Ausbildung endet laut Vertrag am ' + L.de(ausbEnde) + '. ' : '') + (L.gueltig(e.eintritt) ? 'Mindestvergütung im ersten Jahr bei Beginn ' + e.eintritt.slice(0, 4) + ': ' + R.mindestverguetung(e.eintritt.slice(0, 4), 1) + ' Euro im Monat.' : '') }) : '') +
         (e.art === 'praktikum' ? wahl({ label: 'Art des Praktikums', pfad: 'e.praktikumArt', wert: e.praktikumArt, pflicht: true, karten: true, fehler: F.praktikumArt, optionen: [{ w: 'pflicht', t: 'Pflichtpraktikum', text: 'Von der Hochschule oder Schule vorgeschrieben' }, { w: 'freiwillig', t: 'Freiwilliges Praktikum', text: 'Zur Orientierung oder neben dem Studium' }], hinweis: pm ? esc(pm.text) : '' }) : '') +
-        (e.art === 'azubi' || e.art === 'praktikum' ? '' : wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] })) +
-        (e.befristet && e.art !== 'azubi' ? feld({ label: e.art === 'praktikum' ? 'Letzter Tag des Praktikums' : 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
-        (!e.art || e.art === 'freelancer' || e.art === 'eor' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, fehler: F.probezeit, optionen: R.probezeitWahl(e.art).map(function (m) { return { w: m, t: m ? m + (m === 1 ? ' Monat' : ' Monate') : 'Keine' }; }), hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : (e.art === 'azubi' ? 'In der Ausbildung sind 1 bis 4 Monate vorgeschrieben.' : 'Länger als 6 Monate geht nicht.')) + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
+        (e.art === 'azubi' || e.art === 'praktikum' || e.art === 'schuelerpraktikum' ? '' : wahl({ label: 'Befristung', pfad: 'e.befristet', wert: e.befristet, optionen: [{ w: false, t: 'Unbefristet' }, { w: true, t: 'Befristet' }] })) +
+        (e.befristet && e.art !== 'azubi' ? feld({ label: e.art === 'praktikum' || e.art === 'schuelerpraktikum' ? 'Letzter Tag des Praktikums' : 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
+        (!e.art || e.art === 'freelancer' || e.art === 'eor' || e.art === 'schuelerpraktikum' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, fehler: F.probezeit, optionen: R.probezeitWahl(e.art).map(function (m) { return { w: m, t: m ? m + (m === 1 ? ' Monat' : ' Monate') : 'Keine' }; }), hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : (e.art === 'azubi' ? 'In der Ausbildung sind 1 bis 4 Monate vorgeschrieben.' : 'Länger als 6 Monate geht nicht.')) + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
         (R.angestellt(e.art) ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
         '</div>' + (e.art === 'werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten. Die Immatrikulationsbescheinigung brauchen wir zu jedem Semester.</span></div>' : '') +
         (e.art === 'minijob' ? '<div class="meldung info">' + icon('info') + '<span>' + esc(R.stundenHinweis('minijob', e.stunden, { jahr: L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : 2026 })) + ' Die Anmeldung läuft über die Minijob-Zentrale.</span></div>' : '') +
-        (u18 ? '<div class="meldung warn">' + icon('warn') + '<span><strong>Unter 18 am ersten Tag.</strong> Es gilt der Jugendarbeitsschutz: höchstens 8 Std. am Tag und 40 in der Woche, an 5 Tagen, zwischen 6 und 20 Uhr. Vor dem Start brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Die Schritte dazu stehen im Zeitplan.</span></div>' : '');
+        (e.art === 'schuelerpraktikum' ? '<div class="felder">' + feld({ label: 'Schule', pfad: 'e.schule', wert: e.schule, platz: 'z. B. Regionale Schule am Hafen', mehr: ' maxlength="100"' }) + feld({ label: 'Ansprechperson der Schule', pfad: 'e.schulKontakt', wert: e.schulKontakt, platz: 'Name und Telefon', mehr: ' maxlength="100"' }) + '</div>' +
+          '<div class="meldung info">' + icon('info') + '<span><strong>Schülerpraktikum.</strong> Kein Arbeitsvertrag, kein Lohn vorgeschrieben, keine Anmeldung zur Sozialversicherung. Versichert ist die Person über die Schule. Die Eltern müssen einverstanden sein. Höchstens 7 Std. am Tag und 35 in der Woche, nur leichte Aufgaben. ' + wort('schueler', 'Was heißt das?') + '</span></div>' : '') +
+        (u18 && e.art !== 'schuelerpraktikum' ? '<div class="meldung warn">' + icon('warn') + '<span><strong>Unter 18 am ersten Tag.</strong> Es gilt der Jugendarbeitsschutz: höchstens 8 Std. am Tag und 40 in der Woche, an 5 Tagen, zwischen 6 und 20 Uhr. Vor dem Start brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Die Schritte dazu stehen im Zeitplan.</span></div>' : '');
     } else if (e.step === 3) {
       var u18b = R.unter18(e.geburt, L.gueltig(e.eintritt) ? e.eintritt : HEUTE), mitUrlaub = R.angestellt(e.art), vz = vollzeit();
       var jahrE = L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : Number(HEUTE.slice(0, 4));
@@ -1273,7 +1282,7 @@
           feld({ label: 'Arbeitsmodell', pfad: 'x.neu.modell', wert: x.neu.modell, optionen: LISTEN.modelle, leer: false, pflicht: true, fehler: F.modell, hinweis: !F.modell && !bueros.length ? 'In ' + esc(landT(p.land)) + ' haben wir kein Büro, deshalb geht hier nur Homeoffice.' : '' }) +
           (x.neu.modell !== 'Homeoffice' && bueros.length ? feld({ label: 'Büro', pfad: 'x.neu.buero', wert: x.neu.buero, optionen: bueros.indexOf(x.neu.buero) < 0 && x.neu.buero ? bueros.concat([x.neu.buero]) : bueros, pflicht: true, fehler: F.buero, hinweis: 'Zur Auswahl stehen die Büros in ' + esc(landT(p.land)) + '.' }) : '') + '</div>' +
           '<h2 class="abstand">Beschäftigung und Arbeitszeit</h2><p class="unter">Zum Beispiel: Werkstudent wird Teilzeit, eine Ausbildung endet mit der Übernahme, oder Vollzeit wird 32 Stunden.</p><div class="felder">' +
-          feld({ label: 'Beschäftigungsart', pfad: 'x.neu.art', wert: x.neu.art, optionen: R.ARTEN.map(function (a) { return { w: a.k, t: a.name }; }), leer: false, pflicht: true, breit: true, hinweis: x.neu.art !== xHeute(p, 'art') ? 'Heute: ' + esc(R.artName(xHeute(p, 'art'))) + '. In Kontor läuft die neue Art als Typ „' + R.kontorTyp(x.neu.art) + '“.' : '' }) +
+          feld({ label: 'Beschäftigungsart', pfad: 'x.neu.art', wert: x.neu.art, optionen: R.ARTEN.filter(function (a) { return a.k !== 'schuelerpraktikum' || x.neu.art === a.k; }).map(function (a) { return { w: a.k, t: a.name }; }), leer: false, pflicht: true, breit: true, hinweis: x.neu.art !== xHeute(p, 'art') ? 'Heute: ' + esc(R.artName(xHeute(p, 'art'))) + '. In Kontor läuft die neue Art als Typ „' + R.kontorTyp(x.neu.art) + '“.' : '' }) +
           feld({ label: 'Wochenstunden', pfad: 'x.neu.stunden', wert: x.neu.stunden || '', typ: 'number', zahl: true, pflicht: true, fehler: F.stunden, mehr: ' min="1" max="48" step="0.5" inputmode="decimal"', schnell: schnell('x.neu.stunden', R.stundenVorschlaege(x.neu.art, vollzeit()), x.neu.stunden, 'Std.', 'Wochenstunden schnell wählen'), hinweis: F.stunden ? '' : esc(R.stundenHinweis(x.neu.art, x.neu.stunden, { vollzeit: vollzeit(), jahr: L.gueltig(x.datum) ? Number(x.datum.slice(0, 4)) : 2026 })) }) +
           feld({ label: 'Arbeitstage pro Woche', pfad: 'x.neu.tageZahl', wert: x.neu.tageZahl || '', typ: 'number', zahl: true, pflicht: true, fehler: F.tageZahl, mehr: ' min="1" max="6" step="1" inputmode="numeric"', schnell: schnell('x.neu.tageZahl', [1, 2, 3, 4, 5, 6], x.neu.tageZahl, '', 'Arbeitstage schnell wählen'),
             hinweis: F.tageZahl ? '' : (R.angestellt(x.neu.art) && x.neu.tageZahl >= 1 ? 'Urlaub im vollen Jahr: ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), x.neu.tageZahl)) + (Number(x.neu.tageZahl) !== tageVon(p) ? ', bisher ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + '.' : '.') : '') }) + '</div>'
@@ -1659,7 +1668,7 @@
       var ea = R.art(wert);
       e.typ = ea ? ea.typ : ''; e.stunden = R.standardStunden(wert, vollzeit()); e.probezeit = ea ? ea.probe : 6;
       e.tageZahl = wert === 'werkstudent' || wert === 'minijob' ? 2 : 5; e.verteilung = 'frei'; e.tage = []; e.jeTag = {}; e.jeTagAn = false; e.urlaub = urlaubStandard();
-      e.befristet = wert === 'praktikum' ? true : (wert === 'azubi' ? false : e.befristet);
+      e.befristet = wert === 'praktikum' || wert === 'schuelerpraktikum' ? true : (wert === 'azubi' ? false : e.befristet);
       if (wert !== 'praktikum') e.praktikumArt = '';
     }
     if (pfad === 'e.tageZahl' && e.verteilung === 'fest' && e.tage.length !== wert) { e.tage = R.tageVorschlag(wert); e.jeTag = {}; }
@@ -1921,6 +1930,7 @@
           if (e.geburt) p.geburt = e.geburt;
           if (e.art === 'azubi') { p.beruf = L.sauber(e.beruf); p.ausbildungBis = R.ausbildungsEnde(e.eintritt, e.dauer); p.schultage = e.schultage.slice().sort(); }
           if (e.art === 'praktikum') p.praktikumArt = e.praktikumArt;
+          if (e.art === 'schuelerpraktikum') { p.schule = L.sauber(e.schule); p.schulKontakt = L.sauber(e.schulKontakt); }
           if (fa.vergeben) p.mail = fa.adresse;
           if (e.typ === 'Werkstudent') p.planBis = L.planEnde(e.eintritt);
           if (e.befristet && e.art !== 'azubi') p.befristetBis = e.befristetBis;

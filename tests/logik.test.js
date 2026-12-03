@@ -396,7 +396,7 @@
   var R = KP.regeln;
 
   gruppe('Beschäftigungsarten und Kontor-Typ');
-  gleich('Es gibt acht Beschäftigungsarten', R.ARTEN.length, 8);
+  gleich('Es gibt neun Beschäftigungsarten, darunter das Schülerpraktikum', [R.ARTEN.length, !!R.art('schuelerpraktikum')], [9, true]);
   gleich('Azubi ist in Kontor ein Mitarbeiter', R.kontorTyp('azubi'), 'Mitarbeiter');
   gleich('Teilzeit ist in Kontor ein Mitarbeiter', R.kontorTyp('teilzeit'), 'Mitarbeiter');
   gleich('Minijob ist in Kontor ein Mitarbeiter', R.kontorTyp('minijob'), 'Mitarbeiter');
@@ -690,7 +690,8 @@
   wahr('Konto im Ausland ohne BIC fällt auf', !!fe({ iban: 'AT611904300234573201' }).bic);
   wahr('Kinder: keine Kommazahl', !!fe({ kinder: 1.5 }).kinder);
   gleich('Kinder: 0 ist in Ordnung', fe({ kinder: 0 }).kinder, undefined);
-  wahr('Geburtsdatum unter 15 fällt auf', !!fe({ geburt: '2013-06-01' }).geburt);
+  wahr('Geburtsdatum unter 13 fällt auf', !!fe({ geburt: '2015-06-01' }).geburt);
+  gleich('Mit 13 ist das Geburtsdatum kein Fehler mehr', fe({ geburt: '2013-06-01' }).geburt, undefined);
   wahr('Unter 18 ohne Erziehungsberechtigte fällt auf', !!fe({ geburt: '2010-03-01' }).vertreter);
   gleich('Unter 18 mit Erziehungsberechtigten ist in Ordnung', fe({ geburt: '2010-03-01', vertreter: 'Petra Lindqvist', svNummer: '', svKeine: true }).vertreter, undefined);
   wahr('Nebenjob ohne Text fällt auf', !!fe({ weitere: 'ja' }).weitereText);
@@ -807,6 +808,100 @@
     wahr('Alle drei heißen Erinnerung', drei.every(function (t) { return t.erinnerung && t.text.indexOf('Erinnerung:') === 0; }));
     wahr('Alle drei lassen sich ausschalten wie jeder Schritt', drei.every(function (t) { return t.aktiv === true; }));
     wahr('Jede Hilfe sagt, dass Kontor nur erinnert', drei.every(function (t) { return t.hilfe.indexOf('Kontor erinnert nur daran.') >= 0; }));
+  })();
+
+  gruppe('Feedback 5: Alter am ersten Arbeitstag');
+  (function () {
+    var A = L.altersPruefung;
+    gleich('Geburtstag genau am ersten Tag zählt schon', L.alterAm('2012-03-01', '2027-03-01'), 15);
+    gleich('Einen Tag vor dem Geburtstag noch jünger', L.alterAm('2012-03-02', '2027-03-01'), 14);
+    gleich('29.02.: ohne Schalttag am 28.02. noch nicht älter', L.alterAm('2012-02-29', '2027-02-28'), 14);
+    gleich('29.02.: ohne Schalttag ab dem 01.03. älter', L.alterAm('2012-02-29', '2027-03-01'), 15);
+    gleich('29.02.: im Schaltjahr am 29.02. älter', L.alterAm('2012-02-29', '2028-02-29'), 16);
+    gleich('Geburtsdatum heute ist ein Fehler', A(H, '2027-01-04', 'vollzeit', H).fehler, 'Das Datum liegt in der Zukunft. Bitte prüfe das Jahr.');
+    gleich('Geburtsdatum in der Zukunft ist ein Fehler', A('2027-05-01', '2027-06-01', 'vollzeit', H).stufe, 'zukunft');
+    gleich('Unter 13 ist ein Fehler', A('2014-06-01', '2027-03-01', 'schuelerpraktikum', H).fehler, 'Das wäre unter 13 Jahren. Bitte prüfe das Jahr.');
+    gleich('Genau 13 am ersten Tag ist kein Fehler', [A('2014-03-01', '2027-03-01', 'schuelerpraktikum', H).fehler, A('2014-03-01', '2027-03-01', 'schuelerpraktikum', H).stufe], ['', 'kind']);
+    var k = A('2012-09-01', '2027-03-01', 'vollzeit', H);
+    gleich('14 Jahre bei Vollzeit: Hinweis statt Fehler', [k.fehler, k.stufe, k.schuelerKnopf], ['', 'kind', true]);
+    wahr('Der Hinweis nennt Schülerpraktikum und Eltern', k.hinweis.indexOf('Schülerpraktikum') >= 0 && k.hinweis.indexOf('Eltern') >= 0);
+    gleich('14 Jahre im Schülerpraktikum: kein Knopf', A('2012-09-01', '2027-03-01', 'schuelerpraktikum', H).schuelerKnopf, false);
+    var j = A('2010-05-01', '2027-03-01', 'azubi', H);
+    gleich('16 Jahre: Jugendarbeitsschutz', [j.stufe, j.fehler], ['jugend', '']);
+    wahr('Der Hinweis nennt die Erstuntersuchung', j.hinweis.indexOf('Erstuntersuchung') >= 0);
+    gleich('Über 80: nur ein Hinweis', [A('1940-01-01', '2027-03-01', 'vollzeit', H).stufe, A('1940-01-01', '2027-03-01', 'vollzeit', H).fehler], ['alt', '']);
+    gleich('Maßgeblich ist der erste Tag, nicht heute', A('2012-02-01', '2027-03-01', 'vollzeit', H).stufe, 'jugend');
+    gleich('Ohne ersten Tag zählt heute', A('2012-02-01', '', 'vollzeit', H).stufe, 'kind');
+    gleich('Ungültiges Datum', A('2012-02-30', '', 'vollzeit', H).fehler, 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.');
+    gleich('Grenzen im Schülerpraktikum', L.stundenGrenze('schuelerpraktikum', 14), { woche: 35, tag: 7, tage: 5, grund: 'schueler' });
+    gleich('Grenzen für 14 Jahre ohne Praktikum', L.stundenGrenze('minijob', 14).tag, 2);
+    gleich('Grenzen für 16 Jahre', L.stundenGrenze('azubi', 16).woche, 40);
+    gleich('Grenzen für Erwachsene', L.stundenGrenze('vollzeit', 30).tag, 10);
+  })();
+
+  gruppe('Feedback 2: Stunden gleichmäßig verteilen');
+  (function () {
+    gleich('40 Std. auf 5 Tage', L.verteile(40, [1, 2, 3, 4, 5]), { 1: 8, 2: 8, 3: 8, 4: 8, 5: 8 });
+    gleich('32 Std. auf 3 Tage', L.verteile(32, [1, 2, 3]), { 1: 11, 2: 10.5, 3: 10.5 });
+    gleich('20 Std. auf 3 Tage', L.verteile(20, [2, 4, 5]), { 2: 7, 4: 6.5, 5: 6.5 });
+    gleich('38,5 Std.: die ersten Tage bekommen mehr', L.verteile(38.5, [1, 2, 3, 4, 5]), { 1: 8, 2: 8, 3: 7.5, 4: 7.5, 5: 7.5 });
+    [[40, 5], [32, 3], [37.5, 4], [10, 3], [1, 6], [38.5, 5], [25, 6], [7, 2]].forEach(function (x) {
+      var tage = [1, 2, 3, 4, 5, 6].slice(0, x[1]);
+      gleich('Summe stimmt bei ' + x[0] + ' Std. auf ' + x[1] + ' Tage', L.summeJeTag(L.verteile(x[0], tage), tage), x[0]);
+    });
+    gleich('Reihenfolge der Tage egal', L.verteile(32, [3, 1, 2]), { 1: 11, 2: 10.5, 3: 10.5 });
+    gleich('Ohne Tage nichts', L.verteile(40, []), {});
+    gleich('Ein Schultag zählt wie ein Durchschnittstag', L.verteile(40, [1, 2, 3, 4, 5], [3]), { 1: 8, 2: 8, 3: 8, 4: 8, 5: 8 });
+    gleich('Schultag bei 39 Std.: Durchschnitt auf halbe Stunden', L.verteile(39, [1, 2, 3, 4, 5], [1]), { 1: 8, 2: 8, 3: 8, 4: 7.5, 5: 7.5 });
+    gleich('Summe mit zwei Schultagen stimmt', L.summeJeTag(L.verteile(39, [1, 2, 3, 4, 5], [1, 4]), [1, 2, 3, 4, 5]), 39);
+  })();
+
+  gruppe('Feedback 6: Getippte Daten einlesen');
+  (function () {
+    var G = function (t, o) { return L.datumLesen(t, o).wert; }, F = function (t, o) { return L.datumLesen(t, o).fehler; }, GEB = { vergangen: true, heute: H };
+    gleich('12032004', G('12032004'), '2004-03-12');
+    gleich('12.3.2004', G('12.3.2004'), '2004-03-12');
+    gleich('12.3.04 beim Geburtsdatum', G('12.3.04', GEB), '2004-03-12');
+    gleich('12.3.94 beim Geburtsdatum', G('12.3.94', GEB), '1994-03-12');
+    gleich('1.3.27 beim ersten Tag', G('1.3.27', { heute: H }), '2027-03-01');
+    gleich('Leerzeichen am Rand', G('  12.03.2004 '), '2004-03-12');
+    gleich('Leerzeichen als Trenner', G('12 3 2004'), '2004-03-12');
+    gleich('Bindestrich und Schrägstrich', [G('12-3-2004'), G('12/3/2004')], ['2004-03-12', '2004-03-12']);
+    gleich('Leerzeichen um die Punkte', G('12 . 3 . 2004'), '2004-03-12');
+    gleich('Schon als JJJJ-MM-TT', G('2004-03-12'), '2004-03-12');
+    gleich('Leer ist gültig und leer', L.datumLesen('  '), { ok: true, wert: '', fehler: '' });
+    gleich('31.02. wird abgelehnt', F('31.02.2027'), 'Den 31.02. gibt es nicht. Der Februar hat 2027 nur 28 Tage.');
+    gleich('29.02. im Schaltjahr geht', G('29.02.2028'), '2028-02-29');
+    gleich('29.02. ohne Schaltjahr', F('29.02.2027'), 'Den 29.02. gibt es 2027 nicht, denn 2027 ist kein Schaltjahr.');
+    gleich('29.02.2000 war ein Schaltjahr', G('29.02.2000'), '2000-02-29');
+    gleich('31.04. gibt es nicht', F('31.04.2027'), 'Den 31.04. gibt es nicht. Der April hat nur 30 Tage.');
+    gleich('13. Monat', F('01.13.2027'), 'Einen 13. Monat gibt es nicht. Bitte prüfe den Monat.');
+    gleich('Unvollständig', F('12.03'), 'Das Datum ist noch nicht vollständig. Bitte tippe Tag, Monat und Jahr, zum Beispiel 12.03.2004.');
+    gleich('Buchstaben', F('12.März 2004'), 'Bitte tippe das Datum als Tag.Monat.Jahr, zum Beispiel 12.03.2004.');
+    gleich('Falsche Trenner', F('12;03;2004'), 'Bitte tippe das Datum als Tag.Monat.Jahr, zum Beispiel 12.03.2004.');
+    gleich('Punkte setzen sich beim Tippen', [L.datumMaske('1'), L.datumMaske('12'), L.datumMaske('120'), L.datumMaske('1203'), L.datumMaske('120320'), L.datumMaske('12032004'), L.datumMaske('120320041')], ['1', '12', '12.0', '12.03', '12.03.20', '12.03.2004', '12.03.2004']);
+    gleich('Eigene Trenner bleiben', L.datumMaske('12.3.'), '12.3.');
+  })();
+
+  gruppe('Feedback 5: Schülerpraktikum im Zeitplan');
+  (function () {
+    var dd = KP.beispieldaten(), R = KP.regeln;
+    var p = { id: 900, vorname: 'Mia', nachname: 'Beispiel', typ: 'Mitarbeiter', art: 'schuelerpraktikum', unternehmen: 'Nordlicht', team: 'Development', land: 'Germany', modell: 'Office', buero: 'Wismar', eintritt: '2027-02-08', befristetBis: '2027-02-19', probezeit: 0, stunden: 35, geburt: '2012-09-01' };
+    dd.personen.push(p);
+    var v = { id: 900, art: 'Eintritt', pid: 900, datum: '2027-02-08', d: { geraet: 'Kein Gerät' }, done: {}, verlauf: [] };
+    var keys = L.aufgaben(dd, v, p, H).map(function (t) { return t.key; });
+    wahr('Vereinbarung mit der Schule, Eltern, Arbeitszeit und Bescheinigung sind dabei', ['schuelerVereinbarung', 'schuelerEltern', 'schuelerZeit', 'schuelerBescheinigung'].every(function (k) { return keys.indexOf(k) >= 0; }));
+    wahr('Kein Arbeitsvertrag, kein Fragebogen, keine Anmeldung bei der Krankenkasse', ['vertrag', 'signatur', 'unterlagen', 'svAn', 'elstam'].every(function (k) { return keys.indexOf(k) < 0; }));
+    wahr('Keine Erstuntersuchung und keine Gespräche nach Wochen', ['erstuntersuchung', 'jugendZeit', 'feedback30', 'feedback90', 'nachuntersuchung'].every(function (k) { return keys.indexOf(k) < 0; }));
+    wahr('Begrüßung und Arbeitsschutz bleiben', keys.indexOf('ersterTag') >= 0 && keys.indexOf('unterweisung') >= 0);
+    gleich('Keine Probezeit im Schülerpraktikum', R.probezeitWahl('schuelerpraktikum'), [0]);
+    gleich('Kein Urlaub und kein Fragebogen', [R.angestellt('schuelerpraktikum'), R.fbNoetig('schuelerpraktikum')], [false, false]);
+    gleich('36 Std. sind zu viel', R.stundenPruefung('schuelerpraktikum', 36, {}).grund, 'schueler');
+    gleich('35 Std. gehen', R.stundenPruefung('schuelerpraktikum', 35, {}).ok, true);
+    gleich('14 Jahre im Minijob: höchstens 10 Std.', R.stundenPruefung('minijob', 12, { kind: true }).grund, 'kind');
+    gleich('7,5 Std. am Tag sind im Schülerpraktikum zu viel', R.verteilungPruefung({ stunden: 35, tageZahl: 4, verteilung: 'frei', unter18: true, tagMax: 7 }).grund, 'tagZuLang');
+    var andere = L.aufgaben(dd, { id: 901, art: 'Eintritt', pid: 1, datum: '2027-01-05', d: { geraet: 'Laptop Windows' }, done: {}, verlauf: [] }, null, H).map(function (t) { return t.key; });
+    wahr('Andere Eintritte behalten Vertrag und Anmeldung', andere.indexOf('vertrag') >= 0 && andere.indexOf('svAn') >= 0 && andere.indexOf('schuelerEltern') < 0);
   })();
 
   gruppe('Speicher');

@@ -289,10 +289,11 @@ KP.logik = (function () {
     /* Beschäftigungsart, Alter und die Folgen eines Wechsels. Die Regeln dazu stehen in regeln.js. */
     var RG = window.KP.regeln, ar = RG ? RG.artVon(p) : '', fo = d.folgen || {};
     if (bed === 'azubi') return ar === 'azubi';
-    if (bed === 'jugend') return !!RG && RG.unter18(p.geburt, v.datum);
+    if (bed === 'schueler') return ar === 'schuelerpraktikum';
+    if (bed === 'jugend') return !!RG && ar !== 'schuelerpraktikum' && RG.unter18(p.geburt, v.datum);
     if (bed === 'jugendNach') return !!RG && RG.unter18(p.geburt, plusMonate(v.datum, 12));
     if (bed === 'minijob') return ar === 'minijob';
-    if (bed === 'kasse') return (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent') && ar !== 'minijob';
+    if (bed === 'kasse') return (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent') && ar !== 'minijob' && ar !== 'schuelerpraktikum';
     if (bed === 'pflichtpraktikum') return ar === 'praktikum' && p.praktikumArt === 'pflicht';
     if (bed === 'praktikumFrei') return ar === 'praktikum' && p.praktikumArt !== 'pflicht';
     if (bed === 'xArbeitszeit') return !!fo.arbeitszeit;
@@ -383,11 +384,14 @@ KP.logik = (function () {
     return t.wer === r || (((WARTET[v.art] || {})[r]) || []).indexOf(t.key) >= 0;
   }
 
+  /* Im Schülerpraktikum gibt es keinen Arbeitsvertrag, keinen Lohn und keine Anmeldung zur Sozialversicherung. Diese Schritte fallen weg. */
+  var SCHUELER_OHNE = ['vertrag', 'signatur', 'unterlagen', 'fbPruefen', 'aufenthalt', 'befristet', 'vorsorge', 'elstam', 'minijobAn', 'svAn', 'feedback30', 'feedback90', 'rvBefreiung', 'praktikumNachweis', 'praktikumLohn', 'nachuntersuchung'];
   /* Der Zeitplan eines Vorgangs: alle Schritte mit Datum, Phase, Zuständigkeit und Status. */
   function aufgaben(d, v, pFest, heute) {
     var p = pFest || person(d, v.pid) || {};
     var ph = phasen(v, p, heute), keys = ph.map(function (x) { return x.key; }), letzte = keys[keys.length - 1];
-    return d.vorlagen[v.art].filter(function (t) { return t.aktiv && passt(t.bed, v, p); }).map(function (t, i) {
+    var schueler = v.art === 'Eintritt' && window.KP.regeln && window.KP.regeln.artVon(p) === 'schuelerpraktikum';
+    return d.vorlagen[v.art].filter(function (t) { return t.aktiv && passt(t.bed, v, p) && !(schueler && SCHUELER_OHNE.indexOf(t.key) >= 0); }).map(function (t, i) {
       var f = termin(t, v, p);
       var text = t.text;
       if (t.key === 'postfach' && v.d.zugriff) text = 'Mails für das Team aufheben, ' + name(d, v.d.zugriff) + ' darf sie lesen';
@@ -523,6 +527,114 @@ KP.logik = (function () {
     return z;
   }
 
+  /* ---------- Alter am ersten Arbeitstag (Jugendarbeitsschutzgesetz) ----------
+     Maßgeblich ist das Alter am ersten Arbeitstag. Wer am 29.02. Geburtstag hat, ist in Jahren ohne Schalttag ab dem 01.03. ein Jahr älter.
+     Unter 15 ist man Kind, von 15 bis 17 Jugendliche oder Jugendlicher (§ 2 JArbSchG). Kinder dürfen nur im Schülerpraktikum (§ 5 Abs. 2)
+     oder ab 13 mit Einverständnis der Eltern leichte Arbeit machen, höchstens 2 Std. am Tag (§ 5 Abs. 3). */
+  function schaltjahr(j) { return (j % 4 === 0 && j % 100 !== 0) || j % 400 === 0; }
+  function alterAm(geburt, stichtag) {
+    if (!gueltig(geburt) || !gueltig(stichtag) || geburt > stichtag) return null;
+    var g = geburt.split('-').map(Number), s = stichtag.split('-').map(Number), a = s[0] - g[0], gm = g[1], gt = g[2];
+    if (gm === 2 && gt === 29 && !schaltjahr(s[0])) { gm = 3; gt = 1; }
+    if (s[1] < gm || (s[1] === gm && s[2] < gt)) a--;
+    return a;
+  }
+  /* Prüft ein Geburtsdatum. Gibt die Stufe, einen Fehler (sperrt), einen Hinweis (sperrt nicht) und ob der Knopf „Als Schülerpraktikum anlegen“ passt. */
+  function altersPruefung(geburt, erster, art, heute) {
+    var r = { alter: null, stufe: '', fehler: '', hinweis: '', schuelerKnopf: false };
+    if (!geburt) return r;
+    if (!gueltig(geburt)) { r.fehler = 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.'; return r; }
+    if (geburt >= heute) { r.stufe = 'zukunft'; r.fehler = 'Das Datum liegt in der Zukunft. Bitte prüfe das Jahr.'; return r; }
+    var stich = gueltig(erster) && erster >= heute ? erster : heute, a = alterAm(geburt, stich), schueler = art === 'schuelerpraktikum';
+    r.alter = a;
+    if (a < 13) { r.stufe = 'unter13'; r.fehler = 'Das wäre unter 13 Jahren. Bitte prüfe das Jahr.'; return r; }
+    if (a < 15) {
+      r.stufe = 'kind';
+      r.hinweis = schueler ? 'Am ersten Tag ' + a + ' Jahre. Im Schülerpraktikum gilt: höchstens 7 Std. am Tag und 35 in der Woche, nur leichte Aufgaben, zwischen 6 und 20 Uhr. Die Eltern müssen einverstanden sein.'
+        : 'Am ersten Tag ' + a + ' Jahre. In diesem Alter geht nur ein Schülerpraktikum oder eine leichte Tätigkeit mit Einverständnis der Eltern, höchstens 2 Std. am Tag und nicht zwischen 18 und 8 Uhr.';
+      r.schuelerKnopf = !schueler;
+      return r;
+    }
+    if (a < 18) {
+      r.stufe = 'jugend';
+      r.hinweis = schueler ? 'Am ersten Tag ' + a + ' Jahre. Wer noch zur Schule geht, ist im Praktikum wie ein Kind geschützt: höchstens 7 Std. am Tag und 35 in der Woche, nur leichte Aufgaben. Die Eltern müssen einverstanden sein.'
+        : 'Am ersten Tag ' + a + ' Jahre. Es gilt der Jugendarbeitsschutz: vor dem Start eine ärztliche Erstuntersuchung, höchstens 8 Std. am Tag und 40 in der Woche. Die Schritte dazu stehen im Zeitplan.';
+      return r;
+    }
+    if (a > 80) { r.stufe = 'alt'; r.hinweis = 'Am ersten Tag ' + a + ' Jahre. Bitte prüfe das Jahr.'; return r; }
+    r.stufe = 'erwachsen';
+    return r;
+  }
+  /* Höchstgrenzen für Stunden je Woche und je Tag nach Art und Alter. */
+  function stundenGrenze(art, alter) {
+    if (art === 'schuelerpraktikum') return { woche: 35, tag: 7, tage: 5, grund: 'schueler' };
+    if (alter !== null && alter !== undefined && alter < 15) return { woche: 10, tag: 2, tage: 5, grund: 'kind' };
+    if (alter !== null && alter !== undefined && alter < 18) return { woche: 40, tag: 8.5, tage: 5, grund: 'jugend' };
+    return { woche: 48, tag: 10, tage: 6, grund: '' };
+  }
+
+  /* ---------- Wochenstunden auf Tage verteilen ----------
+     Auf halbe Stunden genau. Geht es nicht glatt auf, bekommen die ersten Tage je eine halbe Stunde mehr. Die Summe stimmt immer.
+     Schultage zählen als Arbeitszeit, und zwar wie ein durchschnittlicher Arbeitstag (§ 15 Abs. 2 BBiG, § 9 Abs. 2 JArbSchG).
+     Sie bekommen diesen Durchschnitt, der Rest verteilt sich auf die übrigen Tage. */
+  function verteile(stunden, tage, schultage) {
+    var liste = (tage || []).map(Number).filter(function (t, i, a) { return t >= 1 && t <= 7 && a.indexOf(t) === i; }).sort(function (a, b) { return a - b; });
+    var halbe = Math.round(Number(stunden) * 2), aus = {};
+    if (!liste.length || !(halbe > 0)) return aus;
+    var schule = (schultage || []).map(Number).filter(function (t) { return liste.indexOf(t) >= 0; });
+    var schnitt = Math.round(halbe / liste.length);
+    schule.forEach(function (t) { aus[t] = schnitt / 2; });
+    var rest = liste.filter(function (t) { return schule.indexOf(t) < 0; }), uebrig = halbe - schnitt * schule.length;
+    if (!rest.length) { if (schule.length) aus[schule[0]] += uebrig / 2; return aus; }
+    var je = Math.floor(uebrig / rest.length), mehr = uebrig - je * rest.length;
+    rest.forEach(function (t, i) { aus[t] = (je + (i < mehr ? 1 : 0)) / 2; });
+    return aus;
+  }
+  function summeJeTag(jeTag, tage) { return Math.round((tage || []).reduce(function (s, t) { return s + (Number((jeTag || {})[t]) || 0); }, 0) * 100) / 100; }
+
+  /* ---------- Getippte Daten einlesen ----------
+     Nimmt „12032004“, „12.3.2004“, „12.3.04“, „12-3-2004“, „12/3/2004“, „12 3 2004“ und „2004-03-12“. Gibt das Datum als JJJJ-MM-TT zurück.
+     Zweistellige Jahre: beim Geburtsdatum das letzte passende Jahrhundert, sonst 20xx. */
+  var MONATSTAGE = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function datumLesen(roh, o) {
+    o = o || {};
+    var t = String(roh === undefined || roh === null ? '' : roh).trim().replace(/\s+/g, ' ');
+    var f = function (text) { return { ok: false, wert: '', fehler: text }; };
+    if (!t) return { ok: true, wert: '', fehler: '' };
+    var m, tag, mon, jahr, jt;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) { jahr = +m[1]; mon = +m[2]; tag = +m[3]; jt = m[1]; }
+    else if ((m = /^(\d{1,2})\s*[.\-\/, ]\s*(\d{1,2})\s*[.\-\/, ]\s*(\d{2}|\d{4})\.?$/.exec(t))) { tag = +m[1]; mon = +m[2]; jt = m[3]; }
+    else if ((m = /^(\d{2})(\d{2})(\d{4}|\d{2})$/.exec(t))) { tag = +m[1]; mon = +m[2]; jt = m[3]; }
+    else if (/^[\d.\-\/, ]+$/.test(t)) return f('Das Datum ist noch nicht vollständig. Bitte tippe Tag, Monat und Jahr, zum Beispiel 12.03.2004.');
+    else return f('Bitte tippe das Datum als Tag.Monat.Jahr, zum Beispiel 12.03.2004.');
+    if (jahr === undefined) {
+      jahr = +jt;
+      if (jt.length === 2) {
+        var heuteJ = Number(String(o.heute || '2026-12-02').slice(0, 4)), hundert = Math.floor(heuteJ / 100) * 100;
+        jahr = hundert + jahr;
+        if (o.vergangen && jahr > heuteJ) jahr -= 100;
+      }
+    }
+    if (mon < 1 || mon > 12) return f('Einen ' + mon + '. Monat gibt es nicht. Bitte prüfe den Monat.');
+    var max = mon === 2 && schaltjahr(jahr) ? 29 : MONATSTAGE[mon - 1];
+    if (tag < 1) return f('Den Tag 0 gibt es nicht. Bitte prüfe den Tag.');
+    if (tag > max) {
+      if (mon === 2 && tag === 29) return f('Den 29.02. gibt es ' + jahr + ' nicht, denn ' + jahr + ' ist kein Schaltjahr.');
+      return f('Den ' + ('0' + tag).slice(-2) + '.' + ('0' + mon).slice(-2) + '. gibt es nicht. Der ' + ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][mon - 1] + ' hat ' + (mon === 2 ? jahr + ' ' : '') + 'nur ' + max + ' Tage.');
+    }
+    if (jahr < 1900 || jahr > 2100) return f('Das Jahr ' + jahr + ' ist unwahrscheinlich. Bitte prüfe das Jahr.');
+    return { ok: true, wert: jahr + '-' + ('0' + mon).slice(-2) + '-' + ('0' + tag).slice(-2), fehler: '' };
+  }
+  /* Setzt beim Tippen die Punkte: aus „1203“ wird „12.03“, aus „12032004“ wird „12.03.2004“. Wer selbst Trenner tippt, behält sie. */
+  function datumMaske(roh) {
+    var t = String(roh || '');
+    if (!/^\d+$/.test(t)) return t;
+    t = t.slice(0, 8);
+    if (t.length <= 2) return t;
+    if (t.length <= 4) return t.slice(0, 2) + '.' + t.slice(2);
+    return t.slice(0, 2) + '.' + t.slice(2, 4) + '.' + t.slice(4);
+  }
+
   return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     ostern: ostern, feiertag: feiertag, feiertagOrte: feiertagOrte, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
@@ -532,5 +644,6 @@ KP.logik = (function () {
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
     ROLLEN: ROLLEN, sicht: sicht, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,
+    schaltjahr: schaltjahr, alterAm: alterAm, altersPruefung: altersPruefung, stundenGrenze: stundenGrenze, verteile: verteile, summeJeTag: summeJeTag, datumLesen: datumLesen, datumMaske: datumMaske,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };
 })();

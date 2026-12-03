@@ -57,6 +57,7 @@ KP.LISTEN = {
     schrift: 'nur Kündigung und Aufhebungsvertrag',
     agentur: 'nicht bei Ruhestand',
     azubi: 'nur Auszubildende',
+    schueler: 'nur Schülerpraktikum',
     jugend: 'nur unter 18 Jahren',
     jugendNach: 'nur wenn nach einem Jahr noch unter 18',
     minijob: 'nur Minijob',
@@ -135,6 +136,12 @@ KP.PFLICHTEN = {
     frist: 'spätestens am Tag des Wechsels', quelle: 'Nachweisgesetz § 3', url: 'https://www.gesetze-im-internet.de/nachwg/__3.html' }
 };
 
+KP.PFLICHTEN.schuelerZeit = { titel: 'Grenzen im Schülerpraktikum',
+  grund: 'Kinder dürfen nicht beschäftigt werden. Ein Betriebspraktikum während der Schulzeit ist die Ausnahme. Dann gelten höchstens 7 Stunden am Tag und 35 in der Woche, nur leichte und geeignete Tätigkeiten. Das gilt auch für Jugendliche, die noch zur Schule gehen.',
+  frist: 'vor dem ersten Tag', quelle: 'Jugendarbeitsschutzgesetz § 5 Abs. 2 und § 7', url: 'https://www.gesetze-im-internet.de/jarbschg/__5.html' };
+KP.PFLICHTEN.schuelerEltern = { titel: 'Eltern informieren',
+  grund: 'Wer ein Kind beschäftigt, unterrichtet die Eltern über mögliche Gefahren und über alles, was zur Sicherheit getan wird. Das Einverständnis der Eltern und die Vereinbarung mit der Schule legen wir ab.',
+  frist: 'vor dem ersten Tag', quelle: 'Jugendarbeitsschutzgesetz § 5 Abs. 4b', url: 'https://www.gesetze-im-internet.de/jarbschg/__5.html' };
 KP.PFLICHTEN.ihk = { titel: 'Ausbildungsvertrag eintragen lassen',
   grund: 'Der Betrieb beantragt die Eintragung in das Verzeichnis der Ausbildungsverhältnisse gleich nach dem Vertragsschluss, bei der Industrie- und Handelskammer oder der Handwerkskammer. Ohne Eintragung wird die Person nicht zur Abschlussprüfung zugelassen.',
   frist: 'unverzüglich nach Vertragsschluss', quelle: 'Berufsbildungsgesetz § 36', url: 'https://www.gesetze-im-internet.de/bbig_2005/__36.html' };
@@ -230,8 +237,9 @@ KP.WORTE = {
   postfach: { titel: 'Aufgehobenes Postfach', text: 'Die Mails einer Person, die geht, bleiben für eine begrenzte Zeit lesbar. Eine Person aus dem Team darf hineinschauen.', mehr: 'Die IT nennt das „freigegebenes Postfach“. Nach drei Monaten wird es geschlossen.' },
   pate: { titel: 'Pate oder Patin', text: 'Eine Kollegin oder ein Kollege begleitet die ersten Wochen und beantwortet Fragen, die man der Teamleitung nicht stellen mag.' },
   unterwegs: { titel: 'Unterwegs', text: 'Das Gerät ist verschickt und noch nicht angekommen. Sobald die Person es hat, klickst du in der Geräteliste auf „Ist angekommen“.' },
-  art: { titel: 'Beschäftigungsart und Kontor-Typ', text: 'Die Beschäftigungsart sagt, wie jemand bei uns arbeitet: Vollzeit, Teilzeit, als Werkstudent, in Ausbildung, im Praktikum, im Minijob, als Freelancer oder über einen Dienstleister im Ausland.', mehr: 'Kontor selbst kennt vier Typen: Mitarbeiter, Werkstudent, Freelancer und EOR. Jede Art gehört zu einem davon. Danach richten sich Lizenzen und Gruppen.' },
+  art: { titel: 'Beschäftigungsart und Kontor-Typ', text: 'Die Beschäftigungsart sagt, wie jemand bei uns arbeitet: Vollzeit, Teilzeit, als Werkstudent, in Ausbildung, im Praktikum, im Schülerpraktikum, im Minijob, als Freelancer oder über einen Dienstleister im Ausland.', mehr: 'Kontor selbst kennt vier Typen: Mitarbeiter, Werkstudent, Freelancer und EOR. Jede Art gehört zu einem davon. Danach richten sich Lizenzen und Gruppen.' },
   urlaub: { titel: 'So rechnet Kontor den Urlaub', text: 'Im Vertrag steht der Urlaub für eine 5-Tage-Woche. Arbeitet jemand an weniger Tagen, rechnen wir um: 30 Tage bei 5 Tagen sind 18 Tage bei 3 Tagen. Die freie Zeit in Wochen bleibt gleich.', mehr: 'Im Eintrittsjahr und im Austrittsjahr gibt es ein Zwölftel je vollem Monat. Ab einem halben Tag runden wir auf. Unter das gesetzliche Minimum von 4 Tagen je Arbeitstag pro Woche geht es nie.' },
+  schueler: { titel: 'Schülerpraktikum', text: 'Ein Betriebspraktikum, das die Schule vorschreibt, meist ein bis drei Wochen. Kinder ab 13 dürfen es machen, ebenso Jugendliche, die noch zur Schule gehen.', mehr: 'Es gelten höchstens 7 Std. am Tag und 35 in der Woche, nur leichte Aufgaben. Es gibt keinen Arbeitsvertrag, Lohn ist nicht vorgeschrieben, und die Person ist über die Schule unfallversichert. Wir brauchen das Einverständnis der Eltern und eine Ansprechperson an der Schule.' },
   jugend: { titel: 'Unter 18 Jahren', text: 'Für Jugendliche gilt der Jugendarbeitsschutz: höchstens 8 Stunden am Tag und 40 in der Woche, 5 Tage, zwischen 6 und 20 Uhr, mehr Urlaub.', mehr: 'Vor dem ersten Tag brauchen wir die Bescheinigung über die ärztliche Erstuntersuchung. Kontor erkennt das am Geburtsdatum, das du im Eintritt einträgst. Die Schritte dazu stehen dann im Zeitplan.' },
   fragebogen: { titel: 'Fragebogen', text: 'Die neue Person trägt ihre Angaben selbst ein: Anschrift, Steuer-ID, Krankenkasse, Bankverbindung. Du prüfst sie und gibst sie frei.', mehr: 'Vor dem ersten Tag hat die Person noch kein Konto bei uns. Sie bekommt deshalb einen Link an ihre private Adresse, der nur einmal gilt. Bringt sie die Angaben auf Papier, trägst du sie selbst ein.' },
   datenort: { titel: 'Wo die Angabe später liegt', text: 'Kenjo ist das Personalsystem. Dort liegen alle sensiblen Angaben wie Steuer-ID, Sozialversicherung, Bank und Gesundheit. Sehen dürfen sie nur Personal und Lohn.', mehr: 'In Microsoft 365 stehen Name und dienstliche Nummer, die sieht jeder im Unternehmen. Kontor merkt sich nur die private Adresse, bis die Person ihr Konto hat.' },
@@ -266,6 +274,9 @@ KP.vorlagenStandard = function () {
       T('ihk', 'pre', 'Erinnerung: Ausbildungsvertrag bei der Kammer eintragen lassen', 'Personal', -21, 'Kammer', 'azubi', 'Das machst du selbst bei der IHK oder der Handwerkskammer, gleich nach dem Vertragsschluss. Ohne Eintragung gibt es keine Zulassung zur Prüfung. Kontor erinnert nur daran.', { pflicht: 'ihk', erinnerung: true }),
       T('ausbPlan', 'pre', 'Erinnerung: Ausbildungsplan dem Vertrag beilegen', 'Personal', -21, 'Kammer', 'azubi', 'Den Plan schreibt die Teamleitung. Er zeigt, was die Person wann lernt. Du legst ihn dem Vertrag bei, wenn du ihn bei der Kammer einreichst. Kontor erinnert nur daran.', { pflicht: 'ausbildungsplan', erinnerung: true }),
       T('berufsschule', 'pre', 'Erinnerung: Bei der Berufsschule anmelden', 'Personal', -14, 'Berufsschule', 'azubi', 'Das machst du selbst bei der Schule. Sie nennt dir die Schultage oder die Blöcke. Diese Zeit zählt als Arbeitszeit. Kontor erinnert nur daran.', { pflicht: 'berufsschule', erinnerung: true }),
+      T('schuelerVereinbarung', 'pre', 'Praktikumsvereinbarung mit der Schule abschließen', 'Personal', -21, 'Kenjo', 'schueler', 'Meist schickt die Schule ein eigenes Formular. Darin stehen Zeitraum, Arbeitszeit und die Ansprechperson der Schule. Lohn ist nicht vorgeschrieben, und es gibt keine Anmeldung zur Sozialversicherung.'),
+      T('schuelerEltern', 'pre', 'Eltern informieren und ihr Einverständnis ablegen', 'Personal', -14, 'Kenjo', 'schueler', 'Die Eltern erfahren, was die Person bei uns macht, welche Gefahren es gibt und wie wir schützen. Ihr schriftliches Einverständnis kommt in die Akte.', { pflicht: 'schuelerEltern' }),
+      T('schuelerZeit', 'pre', 'Arbeitszeiten und leichte Aufgaben für das Schülerpraktikum festlegen', 'Team', -7, 'Im Team', 'schueler', 'Höchstens 7 Std. am Tag und 35 in der Woche, an höchstens 5 Tagen, zwischen 6 und 20 Uhr. Nur leichte Aufgaben, die nicht gefährlich sind.', { pflicht: 'schuelerZeit' }),
       T('erstuntersuchung', 'pre', 'Bescheinigung über die ärztliche Erstuntersuchung einholen', 'Personal', -14, 'Kenjo', 'jugend', 'Wer unter 18 ist, darf erst anfangen, wenn die Bescheinigung vorliegt. Sie darf höchstens 14 Monate alt sein.', { pflicht: 'erstuntersuchung' }),
       T('jugendZeit', 'pre', 'Arbeitszeiten für unter 18 einplanen', 'Team', -7, 'Im Team', 'jugend', 'Höchstens 8 Std. am Tag und 40 in der Woche, an 5 Tagen, zwischen 6 und 20 Uhr. Pausen: 30 Minuten ab 4,5 Std., 60 Minuten ab 6 Std.', { pflicht: 'jugendzeit' }),
       T('praktikumNachweis', 'pre', 'Nachweis für das Pflichtpraktikum ablegen', 'Personal', -14, 'Kenjo', 'pflichtpraktikum', 'Die Bescheinigung der Hochschule oder Schule zeigt, dass das Praktikum vorgeschrieben ist. Nur dann gilt der Mindestlohn nicht.', { pflicht: 'praktikum' }),
@@ -291,6 +302,7 @@ KP.vorlagenStandard = function () {
       T('elstam', 'woche1', 'Für die Lohnsteuer anmelden', 'Lohn', 5, 'Kenjo', 'angestellt', 'Damit die erste Abrechnung mit der richtigen Steuerklasse läuft.', { pflicht: 'lohnsteuer' }),
       T('minijobAn', 'woche1', 'Bei der Minijob-Zentrale anmelden', 'Lohn', 7, 'Kenjo', 'minijob', 'Minijobs meldet die Lohnbuchhaltung bei der Minijob-Zentrale an, nicht bei der Krankenkasse.', { pflicht: 'svAnmeldung', frist: 'svAnmeldung' }),
       T('svAn', 'woche1', 'Bei der Krankenkasse anmelden', 'Lohn', 7, 'Kenjo', 'kasse', 'Die Meldung geht mit der ersten Abrechnung raus.', { pflicht: 'svAnmeldung', frist: 'svAnmeldung' }),
+      T('schuelerBescheinigung', 'woche1', 'Bescheinigung und kurze Beurteilung für die Schule schreiben', 'Team', 9, 'Im Team', 'schueler', 'Die Schule bekommt am Ende eine Bescheinigung über den Zeitraum. Ein paar Sätze, was die Person gemacht hat, freuen alle.'),
       T('feedback7', 'woche1', 'Feedback nach der ersten Woche', 'Personal', 7, 'Gespräch', '', 'Was fehlt noch, was lief gut? Kleine Dinge lassen sich jetzt leicht beheben.'),
       T('feedback30', 'orient', 'Gespräch nach sechs Wochen', 'Personal', 42, 'Gespräch', '', 'Ein ausführliches Gespräch: Wie läuft die Einarbeitung, und wie war der Start?'),
       T('feedback90', 'orient', 'Gespräch nach zwölf Wochen', 'Personal', 84, 'Gespräch', '', 'Zwischenstand zu den Zielen aus dem Einarbeitungsplan.'),

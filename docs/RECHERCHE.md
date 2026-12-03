@@ -288,6 +288,34 @@ Der Prototyp erkennt das am Geburtsdatum und am ersten Arbeitstag.
 | Nachuntersuchung ein Jahr nach dem Start. Nach 14 Monaten ohne Bescheinigung gilt ein Beschäftigungsverbot | [§ 33 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__33.html) |
 | Urlaub in Werktagen nach dem Alter am 1. Januar: 30 (noch nicht 16), 27 (noch nicht 17), 25 (noch nicht 18) | [§ 19 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__19.html) |
 
+### Unter 15 Jahren und Schülerpraktikum
+
+Stand der Recherche: 03.12.2026. Ein harter Stopp unter 15 Jahren war falsch. Das Gesetz kennt Ausnahmen, vor allem das Schülerpraktikum.
+
+| Regel | Quelle |
+|---|---|
+| Kind ist, wer noch nicht 15 ist. Jugendlich ist, wer 15, aber noch nicht 18 ist. Jugendliche, die noch voll schulpflichtig sind, gelten wie Kinder. | [§ 2 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__2.html) |
+| Kinder zu beschäftigen ist verboten. Ausgenommen ist ein Betriebspraktikum während der Vollzeitschulpflicht. | [§ 5 Abs. 1 und 2 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__5.html) |
+| Im Betriebspraktikum gelten § 7 Satz 1 Nr. 2 und §§ 9 bis 46 entsprechend: nur leichte und geeignete Tätigkeiten, höchstens 7 Std. am Tag und 35 in der Woche. § 8 (8 und 40 Std.) gilt hier nicht. | [§ 5 Abs. 2 Satz 2](https://www.gesetze-im-internet.de/jarbschg/__5.html), [§ 7 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__7.html) |
+| Kinder ab 13 dürfen mit Einwilligung der Eltern leichte und geeignete Arbeit machen, höchstens 2 Std. am Tag, nicht zwischen 18 und 8 Uhr und nicht vor oder während des Unterrichts. Was als leicht gilt, steht in der Kinderarbeitsschutzverordnung. | [§ 5 Abs. 3 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__5.html), [KindArbSchV](https://www.gesetze-im-internet.de/kindarbschv/BJNR150800998.html) |
+| Der Arbeitgeber unterrichtet die Eltern über Gefahren und über die Maßnahmen zum Schutz. | [§ 5 Abs. 4b JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__5.html) |
+| Ein Praktikum, das eine schulrechtliche Bestimmung vorschreibt, fällt nicht unter den Mindestlohn. Wer unter 18 ist und keine Ausbildung abgeschlossen hat, gilt ohnehin nicht als Arbeitnehmer im Sinne des Mindestlohngesetzes. | [§ 22 MiLoG](https://www.gesetze-im-internet.de/milog/__22.html) |
+| Schülerinnen und Schüler sind über die Schule gesetzlich unfallversichert, auch im Betriebspraktikum. | [§ 2 Abs. 1 Nr. 8b SGB VII](https://www.gesetze-im-internet.de/sgb_7/__2.html), [DGUV Information 202-108](https://publikationen.dguv.de/regelwerk/informationen/3720/sicherheit-und-gesundheit-im-betriebspraktikum) |
+| Für Kranken-, Renten- und Arbeitslosenversicherung gilt das schulische Praktikum als versicherungsfrei, ohne Meldung. | Ratgeber der Krankenkassen, zum Beispiel [Informationsportal KKH](https://www.informationsportal.de/kkh/praktika-und-die-sozialversicherung-ein-ueberblick/). Eine Primärquelle fehlt noch. |
+| Die Erstuntersuchung braucht es nicht bei geringfügiger oder höchstens zwei Monate dauernder leichter Arbeit ohne gesundheitliche Nachteile. Deshalb plant der Prototyp sie im Schülerpraktikum nicht ein. | [§ 32 Abs. 2 JArbSchG](https://www.gesetze-im-internet.de/jarbschg/__32.html) |
+
+So setzt der Prototyp das um. Maßgeblich ist das Alter am ersten Arbeitstag. Wer am 29.02. Geburtstag hat, ist in Jahren ohne Schalttag ab dem 01.03. ein Jahr älter.
+
+| Alter am ersten Tag | Was der Prototyp zeigt |
+|---|---|
+| Geburtsdatum heute oder später | Fehler: „Das Datum liegt in der Zukunft. Bitte prüfe das Jahr.“ |
+| unter 13 | Fehler: „Das wäre unter 13 Jahren. Bitte prüfe das Jahr.“ |
+| 13 und 14 | Hinweis, kein Fehler. Bei anderen Arten der Knopf „Als Schülerpraktikum anlegen“. Außerhalb des Schülerpraktikums höchstens 10 Std. pro Woche und 2 am Tag. |
+| 15 bis 17 | Hinweis auf den Jugendarbeitsschutz. Erstuntersuchung und Arbeitszeiten stehen im Zeitplan. Im Schülerpraktikum gelten 7 und 35 Std. |
+| über 80 | Hinweis „Bitte prüfe das Jahr“, kein Stopp |
+
+Nicht belegt sind Form und Inhalt der Praktikumsvereinbarung und die Rolle der Ansprechperson der Schule. Das regelt das Schulrecht der Länder. Der Prototyp fragt beides als freiwillige Angabe ab.
+
 ### Praktikum und Minijob
 
 | Regel | Quelle |

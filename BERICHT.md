@@ -13,7 +13,7 @@ Nach jedem Punkt laufen die Tests, dann wird committet und gepusht. Dieser Plan 
 ## Plan
 
 - [x] **1. Ausbildung:** Hinweis „Kontor plant drei Schritte ein“ entfernen. Kammer, Ausbildungsplan und Berufsschule werden einfache, abschaltbare Erinnerungen für Personal. Alle Texte auf versprochene Automatik prüfen und geänderte Stellen auflisten.
-- [ ] **5. Alter:** kein harter Stopp unter 15. Neue Art „Schülerpraktikum“ mit Checkliste. Altersregeln nach dem Jugendarbeitsschutzgesetz in `logik.js` mit Tests. Quelle in `docs/RECHERCHE.md`.
+- [x] **5. Alter:** kein harter Stopp unter 15. Neue Art „Schülerpraktikum“ mit Checkliste. Altersregeln nach dem Jugendarbeitsschutzgesetz in `logik.js` mit Tests. Quelle in `docs/RECHERCHE.md`.
 - [ ] **2. Arbeitszeit:** Knopf „Gleichmäßig verteilen“, auf halbe Stunden, Summe stimmt immer. Automatisch neu verteilen, solange niemand eigene Stunden eingetragen hat.
 - [ ] **3. Berufsschule:** zuerst die Form (Blockunterricht, jede Woche, weiß ich noch nicht), danach nur die passenden Felder. Schultage zählen bei der Verteilung der Stunden.
 - [ ] **6. Datumsauswahl:** eigene Auswahl für alle Datumsfelder, Tippen mit automatischen Punkten, Geburtsdatum mit Jahr zuerst. Einlesen in `logik.js` mit Tests.

@@ -19,6 +19,7 @@
     { k: 'werkstudent', name: 'Werkstudent/in', typ: 'Werkstudent', text: 'Studium, in der Vorlesungszeit höchstens 20 Std.', probe: 3 },
     { k: 'azubi', name: 'Auszubildende/r', typ: 'Mitarbeiter', text: 'Ausbildung mit Berufsschule', probe: 4 },
     { k: 'praktikum', name: 'Praktikum', typ: 'Mitarbeiter', text: 'Pflichtpraktikum oder freiwillig', probe: 0 },
+    { k: 'schuelerpraktikum', name: 'Schülerpraktikum', typ: 'Mitarbeiter', text: 'Betriebspraktikum während der Schulzeit', probe: 0 },
     { k: 'minijob', name: 'Minijob', typ: 'Mitarbeiter', text: 'Geringfügig, mit fester Verdienstgrenze', probe: 3 },
     { k: 'freelancer', name: 'Freelancer/in', typ: 'Freelancer', text: 'Externe Person mit eigenem Vertrag', probe: 0 },
     { k: 'eor', name: 'EOR / Ausland', typ: 'EOR', text: 'Angestellt über einen Dienstleister im Ausland', probe: 0 }
@@ -40,7 +41,7 @@
   function angestellt(k) { return ['vollzeit', 'teilzeit', 'werkstudent', 'azubi', 'praktikum', 'minijob'].indexOf(k) >= 0; }
   function probezeitWahl(k) {
     if (k === 'azubi') return [1, 2, 3, 4];
-    if (k === 'freelancer' || k === 'eor') return [0];
+    if (k === 'freelancer' || k === 'eor' || k === 'schuelerpraktikum') return [0];
     return [0, 3, 6];
   }
   function probezeitOk(k, monate) {
@@ -73,13 +74,14 @@
     if (k === 'teilzeit') return [20, 25, 30, 32, 35].filter(function (h) { return h < vollzeit; });
     if (k === 'werkstudent') return [10, 15, 20];
     if (k === 'minijob') return [5, 8, 10];
+    if (k === 'schuelerpraktikum') return [20, 30, 35];
     if (k === 'praktikum') return [20, vollzeit];
     if (k === 'freelancer' || k === 'eor') return [20, vollzeit];
     return [vollzeit];
   }
   function standardStunden(k, vollzeit) {
     vollzeit = vollzeit || 40;
-    return { teilzeit: 30, werkstudent: 15, minijob: 10 }[k] || vollzeit;
+    return { teilzeit: 30, werkstudent: 15, minijob: 10, schuelerpraktikum: 35 }[k] || vollzeit;
   }
   function prozent(stunden, vollzeit) { return stunden > 0 && vollzeit > 0 ? Math.round(stunden / vollzeit * 100) : 0; }
   function zahlText(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
@@ -92,6 +94,8 @@
     if (!(stunden >= 1)) return f('leer', 'Bitte trage die Wochenstunden ein, mindestens 1.');
     if (stunden * 2 !== Math.round(stunden * 2)) return f('halbe', 'Bitte trage volle oder halbe Stunden ein, zum Beispiel 38,5.');
     if (stunden > 48) return f('zuviel', 'Mehr als 48 Std. pro Woche gehen nicht. Bitte trage höchstens 48 ein.');
+    if (k === 'schuelerpraktikum' && stunden > 35) return f('schueler', 'Im Schülerpraktikum sind höchstens 35 Std. pro Woche erlaubt, 7 am Tag.');
+    if (o.kind && k !== 'schuelerpraktikum' && stunden > 10) return f('kind', 'Unter 15 Jahren sind außerhalb des Schülerpraktikums nur leichte Tätigkeiten bis 2 Std. am Tag erlaubt. Bitte trage höchstens 10 Std. ein oder wähle Schülerpraktikum.');
     if (o.unter18 && stunden > 40) return f('jugend', 'Unter 18 Jahren sind höchstens 40 Std. pro Woche erlaubt.');
     if (k === 'werkstudent' && stunden > 20) return f('student', 'Werkstudenten arbeiten in der Vorlesungszeit höchstens 20 Std. pro Woche. Bitte trage 20 oder weniger ein.');
     if (k === 'teilzeit' && stunden >= voll) return f('teilzeit', 'Teilzeit liegt unter ' + zahlText(voll) + ' Std. Bei ' + zahlText(voll) + ' Std. wähle bitte Vollzeit.');
@@ -106,6 +110,7 @@
     if (k === 'teilzeit' && stunden > 0) return 'Das sind ' + prozent(stunden, voll) + ' % von ' + zahlText(voll) + ' Std. Vollzeit.';
     if (k === 'minijob') return 'Grenze ' + jahr + ': ' + g.minijob + ' Euro im Monat. Mit dem Mindestlohn von ' + zahlText(g.mindestlohn).replace(/,(\d)$/, ',$10') + ' Euro sind das höchstens ' + zahlText(minijobMaxStunden(jahr)) + ' Std. pro Woche.';
     if (k === 'azubi') return 'Die Stunden stehen im Ausbildungsvertrag. Die Zeit in der Berufsschule zählt als Arbeitszeit.';
+    if (k === 'schuelerpraktikum') return 'Höchstens 35 Std. pro Woche und 7 am Tag, an höchstens 5 Tagen. So steht es im Jugendarbeitsschutzgesetz.';
     if (k === 'vollzeit') return 'Vollzeit sind bei uns ' + zahlText(voll) + ' Std. pro Woche.';
     return 'Zwischen 1 und 48 Std. pro Woche.';
   }
@@ -120,7 +125,7 @@
     var n = Number(o.tageZahl), st = Number(o.stunden), f = function (grund, feld, text) { return { ok: false, grund: grund, feld: feld, text: text }; };
     if (!(n >= 1 && n <= 6 && n === Math.round(n))) return f('tage', 'tageZahl', 'Bitte wähle 1 bis 6 Arbeitstage pro Woche.');
     if (o.unter18 && n > 5) return f('jugendTage', 'tageZahl', 'Unter 18 Jahren sind höchstens 5 Arbeitstage pro Woche erlaubt.');
-    var grenze = o.unter18 ? 8.5 : 10;
+    var grenze = o.tagMax || (o.unter18 ? 8.5 : 10);
     if (st > 0 && st / n > grenze) return f('tagZuLang', 'tageZahl', 'Das wären im Schnitt ' + zahlText(st / n) + ' Std. am Tag. Erlaubt sind höchstens ' + zahlText(grenze) + '. Bitte wähle mehr Tage oder weniger Stunden.');
     if (o.verteilung === 'fest') {
       var tage = (o.tage || []).filter(function (t, i, a) { return t >= 1 && t <= 6 && a.indexOf(t) === i; });
@@ -344,7 +349,7 @@
     pflicht('nachname', 'Bitte trage deinen Nachnamen ein.'); lang('nachname', 60, 'Der Nachname');
     lang('geburtsname', 60, 'Der Geburtsname');
     if (!w.geburt) F.geburt = 'Bitte trage dein Geburtsdatum ein.';
-    else { alt = R.alter(w.geburt, stichtag); if (!L.gueltig(w.geburt) || alt === null) F.geburt = 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.'; else if (alt < 15) F.geburt = 'Unter 15 Jahren dürfen wir niemanden beschäftigen. Bitte prüfe das Jahr.'; else if (alt > 80) F.geburt = 'Das Geburtsjahr liegt sehr weit zurück. Bitte prüfe es.'; }
+    else { alt = R.alter(w.geburt, stichtag); if (!L.gueltig(w.geburt) || alt === null) F.geburt = 'Das Datum gibt es so nicht. Bitte prüfe Tag, Monat und Jahr.'; else { var ap = L.altersPruefung(w.geburt, c.eintritt, c.art, c.heute); if (ap.fehler) F.geburt = ap.fehler; } }
     pflicht('geburtsort', 'Bitte trage deinen Geburtsort ein.'); lang('geburtsort', 60, 'Der Geburtsort');
     pflicht('geburtsland', 'Bitte trage dein Geburtsland ein.'); lang('geburtsland', 60, 'Das Geburtsland');
     pflicht('geschlecht', 'Bitte wähle eine Angabe. Die Krankenkasse verlangt sie für die Anmeldung.');
