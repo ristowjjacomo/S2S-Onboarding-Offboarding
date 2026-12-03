@@ -70,7 +70,10 @@ def liste(sel): return ev("[...document.querySelectorAll(%s)].map(e => e.textCon
 def modal(): return text('.modal')
 def toast(): return text('#toast')
 def daten(js): return ev("(function(){var d=JSON.parse(localStorage.getItem('" + K + "')) || KP.beispieldaten(); return " + js + "})()")
-def entwuerfe(): return ev("(function(){try{return JSON.parse(localStorage.getItem('kontor-personal-entwurf')).liste}catch(e){return []}})()") or []
+def entwuerfe(alle=False):
+    """Die eigenen Entwürfe. Der mitgelieferte Beispiel-Entwurf zählt nur mit alle=True."""
+    liste = ev("(function(){try{return JSON.parse(localStorage.getItem('kontor-personal-entwurf')).liste}catch(e){return []}})()") or []
+    return liste if alle else [n for n in liste if not n.get('beispiel')]
 def breit(): return ev("document.documentElement.scrollWidth <= window.innerWidth + 1")
 def bereit():
     for i in range(80):
@@ -89,7 +92,7 @@ def frisch(hash_='#/uebersicht', breite=1440, hoehe=900):
     if da('.tour-karte'): klick('[data-akt=tourEnde]')
 def start():
     global c
-    c = CDP(); c.send('Network.enable'); c.send('Network.setCacheDisabled', {'cacheDisabled': True}); c.events = []
+    c = CDP(); c.send('Emulation.setFocusEmulationEnabled', {'enabled': True}); c.send('Network.enable'); c.send('Network.setCacheDisabled', {'cacheDisabled': True}); c.events = []
     c.size(1440, 900); c.load(BASE); bereit(); frisch()
     return c
 def fehler_konsole(): return c.errors()

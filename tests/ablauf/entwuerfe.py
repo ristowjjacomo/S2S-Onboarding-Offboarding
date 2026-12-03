@@ -1,0 +1,92 @@
+"""Entwürfe: Liste, mehrere nebeneinander, genau an der Stelle weitermachen, löschen und zurückholen.
+Aufruf: python entwuerfe.py [Adresse von index.html]"""
+from basis import *
+
+c = start()
+def zeilen(): return liste('.entwurf-zeile .z-haupt strong')
+
+# ---------- 1. Erster Besuch ----------
+pruef('Seitenleiste zeigt „Entwürfe“ mit einer 1', 'Entwürfe' in text('#nav') and '1' in text('#nav a[href="#/entwuerfe"] .nav-zahl'), text('#nav a[href="#/entwuerfe"]'))
+pruef('Übersicht nennt das angefangene Formular', 'Eintritt von Frieda Lorenz' in text('#entwurf-hinweis'), text('#entwurf-hinweis'))
+go('#/entwuerfe')
+pruef('Die Seite zeigt den Beispiel-Entwurf', zeilen() == ['Eintritt von Frieda Lorenz'], zeilen())
+z = text('.entwurf-zeile')
+pruef('Die Zeile nennt Fortschritt, fehlende Angaben und die letzte Stelle', '%' in z and 'fehlen noch' in z and 'Team' in z and 'Schritt 4 von 7, Zuordnung' in z, z)
+pruef('Begonnen und zuletzt gespeichert stehen da', 'Begonnen am 27.11.2026' in z and 'am 30.11.2026 um 16:42 Uhr' in z, z)
+f = ev("T.fremdeSchrift()"); pruef('Schrift Inter auf der Seite Entwürfe', not f, f)
+
+# ---------- 2. Genau an der Stelle weitermachen ----------
+klick('[data-akt=entwurfAuf]'); w(0.6)
+pruef('Weitermachen öffnet den Eintritt im Schritt Zuordnung', ev("location.hash") == '#/eintritt' and text('#stufe-titel') == 'Zuordnung', [ev("location.hash"), text('#stufe-titel')])
+pruef('Der Fokus steht im Feld Team', ev("document.activeElement.id") == 'f-e-team', ev("document.activeElement.id"))
+pruef('Die Meldung sagt, wo es weitergeht', 'Team' in toast() and 'Zuordnung' in toast(), toast())
+pruef('Die Eingaben sind da', ev("document.querySelector('#f-e-unternehmen').value") != '' and 'Eintritt von Frieda Lorenz' in text('.entwurf-marke'), text('.entwurf-marke'))
+klick('.stufe button[data-nr="1"]')
+pruef('Vorname und Nachname sind da', ev("document.querySelector('#f-e-vorname').value") == 'Frieda' and ev("document.querySelector('#f-e-nachname').value") == 'Lorenz')
+
+# ---------- 3. Mehrere nebeneinander ----------
+klick('[data-akt=neuerEntwurf]'); w(0.4)
+pruef('„Neu anfangen“ zeigt ein leeres Formular und den Hinweis auf den anderen Entwurf', ev("document.querySelector('#f-e-vorname').value") == '' and '1 Entwurf' in text('#entwurf-mehr'), text('#entwurf-mehr'))
+tippe('#f-e-vorname', 'Zweite'); tippe('#f-e-nachname', 'Probe')
+klick('.stufe button[data-nr="2"]'); ev("document.querySelector('#f-e-eintritt').focus()"); tippe('#f-e-eintritt', '2027-03-01')
+go('#/austritt')
+pid = daten("d.personen.filter(function(p){return !p.austritt && p.eintritt < '2026-06-01' && !d.vorgaenge.some(function(v){return v.pid===p.id && v.art!=='Eintritt'})})[0].id")
+name = daten("(function(){var p=d.personen.filter(function(p){return p.id===%s})[0]; return p.vorname+' '+p.nachname})()" % pid)
+waehle('#f-a-pid', pid); klick('.stufe button[data-nr="2"]'); ev("document.querySelector('#f-a-zugriff').focus()"); w(0.2)
+klick('[data-akt=spaeter]'); w(0.5)
+pruef('„Später weitermachen“ führt zu den Entwürfen', ev("location.hash") == '#/entwuerfe' and 'gespeichert' in toast(), [ev("location.hash"), toast()])
+pruef('Drei Entwürfe, der neueste oben', len(zeilen()) == 3 and zeilen()[0] == 'Austritt von ' + name and 'Eintritt von Zweite Probe' in zeilen() and 'Eintritt von Frieda Lorenz' in zeilen(), zeilen())
+pruef('Seitenleiste zählt 3', '3' in text('#nav a[href="#/entwuerfe"] .nav-zahl'), text('#nav a[href="#/entwuerfe"]'))
+pruef('Zuletzt gespeichert: heute', 'zuletzt gespeichert heute um' in text('.entwurf-zeile'), text('.entwurf-zeile'))
+for b in [360, 768, 1024, 1440]:
+    c.size(b, 900); w(0.3)
+    pruef('Kein seitliches Scrollen, Entwürfe bei %d px' % b, breit(), ev("T.zuBreit()"))
+c.size(1440, 900)
+neu_laden(); w(0.4)
+pruef('Nach dem Neuladen sind alle drei noch da', len(zeilen()) == 3, zeilen())
+klick('.entwurf-zeile [data-akt=entwurfAuf]'); w(0.6)
+pruef('Austritt geht im Schritt Übergabe weiter, Fokus im letzten Feld', ev("location.hash") == '#/austritt' and text('#stufe-titel') == 'Übergabe' and ev("document.activeElement.id") == 'f-a-zugriff', [text('#stufe-titel'), ev("document.activeElement.id")])
+go('#/entwuerfe')
+ev("[...document.querySelectorAll('.entwurf-zeile')].filter(z => z.textContent.includes('Zweite Probe'))[0].querySelector('[data-akt=entwurfAuf]').click()"); w(0.6)
+pruef('Der zweite Eintritt geht im Schritt Vertrag weiter, Fokus im Datum', text('#stufe-titel') == 'Vertrag' and ev("document.activeElement.id") == 'f-e-eintritt' and ev("document.querySelector('#f-e-eintritt').value") == '2027-03-01', [text('#stufe-titel'), ev("document.activeElement.id")])
+pruef('Im Formular steht der Hinweis auf den anderen Eintritt', '1 weiterer Entwurf' in text('#entwurf-mehr'), text('#entwurf-mehr'))
+
+# ---------- 4. Löschen und zurückholen ----------
+go('#/entwuerfe')
+ev("[...document.querySelectorAll('.entwurf-zeile')].filter(z => z.textContent.includes('Zweite Probe'))[0].querySelector('[data-akt=entwurfWeg]').click()"); w(0.4)
+pruef('Rückfrage vor dem Löschen nennt den Entwurf', 'Entwurf löschen?' in modal() and 'Zweite Probe' in modal(), modal())
+klick('.modal .sekundaer'); w(0.3)
+pruef('„Behalten“ löscht nichts', len(zeilen()) == 3)
+ev("[...document.querySelectorAll('.entwurf-zeile')].filter(z => z.textContent.includes('Zweite Probe'))[0].querySelector('[data-akt=entwurfWeg]').click()"); w(0.3)
+klick('.modal .gefahr'); w(0.5)
+pruef('Gelöscht: zwei bleiben, Meldung mit Rückgängig', len(zeilen()) == 2 and 'Zweite Probe' not in ' '.join(zeilen()) and 'Rückgängig' in toast(), [zeilen(), toast()])
+go('#/eintritt')
+pruef('Der gelöschte Entwurf steht auch nicht mehr im Formular', ev("document.querySelector('#f-e-vorname').value") == '')
+go('#/entwuerfe')
+ev("[...document.querySelectorAll('.entwurf-zeile')][0].querySelector('[data-akt=entwurfWeg]').click()"); w(0.3); klick('.modal .gefahr'); w(0.4)
+klick('#toast button', 'Rückgängig'); w(0.5)
+pruef('Rückgängig holt den Entwurf zurück', len(zeilen()) == 2 and 'wieder da' in toast(), [zeilen(), toast()])
+for i in range(2):
+    ev("document.querySelector('.entwurf-zeile [data-akt=entwurfWeg]').click()"); w(0.3); klick('.modal .gefahr'); w(0.4)
+pruef('Ohne Entwürfe: ein Satz, was zu tun ist, und drei Knöpfe', not da('.entwurf-zeile') and 'nichts angefangen' in text('.leer') and zahl('.leer a.btn') == 3, text('.leer'))
+pruef('Seitenleiste zeigt keine Zahl mehr', not da('#nav a[href="#/entwuerfe"] .nav-zahl'))
+neu_laden(); w(0.3)
+pruef('Der gelöschte Beispiel-Entwurf kommt nach dem Neuladen nicht wieder', not da('.entwurf-zeile'), zeilen())
+klick('.leer a.btn', 'Austritt'); w(0.5)
+pruef('Der Knopf führt in ein leeres Formular', ev("location.hash") == '#/austritt' and not da('.entwurf-marke'))
+
+# ---------- 5. Anlegen räumt auf, andere Rollen ----------
+frisch('#/entwuerfe')
+klick('[data-akt=entwurfAuf]'); w(0.5)
+waehle('#f-e-team', ev("document.querySelector('#f-e-team').options[1].value")); klick('.wahl-knopf', 'Homeoffice')
+klick('.stufe button[data-nr="2"]'); klick('.wahl-knopf', 'Nein')
+klick('.stufe button[data-nr="7"]')
+pruef('Der Beispiel-Entwurf lässt sich fertig ausfüllen', not da('.primaer.gesperrt'), text('#fehl-kasten'))
+klick('.form-fuss .primaer'); w(0.3); klick('.modal .primaer'); w(0.6)
+pruef('Nach dem Anlegen ist der Entwurf weg', len(entwuerfe(True)) == 0 and daten("d.personen.some(function(p){return p.nachname==='Lorenz' && p.vorname==='Frieda'})"), entwuerfe(True))
+for r in ['IT', 'Hardware', 'Lohn', 'Teamleitung']:
+    frisch('#/uebersicht'); waehle('#sichtRolle', r); w(0.5); go('#/entwuerfe'); w(0.3)
+    pruef(r + ' sieht keine Entwürfe', not da('.entwurf-zeile') and not da('#nav a[href="#/entwuerfe"]') and not da('#entwurf-hinweis'), text('#ansicht')[:200])
+pruef('Keine Fehler in der Konsole', not fehler_konsole(), fehler_konsole()[:3])
+pruef('Keine fremden Anfragen', not fremde_anfragen(), fremde_anfragen()[:3])
+ende('Entwürfe')

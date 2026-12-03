@@ -1331,3 +1331,38 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
   .feld-kopf { flex-wrap: wrap; }
 }
 @media print { .fb-knoepfe, .ort-marke { display: none !important; } }
+
+/* ---------- Entwürfe ---------- */
+.meldung.ruhig { background: var(--flaeche); border-color: var(--linie); color: var(--text); font-weight: 400; box-shadow: var(--schatten); }
+.meldung.ruhig > .ic { color: var(--akzent-text); }
+.meldung.ruhig .link-knopf { font-size: inherit; vertical-align: baseline; text-decoration: underline; }
+.entwurf-liste { list-style: none; margin: 0; padding: 0; gap: 12px; }
+.entwurf-zeile { grid-template-columns: 44px minmax(0, 1.3fr) minmax(120px, .5fr) minmax(0, 1.5fr) auto; align-items: center; }
+.entwurf-bild { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--akzent-weich); color: var(--akzent-text); }
+.entwurf-bild.t-warn { background: var(--warn-weich, var(--flaeche2)); color: var(--warn-text, var(--text)); }
+.entwurf-bild.t-info { background: var(--info-weich, var(--flaeche2)); color: var(--info-text, var(--text)); }
+.entwurf-zeile .z-haupt strong { font-size: 15px; }
+.entwurf-zeile .z-haupt > span { white-space: normal; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; }
+.entwurf-stand { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.entwurf-zahl { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 13px; }
+.entwurf-zahl .ic { width: 15px; height: 15px; color: var(--ok-text, var(--ok)); }
+.entwurf-text { min-width: 0; font-size: 13px; }
+.entwurf-text p { margin: 0; }
+.entwurf-text p + p { margin-top: 3px; }
+.entwurf-text .leise { color: var(--leise); }
+.entwurf-warn { display: flex; gap: 6px; align-items: flex-start; color: var(--warn-text, var(--text)); font-weight: 500; }
+.entwurf-warn .ic { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 2px; }
+.entwurf-fuss { display: flex; gap: 8px; align-items: flex-start; margin-top: 18px; }
+.entwurf-fuss .ic { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 2px; }
+.leer-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+#entwurf-mehr { align-self: center; }
+@media (max-width: 1100px) {
+  .entwurf-zeile { grid-template-columns: 44px minmax(0, 1fr) minmax(110px, 180px); }
+  .entwurf-zeile .entwurf-text { grid-column: 2 / -1; }
+  .entwurf-zeile .z-aktion { grid-column: 2 / -1; justify-content: flex-start; }
+}
+@media (max-width: 620px) {
+  .entwurf-zeile { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+  .entwurf-zeile .entwurf-stand, .entwurf-zeile .entwurf-text, .entwurf-zeile .z-aktion { grid-column: 1 / -1; }
+  .entwurf-zeile .z-aktion { justify-content: space-between; }
+}
