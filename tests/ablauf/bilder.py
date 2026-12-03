@@ -59,7 +59,7 @@ BILDER = [
     ('30-handy-kalender', '#/kalender', H, None, True),
     ('31-handy-jedes-jahr', '#/wiederkehrend', H, None, True),
     ('32-fragebogen', '#/uebersicht', B, lambda: (rolle('Neu', 2), stufe(3)), True),
-    ('33-fragebogen-pruefen', '#/person/1', B, lambda: (w(0.6), ev("document.querySelector('#fragebogen').scrollIntoView({block:'start'}); window.scrollBy(0, -80)")), False),
+    ('33-fragebogen-pruefen', '#/person/1', B, lambda: (w(1.2), ev("var f = document.querySelector('#fragebogen'); if (f) { f.scrollIntoView({block:'start'}); window.scrollBy(0, -80); }")), False),
     ('34-entwuerfe', '#/eintritt', B, lambda: (eintritt_teil(), stufe(2), tippe('#f-e-eintritt', '2027-04-01'), go('#/vorgaenge?filter=Entw%C3%BCrfe')), True),
     ('35-einstellungen', '#/einstellungen', B, None, True),
     ('36-arbeitszeit', '#/eintritt', B, lambda: (eintritt_teil(), stufe(2), klick('.wahl-knopf', 'Werkstudent'), tippe('#f-e-eintritt', '2027-03-01'), stufe(3)), True),

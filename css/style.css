@@ -1923,3 +1923,6 @@ a.rund { display: inline-grid; place-items: center; color: var(--text); text-dec
 }
 .anl-kapitel p { margin: 0 0 12px; }
 .anl-rolle h3 { text-transform: none; letter-spacing: 0; color: var(--text); }
+/* Barrieren (axe): Links im Fließtext unterstrichen, Zahlen in Chips mit vollem Kontrast */
+.anl-text a, .geraet-zeile .z-zwei a, #einkauf li > a { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.chip-zahl { opacity: 1; }

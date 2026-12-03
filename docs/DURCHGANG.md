@@ -1,91 +1,66 @@
-# Durchgang mit Testpersonen
+# Durchgang durch den Prototyp
 
 Stand: 03.12.2026
 
-Vier Testpersonen haben den Prototyp bedient, ohne ihn vorher zu kennen. Sie durften nur sehen, klicken und tippen, so wie ein Mensch am Bildschirm. Den Code haben sie nicht gelesen. Jede bekam Aufgaben und sollte aufschreiben, wo sie stolpert.
+Dieser Durchgang prüft den Stand nach dem Lauf mit dem Feedback des Kontor-Entwicklers. Neu sind vor allem Stellen und Bewerbungen, die Übersicht mit dem Kalender in der Mitte, die Checklisten nach Phasen und die Anleitung.
 
-**Wichtig:** Die Testpersonen waren KI-Agenten, keine Menschen. Sie finden Widersprüche, kaputte Stellen und unklare Texte zuverlässig. Sie ersetzen nicht den Durchgang mit der Personalabteilung. Der steht noch aus.
+**So lief er:** Claude hat den Prototyp in jeder Rolle durchgeklickt, am Rechner und in Handybreite, hell und dunkel. Jeder Schritt wurde als Bild festgehalten und angesehen. Dazu liefen alle automatischen Tests, die Prüfung auf Barrieren mit axe und alle fünf Browser. **Menschen waren nicht dabei.** Der Durchgang findet Fehler, Widersprüche und unklare Stellen. Ob die Personalabteilung die Begriffe und Abläufe so versteht, zeigt erst der Durchgang mit ihr.
 
-## Wer was getestet hat
+## Was geprüft wurde
 
-| Testperson | Gerät | Aufgaben | Ergebnis |
-|---|---|---|---|
-| Personal | Rechner, 1440 Pixel | Tour, Eintritt mit Unterbrechung, Fragebogen senden, abhaken, Austritt, Entwurf löschen und zurückholen, Urlaub nachschlagen | 7 von 7 geschafft, 16 Befunde |
-| IT, Hardware, Lohn, Teamleitung | Rechner, hell und dunkel | Eigene Schritte finden, fremde Schritte nicht abhaken können, geschützte Angaben nicht sehen, Gerät eintragen, Kalender, versteckte Seiten suchen | 7 von 7 geschafft, 20 Befunde |
-| Neue Person und Personal | erst Rechner, dann Handy | Fragebogen ausfüllen mit falschen Werten, absenden, prüfen, zurückgeben, freigeben, Wechsel melden | 5 von 7 ganz, 2 teilweise, 12 Befunde |
-| Handy | 390 Pixel, hell und dunkel | Tour, Menü, Zeitplan, Fragebogen, Eintritt, Kalender, Geräte, Suche | 5 von 7 ganz, 2 teilweise, 12 Befunde |
+| Rolle oder Gerät | Was durchgeklickt wurde | Ergebnis |
+|---|---|---|
+| Personal, Rechner | Stelle ansehen, Bewerbung öffnen, Zusage geben, Entwurf in „Vorgänge“ finden, Eintritt aus der Zusage bis „Prüfen“ | alles geschafft, 1 Befund |
+| Teamleitung, Rechner | Übersicht, eigene Stelle, Bewerbung einschätzen, Checklisten (gesperrt) | alles geschafft, 1 Befund |
+| IT, Rechner | Übersicht mit Kalender, Austritt mit Angaben, Stellen (gesperrt) | alles geschafft, 1 Befund |
+| Admin, Rechner | Übersicht nur mit dem eigenen Unternehmen | ohne Befund |
+| Handy, 390 Pixel | Übersicht, Stelle mit Bewerbungen, Anleitung, Kalender als Zeitraster | alles geschafft, 1 Hinweis |
+| Zwei Tabs, Doppelklick, Neuladen | Zusage doppelt, letzter Platz in einem anderen Tab vergeben, Absage im anderen Tab, Neuladen mitten im Verschieben | 1 Befund |
+| Barrieren (axe), hell und dunkel, 1440 und 390 Pixel | alle 19 Seiten und 5 offene Fenster | 4 Befunde |
 
-Der erste Handy-Durchgang lief versehentlich in Rechnerbreite. Der Fehler lag im Testwerkzeug. Er wurde behoben und der Handy-Teil wiederholt.
-
-## Was gut ankam
-
-- Die Übersicht sagt sofort, womit man anfängt.
-- Ein unterbrochenes Formular findet man wieder und landet im selben Schritt.
-- Vor jedem Anlegen, Melden, Senden und Löschen kommt eine Rückfrage mit Zusammenfassung, danach „Rückgängig“.
-- Fehlermeldungen sagen, was falsch ist und was zu tun ist, zum Beispiel bei IBAN und Steuer-ID.
-- Geschützte Angaben sind für die IT nicht sichtbar. Für Personal und Lohn sind sie verdeckt, und das Aufdecken steht im Verlauf.
-- Die Teamleitung sieht nur ihr Team. Über die Suche kommt man nicht an fremde Vorgänge.
-- Als IT ist keine Seite erreichbar, die nicht im Menü steht.
-- Am Handy sind Menü, Suche, Listen, Tour und Rückfragen gut bedienbar, hell wie dunkel.
-
-## Behoben nach dem Durchgang
+## Gefunden und behoben
 
 | Nr. | Befund | Was jetzt gilt |
 |---|---|---|
-| 1 | Beim Austritt zeigte die Vorschau andere Termine und einen Schritt weniger als der spätere Zeitplan. | Vorschau und Zeitplan rechnen mit denselben Angaben. |
-| 2 | Lohn und Teamleitung konnten auf dem Stammdatenblatt Geräte ausgeben. | Ausgeben können nur Personal, IT und Hardware. |
-| 3 | Hakte die IT über die Geräteliste einen Hardware-Schritt ab, stand im Verlauf „Hardware“. | Im Verlauf steht, wer wirklich geklickt hat. |
-| 4 | Zurückgeben des Fragebogens ging ohne Begründung. Die neue Person wusste nicht, was sie ändern soll. | Die Rückfrage verlangt einen Satz. Die neue Person liest ihn oben im Fragebogen. |
-| 5 | Am Schritt „Fragebogen senden“ im Zeitplan fehlte der Knopf zum Senden. | Der Knopf steht direkt am Schritt. |
-| 6 | Wer erst nächstes Jahr anfängt, sah beim Urlaub „in 2026: 0 Tage“. | Es steht der Urlaub im Eintrittsjahr da. |
-| 7 | Nach einem Austritt stand „Angelegt.“ | Es steht „Gemeldet.“ |
-| 8 | Bei 100 Prozent stand im Fragebogen noch „Teilweise ausgefüllt“. | Es steht „Fertig zum Absenden“. |
-| 9 | Lohn las „Sieh die Angaben durch und gib sie frei“, kann aber nicht freigeben. | Lohn liest, dass die Personalabteilung prüft und freigibt. |
-| 10 | Andere Rollen lasen „Dann oben Wechsel melden“ und fanden den Menüpunkt nicht. | Den Hinweis sieht nur Personal. |
-| 11 | Der Link zum Fragebogen führte IT und Teamleitung auf eine Seite ohne Fragebogen. | Für diese Rollen ist es Text, kein Link. |
-| 12 | Die neue Teamleitung landete beim Wechsel über „Stammdatenblatt“ auf einer Sperrseite. | Den Knopf sieht nur, wer die Seite öffnen darf. |
-| 13 | Unter „Nächste Woche“ standen Schritte in 14 Tagen. | Die Gruppe heißt „Später“. |
-| 14 | „Alle 8“ neben „Nur Pflichtschritte 9“. | Beide zählen nur offene Schritte. |
-| 15 | Die Rückfrage beim Löschen eines Entwurfs sagte nicht, dass man es zurücknehmen kann. | Sie sagt es. |
-| 16 | Text zum Arbeitsplan las sich, als hätte die Person 20 Stunden. | „Höchstens 20 Stunden in der Vorlesungszeit“. |
-| 17 | Wechsel nur der Stunden enthielt „beide Teams informieren“. | „Person und betroffene Teams informieren“. |
-| 18 | Handy: Der Prototyp-Kasten und der Fuß des Formulars nahmen den halben Bildschirm. | Der Kasten ist klein, der Fuß hat zwei Zeilen statt drei. |
-| 19 | Handy: Nach „Weiter“ stand die Seite wieder ganz oben, das Formular war nicht zu sehen. | Die Seite springt zur Schrittleiste, das Formular ist im Blick. |
-| 20 | Handy: Der Name des offenen Schritts war abgeschnitten. | Er bricht um. |
-| 21 | Handy: Im Monatskalender änderte ein Tipp auf einen Tag nichts Sichtbares. | Die Liste des Tages kommt in den Blick. |
-| 22 | Handy: Neben den Reitern im Vorgang stand ein grauer Balken. | Er ist weg. |
-| 23 | Handy: Platzhalter der Suchfelder mitten im Wort abgeschnitten. | Sie enden mit Auslassungspunkten. |
-| 24 | Handy: Meldungen lagen über dem Fuß des Formulars. | Sie stehen darüber. |
+| 1 | Die IT sah im Kalender auf der Übersicht fremde Schritte, zum Beispiel „Entscheidung zur Probezeit“. | Der Kalender zeigt der IT, der Hardware und Lohn nur eigene Schritte und die, auf die sie warten. Die Regel sitzt in der Logik und gilt für jeden Kalender. Zwei neue Tests. |
+| 2 | Die Teamleitung sah die private Mailadresse von Bewerberinnen und Bewerbern. | Die Mailadresse sieht nur Personal, weil nur Personal Zu- und Absagen schickt. |
+| 3 | Vergab ein zweiter Tab den letzten Platz, während im ersten die Rückfrage zur Zusage offen war, rechnete die Bestätigung mit dem alten Stand. | Vor der Zusage und der Absage holt Kontor den frischen Stand. Sind die Plätze inzwischen weg, steht das in einer Meldung, und es gibt keine weitere Zusage. |
+| 4 | Die Knöpfe der Formularschritte hatten eine andere Beschriftung für Vorlesehilfen als sichtbar. | Die Beschriftung beginnt mit dem sichtbaren Text, der Stand („vollständig“, „noch offen“) folgt. |
+| 5 | Links mitten im Text (Anleitung, Einkaufsliste) waren nur an der Farbe zu erkennen. | Sie sind unterstrichen. |
+| 6 | Die kleinen Zahlen in den Reitern der Checklisten waren zu blass. | Sie haben vollen Kontrast. |
+| 7 | Das Seitenfenster (Bewerbung, Zeitplan) war technisch als Randspalte ausgezeichnet. | Es ist ein Dialog, wie es sich verhält. |
+| 8 | In der schmalen linken Spalte der Übersicht waren die Aufgaben gequetscht. | Der Stand rückt unter den Titel, der Titel bricht nicht mehr nach jedem Wort um. |
 
-## Entschieden und umgesetzt am 03.12.2026
+Dazu zwei Prüfungen im Browser-Test, die den neuen Aufbau noch nicht kannten. Sie waren falsch, nicht die Seite: Das erste Kästchen der Übersicht liegt jetzt in „Deine Aufgaben“, und ein Datum steht nach dem Verlassen des Feldes als 01.04.2027 da.
 
-Vier Befunde brauchten eine Entscheidung des Projektleiters. Sie sind entschieden und gebaut.
+## Was gut funktioniert
 
-| Befund | Entscheidung | Was jetzt gilt |
-|---|---|---|
-| IT, Hardware und Lohn sahen im Zeitplan alle Schritte, auch „Entscheidung zur Probezeit“. | Nur eigene Schritte und die, auf die sie warten. | Zeitplan, Übersicht und Kalender zeigen diesen Rollen nur das. Der Zeitplan sagt dazu, wie viele Schritte es insgesamt sind. |
-| Lohn sah Anschrift und Notfallkontakt offen. | Zusätzlich verdeckt. | Für Lohn stehen beide verdeckt da und lassen sich einzeln aufdecken, mit Vermerk im Verlauf. |
-| Lohn sah einen Wechsel nicht. | Eigener Schritt für Lohn. | Ändern sich Stunden oder Beschäftigungsart, steht „Abrechnung anpassen“ für Lohn im Zeitplan, und Lohn sieht den Wechsel. |
-| „In die neuen Aufgaben einweisen“ gehörte beiden Teamleitungen. | Nur die neue Teamleitung. | Beim Wechsel in ein anderes Team hakt nur die neue Teamleitung ab. Bleibt das Team gleich, die bisherige. |
+- Der Weg von der Bewerbung zum ersten Arbeitstag ist durchgängig: Zusage, Entwurf mit Name, Team, Büro, Stunden und Start, dann der Eintritt mit Zeitplan.
+- Jede Rolle sieht nur, was sie braucht. Die IT kommt weder über das Menü noch über die Adresse an Stellen und Bewerbungen. Den Grund für einen Austritt sehen nur Personal, Admin und Geschäftsführung.
+- Die Teamleitung sieht nur ihre eigene Einschätzung, Personal alle und die Summe.
+- Doppelklicks und zwei offene Tabs erzeugen keine doppelten Zusagen und keine kaputten Daten.
+- Die Übersicht zeigt am Rechner Aufgaben, Kalender und wer kommt und geht nebeneinander, am Handy die Aufgaben zuerst.
+- Die Checklisten sind mit den Karten je Phase deutlich kürzer. Am Handy lassen sich die Karten wischen.
+- Die Anleitung druckt sauber mit Logo und ohne Menü.
+- Keine Seite scrollt seitlich, weder am Rechner noch am Handy. Keine Fehler in der Konsole, keine Anfrage an fremde Server.
 
-Ebenfalls am 03.12.2026 entschieden: Auf dem Stammdatenblatt sieht die IT weder Probezeit und Urlaub noch private Mailadresse und Mobilnummer. Die Teamleitung sieht Probezeit und Urlaub, aber keinen privaten Kontakt.
+## Offen
 
-Auf dem Stammdatenblatt steht für Rollen ohne eigenen Schritt jetzt „Es läuft ein Vorgang, für deine Rolle steht darin kein Schritt“ statt „läuft kein Vorgang“.
-
-## Offen geblieben
-
-Diese Punkte sind richtig beobachtet, aber nicht behoben.
-
-1. **Die Tour ist für alle Rollen die von Personal.** IT liest „Hier planst du Eintritte“.
-2. **Hinweise an Schritten sprechen immer Personal an**, auch wenn eine andere Rolle sie liest („Nach deiner Freigabe …“).
-3. **Die neue Person kann nach dem Absenden ihre geschützten Angaben nicht mehr im Klartext prüfen** und sieht keinen Kontaktweg zur Personalabteilung.
-4. **Auswahl „Vorgesetzte Person“ und „Pate“ zeigt alle Personen**, auch Werkstudenten und gerade Eingetretene.
-5. **Beim Wechsel auf 40 Stunden** muss man erst oben auf „Vollzeit“ umstellen. Die Meldung sagt es, die Reihenfolge führt aber in den Fehler.
-6. **Kleinigkeiten:** Seriennummer wird ohne Hinweis umgeschrieben. Im Wochenkalender steht bei „Erster Tag“ das Wort „Eintritt“ doppelt. Der Titel eines Pflicht-Dialogs heißt anders als der Schritt. Die Suche findet nur Personen und Geräte, keine Begriffe wie „Urlaub“. Auf der Geräteseite steht am Handy viel vor der Liste. „Gespeichert um“ zeigt die echte Uhrzeit, alles andere das feste Prototyp-Datum. „Development“ und „Development-Free“ stehen ohne Erklärung nebeneinander.
+1. **Das Zeitraster im Kalender am Handy** zeigt fünf Spalten auf 390 Pixeln. Es lässt sich in seinem Kasten zur Seite schieben, die Liste ist am Handy aber angenehmer. Vorschlag: Am Handy startet die Woche immer als Liste.
+2. **Die Begrüßung** („Guten Abend“) und „Gespeichert um“ folgen der echten Uhr, alles andere dem festen Heute des Prototyps (02.12.2026).
+3. **Ausstattung je Team** hat 27 Karten. Das ist lang. Wenn die Personalabteilung nur wenige Teams pflegt, hilft eine Suche oder eine Gruppierung nach Unternehmen.
+4. **Die Tour ist für alle Rollen die von Personal.** Die IT liest zum Beispiel „Hier planst du Eintritte“. (offen seit dem ersten Durchgang)
+5. **Hinweise an Schritten sprechen immer Personal an**, auch wenn eine andere Rolle sie liest. (offen seit dem ersten Durchgang)
+6. **Auswahl „Vorgesetzte Person“ und „Pate“ zeigt alle Personen**, auch Werkstudenten und gerade Eingetretene. (offen seit dem ersten Durchgang)
+7. **Beim Wechsel auf 40 Stunden** muss man erst oben auf „Vollzeit“ umstellen. Die Meldung sagt es, die Reihenfolge führt aber in den Fehler. (offen seit dem ersten Durchgang)
 
 ## Was der Durchgang nicht geprüft hat
 
-- Ob echte Sachbearbeiterinnen die Begriffe so verstehen. Das zeigt nur der Durchgang mit der Personalabteilung.
-- Ob die Reihenfolge und die Abstände der Schritte zum Alltag passen.
-- Bedienung mit Vorlesehilfe. Geprüft sind Tastatur, Kontrast und Beschriftungen, nicht das Vorlesen selbst.
-- Echte Handys. Geprüft ist die Handybreite im Browser und die Nachbildung von iPhone und Android.
+- Ob die Personalabteilung, die Teamleitungen und die IT die Begriffe so verstehen. Das zeigt nur der Durchgang mit ihnen.
+- Ob die Stufen der Bewerbung und die Phasen der Checklisten zum Alltag passen.
+- Bedienung mit Vorlesehilfe. Geprüft sind Tastatur, Kontrast, Beschriftungen und axe, nicht das Vorlesen selbst.
+- Echte Handys und Safari auf dem Mac. Geprüft sind Handybreite, die Nachbildung von iPhone und Android und WebKit, die Technik von Safari.
+
+## Der erste Durchgang
+
+Am Vormittag des 03.12.2026 haben vier KI-Testpersonen den Prototyp ohne Vorwissen bedient (Personal, die anderen Rollen, die neue Person, Handy). Sie fanden 60 Befunde. 24 wurden sofort behoben, vier nach einer Entscheidung des Projektleiters. Die übrigen stehen oben unter „Offen“ oder sind inzwischen erledigt: Die Suche findet jetzt auch Stellen und Bewerbungen, und „Development“ und „Development-Free“ stehen als eigene Karten mit ihrer Ausstattung unter „Ausstattung je Team“.

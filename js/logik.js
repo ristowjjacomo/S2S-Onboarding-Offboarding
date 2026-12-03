@@ -681,7 +681,7 @@ KP.logik = (function () {
       if (v.datum >= von && v.datum <= bis) liste.push({ datum: v.datum, art: 'tag', vorgang: v.art, vid: v.id, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname,
         text: v.art === 'Eintritt' ? 'Erster Tag' : (v.art === 'Austritt' ? 'Letzter Tag' : 'Wechsel'), erledigt: '', lage: '', eigen: false, wer: '', key: '' });
       aufgaben(d, v, null, heute).forEach(function (t) {
-        if (t.faellig < von || t.faellig > bis) return;
+        if (t.faellig < von || t.faellig > bis || !schrittSichtbar(d, v, t)) return;
         liste.push({ datum: t.faellig, art: 'schritt', vorgang: v.art, vid: v.id, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname, text: t.text, erledigt: t.erledigt, lage: t.lage, eigen: t.eigen, wer: t.wer, key: t.key, pflicht: t.pflicht });
       });
     });

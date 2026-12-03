@@ -92,7 +92,7 @@ def lauf(pw, name):
     s.click('.form-fuss .primaer'); s.wait_for_selector('.modal'); s.click('.modal .primaer'); s.wait_for_timeout(600)
     pruef(P('Eintritt: angelegt, Zeitplan steht da'), daten("d.vorgaenge.length") == n + 1 and s.evaluate("location.hash").startswith('#/vorgang/') and breit(), s.evaluate("location.hash"))
     # Abhaken und Rückgängig
-    go('#/uebersicht'); kaestchen = s.locator('#ansicht button[role=checkbox], #ansicht .haken, #ansicht [data-akt=hake]').first
+    go('#/uebersicht'); kaestchen = s.locator('#aufgaben .haken').first
     if kaestchen.count():
         erledigt = daten("JSON.stringify(d.vorgaenge.map(v => v.done))"); kaestchen.click(); s.wait_for_timeout(500)
         pruef(P('Abhaken ändert den Stand'), daten("JSON.stringify(d.vorgaenge.map(v => v.done))") != erledigt)
@@ -117,7 +117,7 @@ def lauf(pw, name):
     go('#/eintritt'); s.fill('#f-e-vorname', 'Halb'); stufe(2); s.fill('#f-e-eintritt', '2027-04-01'); go('#/vorgaenge?filter=Entw%C3%BCrfe')
     pruef(P('Entwürfe: der angefangene Eintritt steht in der Liste'), s.locator('.entwurf-zeile', has_text='Eintritt von Halb').count() == 1 and breit())
     s.locator('.entwurf-zeile', has_text='Eintritt von Halb').locator('.entwurf-name').click(); s.wait_for_timeout(600)
-    pruef(P('Entwürfe: Weitermachen im selben Schritt, Eingaben da'), s.locator('#stufe-titel').inner_text() == 'Vertrag' and s.input_value('#f-e-eintritt') == '2027-04-01', s.locator('#stufe-titel').inner_text())
+    pruef(P('Entwürfe: Weitermachen im selben Schritt, Eingaben da'), s.locator('#stufe-titel').inner_text() == 'Vertrag' and s.input_value('#f-e-eintritt') in ('2027-04-01', '01.04.2027'), [s.locator('#stufe-titel').inner_text(), s.input_value('#f-e-eintritt')])
     # Fragebogen
     frisch(); rolle('Neu', 2)
     pruef(P('Fragebogen: neue Person sieht nur ihren Fragebogen'), s.evaluate("location.hash") == '#/fragebogen' and 'Hallo Tim' in s.locator('h1').first.inner_text() and breit())

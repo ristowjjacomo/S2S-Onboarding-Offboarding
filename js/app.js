@@ -490,7 +490,7 @@
       var x = st[i], nr = i + 1, fehlt = x.fehl.length, unter = fehlt ? fehlWort(fehlt) : '';
       var zeichen = x.z === 'voll' ? icon('haken') : (x.z === 'teil' ? icon('halb') : nr);
       return '<li class="stufe ' + x.z + (nr === step ? ' jetzt' : '') + '"><button type="button" data-akt="' + art + 'Stufe" data-nr="' + nr + '"' + (nr === step ? ' aria-current="step"' : '') +
-        ' aria-label="Schritt ' + nr + ': ' + n + ', ' + (unter || (x.z === 'voll' ? 'vollständig' : 'noch offen')) + '"><span class="stufe-nr">' + zeichen + '</span><span class="stufe-text"><span class="stufe-name">' + n + '</span>' + (unter ? '<small>' + unter + '</small>' : '') + '</span></button></li>';
+        '><span class="unsichtbar">Schritt </span><span class="stufe-nr">' + zeichen + '</span><span class="stufe-text"><span class="stufe-name">' + (typeof zeichen === 'number' ? '' : '<span class="unsichtbar">' + nr + ' </span>') + n + '</span>' + (unter ? '<small>' + unter + '</small>' : '<span class="unsichtbar">, ' + (x.z === 'voll' ? 'vollständig' : 'noch offen') + '</span>') + '</span></button></li>';
     }).join('') + '</ol>';
   }
   /* Die freundliche Liste vor dem Anlegen: was noch fehlt, jede Zeile führt direkt ins Feld. */
@@ -526,8 +526,8 @@
   }
   function planFenster(plan) {
     if (!ui.planAuf) return '';
-    return '<div class="sf-hg" data-akt="planZu"></div><aside class="seitenfenster" id="seitenfenster" role="dialog" aria-modal="true" aria-labelledby="sf-titel"><header class="sf-kopf"><div><h2 id="sf-titel">So geht es weiter</h2><p>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</p></div>' +
-      '<button type="button" class="rund" data-akt="planZu" aria-label="Zeitplan schließen">' + icon('x') + '</button></header><div class="sf-inhalt">' + (plan.length ? miniPlan(plan) : '<p class="hinweis">Noch kein Zeitplan.</p>') + '</div></aside>';
+    return '<div class="sf-hg" data-akt="planZu"></div><div class="seitenfenster" id="seitenfenster" role="dialog" aria-modal="true" aria-labelledby="sf-titel"><header class="sf-kopf"><div><h2 id="sf-titel">So geht es weiter</h2><p>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</p></div>' +
+      '<button type="button" class="rund" data-akt="planZu" aria-label="Zeitplan schließen">' + icon('x') + '</button></header><div class="sf-inhalt">' + (plan.length ? miniPlan(plan) : '<p class="hinweis">Noch kein Zeitplan.</p>') + '</div></div>';
   }
   /* Kommst du von „Prüfen“, sagt der Schritt das, und der Hauptknopf bringt dich zurück. */
   function vonPruefenHinweis(art) {
@@ -1812,12 +1812,13 @@
           '<div class="b-akt-knoepfe"><button type="button" class="btn primaer" data-akt="bZusage" data-id="' + b.id + '"' + (L.plaetzeFrei(d, s) ? '' : ' aria-disabled="true"') + '>' + icon('haken') + 'Zusage geben</button><button type="button" class="btn sekundaer gefahr-text" data-akt="bAbsage" data-id="' + b.id + '">Absage</button></div>' +
           (L.plaetzeFrei(d, s) ? '' : '<p class="hinweis">Alle Plätze sind schon zugesagt.</p>'))) + '</section>' :
       '<p class="hinweis b-nur">' + icon('schloss') + '<span>Zusagen und Absagen gibt Personal. Deine Einschätzung hilft bei der Entscheidung.</span></p>';
-    return '<div class="sf-hg" data-akt="bZu"></div><aside class="seitenfenster b-fenster" id="seitenfenster" role="dialog" aria-modal="true" aria-labelledby="sf-titel"><header class="sf-kopf"><div><h2 id="sf-titel">' + esc(name) + '</h2><p>' + esc(L.stufeName(b.stufe)) + ' · eingegangen am ' + L.de(b.eingang) + '</p></div>' +
+    return '<div class="sf-hg" data-akt="bZu"></div><div class="seitenfenster b-fenster" id="seitenfenster" role="dialog" aria-modal="true" aria-labelledby="sf-titel"><header class="sf-kopf"><div><h2 id="sf-titel">' + esc(name) + '</h2><p>' + esc(L.stufeName(b.stufe)) + ' · eingegangen am ' + L.de(b.eingang) + '</p></div>' +
       '<button type="button" class="rund" data-akt="bZu" aria-label="Bewerbung schließen">' + icon('x') + '</button></header><div class="sf-inhalt">' +
-      dl([['Private E-Mail-Adresse', b.mail || ''], ['Stelle', s.titel], ['In Kenjo', 'Nr. ' + (b.kenjo || 'offen') + '. Lebenslauf und Anhänge liegen dort.']]) +
+      /* Die private Mailadresse braucht nur, wer Zu- oder Absage schickt. Die Teamleitung sieht sie nicht. */
+      dl([L.darfEntscheiden(d) ? ['Private E-Mail-Adresse', b.mail || ''] : null, ['Stelle', s.titel], ['In Kenjo', 'Nr. ' + (b.kenjo || 'offen') + '. Lebenslauf und Anhänge liegen dort.']]) +
       (b.stufe === 'absage' ? '<div class="meldung ruhig" id="b-loeschen">' + icon('schloss') + '<span><strong>' + esc(L.loeschText(b)) + '.</strong> Absage am ' + L.de(b.absageAm) + '.' +
         (pers ? ' <button type="button" class="link-knopf" data-akt="bTalentpool" data-id="' + b.id + '">' + (b.talentpool ? 'Einwilligung zurückgezogen' : 'Einwilligung für den Talentpool liegt vor') + '</button>' : '') + '</span></div>' : '') +
-      ein + kom + ter + akt + '</div></aside>';
+      ein + kom + ter + akt + '</div></div>';
   }
   /* Was eine Zusage reserviert hat, geht zurück ins Lager. */
   function bZusageLoesen(b) { L.reserviertFuer(d, b.id).forEach(function (g) { g.status = 'Frei'; delete g.fuer; }); }
@@ -2922,7 +2923,11 @@
           ['Plätze', rest ? 'Danach ' + (rest === 1 ? 'ist noch 1 Platz' : 'sind noch ' + rest + ' Plätze') + ' frei.' : 'Danach sind alle Plätze besetzt.']]) +
           '<p class="modal-danach">Die Zusage selbst schickst du wie bisher. Im Prototyp geht keine Mail raus.</p>',
         ok: function () {
-          if (b.stufe === 'zusage' || !L.plaetzeFrei(d, s)) return;
+          /* Ein anderer Tab kann inzwischen etwas geändert haben. Darum mit dem frischen Stand prüfen. */
+          b = L.bewerbung(d, b.id); s = b && L.stelle(d, b.sid);
+          if (!b || !s) { toast('Die Bewerbung gibt es nicht mehr.', 'info'); zeichne(); return; }
+          if (b.stufe === 'zusage') { toast(name + ' hat die Zusage schon.', 'info'); zeichne(); return; }
+          if (!L.plaetzeFrei(d, s)) { toast('Inzwischen sind alle Plätze dieser Stelle vergeben. Es gab keine weitere Zusage.', 'info'); zeichne(); return; }
           var vorher = merke(), entwuerfeVorher = hole(ENTWURF);
           b.stufe = 'zusage'; b.zusageAm = HEUTE; delete b.absageAm;
           L.abgleich(d, L.teileVon(L.vorlage(d, s.team)), s.buero).vorhanden.forEach(function (x) { var g = findeG(x.id); if (g) { g.status = 'Reserviert'; g.fuer = 'b' + b.id; } });
@@ -2941,6 +2946,8 @@
         inhalt: absageVorschau(s, b) + (b.stufe === 'zusage' ? '<p class="modal-danach">' + icon('warn') + ' Die Zusage wird zurückgezogen. Reservierte Geräte gehen zurück ins Lager.</p>' : '') +
           '<p class="modal-danach">' + icon('schloss') + ' Die Bewerbung wird am ' + L.de(L.plusMonate(HEUTE, 6)) + ' gelöscht. Länger bleibt sie nur mit Einwilligung im Talentpool.</p>',
         ok: function () {
+          b = L.bewerbung(d, b.id); s = b && L.stelle(d, b.sid);
+          if (!b || !s || b.stufe === 'absage') { zeichne(); return; }
           var vorher = merke();
           if (b.stufe === 'zusage') { bZusageLoesen(b); if (s.status === 'besetzt') s.status = 'auswahl'; }
           b.stufe = 'absage'; b.absageAm = HEUTE; b.talentpool = false;
@@ -3269,7 +3276,7 @@
     { titel: 'Willkommen bei Kontor Personal', text: 'Hier planst du Eintritte, Austritte und Wechsel und siehst jederzeit, was schon erledigt ist. Die Tour dauert eine halbe Minute. Alle Namen sind erfunden, du kannst also nichts kaputt machen.' },
     { ziel: ['#heute'], titel: 'Das steht heute an', text: 'Ganz oben steht, womit du am besten anfängst. Daneben siehst du, was überfällig ist und was diese Woche noch kommt. Ein Klick auf eine Zahl zeigt dir genau diese Aufgaben.' },
     { ziel: ['#heute .haken', '#aufgaben .haken'], titel: 'Abhaken mit einem Klick', text: 'Erledigt? Dann klick auf das Kästchen. Falsch geklickt? Unten erscheint für ein paar Sekunden „Rückgängig“.' },
-    { ziel: ['#laufend .mensch', '#laufend'], titel: 'Wer kommt, wer geht', text: 'Jede Karte ist eine Person mit ihrem Eintritt, Austritt oder Wechsel. Du siehst die Phase und wie weit ihr seid. Ein Klick öffnet den Zeitplan. Dort kannst du ihn auch drucken.' },
+    { ziel: ['#laufend .mensch', '#laufend'], titel: 'Wer kommt, wer geht, wer wechselt', text: 'Jede Karte ist eine Person mit ihrem Eintritt, Austritt oder Wechsel. Du siehst die Phase und wie weit ihr seid. Ein Klick öffnet den Zeitplan. Dort kannst du ihn auch drucken.' },
     { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT, beim Hardware-Team oder bei der Lohnbuchhaltung liegt. Dauert es zu lange, erinnerst du mit einem Klick.' },
     { ziel: ['#kal-kurz', '.nav-punkt[href="#/kalender"]'], titel: 'Der Kalender in der Mitte', text: 'Hier siehst du die Woche oder den Monat: erste und letzte Tage, Aufgaben, Gespräche und Feiertage. Mit den Schaltern blendest du einzelne Arten aus, Kontor merkt sich die Wahl. Im ganzen Kalender gibt es die Woche auch als Zeitraster und den Knopf „Zeit vorschlagen“.' },
     { ziel: ['.nav-punkt[href="#/stellen"]', '[data-akt="menue"]'], titel: 'Vor dem Eintritt: Stellen', text: 'Unter „Stellen“ schreibst du eine Stelle aus und siehst, wie viele Tage bis zum Einsendeschluss bleiben. Die Bewerbungen sortierst du in Spalten, die Teamleitung schätzt mit ein. Gibst du eine Zusage, legt Kontor den Eintritt als Entwurf an und reserviert die Ausstattung.' },

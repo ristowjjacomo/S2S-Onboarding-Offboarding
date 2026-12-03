@@ -1145,6 +1145,9 @@
     var zr = L.zeitraster([{ zeit: '10:30' }, { zeit: '' }, { zeit: '07:00' }, { zeit: '19:00' }], 8, 18);
     gleich('Zeitraster: Stunde, ganzer Tag, Ränder', [zr.stunden[10].length, zr.ganz.length, zr.stunden[8].length, zr.stunden[17].length, Object.keys(zr.stunden).length], [1, 1, 1, 1, 10]);
     KD.sicht = { rolle: 'IT', pid: 0 };
+    var itSchritte = L.termine(KD, '2026-11-01', '2027-03-31', H3).filter(function (x) { return x.art === 'schritt'; });
+    wahr('IT sieht im Kalender nur eigene Schritte und die, auf die sie wartet', itSchritte.length > 0 && itSchritte.every(function (x) { var v = KD.vorgaenge.filter(function (w) { return w.id === x.vid; })[0]; return L.schrittSichtbar(KD, v, { key: x.key, wer: x.wer }); }));
+    wahr('IT sieht im Kalender keine Entscheidung zur Probezeit', !itSchritte.some(function (x) { return /Probezeit/.test(x.text) && x.wer !== 'IT'; }));
     gleich('IT sieht keine Gespräche im Kalender', L.termine(KD, '2026-11-30', '2026-12-31', H3).filter(function (x) { return x.art === 'gespraech'; }).length, 0);
   })();
 

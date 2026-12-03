@@ -88,7 +88,7 @@ Die Schritte der IT werden in Kontor nicht von Hand abgehakt. Sie werden grün, 
 
 Eine Bewerbung enthält Daten von Menschen, die noch nicht bei uns arbeiten. Deshalb sehen sie nur die, die mitentscheiden: Personal (der Admin nur im eigenen Unternehmen), die Geschäftsführung zum Lesen und die Teamleitung, die die Stelle führt. IT, Hardware und Lohn sehen weder Stellen noch Bewerbungen noch Gespräche, auch nicht im Kalender oder in der Suche.
 
-Die Teamleitung sieht von den Einschätzungen nur ihre eigene, damit sie sich nicht von Personal leiten lässt. Personal sieht alle und die Summe („2 Passt, 1 Unsicher“). Einschätzen geht nur mit „Passt“, „Unsicher“ oder „Passt nicht“ und mit einer Begründung. Daneben steht ein Hinweis auf das AGG.
+Die private Mailadresse einer Bewerbung sieht nur Personal, weil nur Personal Zu- und Absagen schickt. Die Teamleitung sieht von den Einschätzungen nur ihre eigene, damit sie sich nicht von Personal leiten lässt. Personal sieht alle und die Summe („2 Passt, 1 Unsicher“). Einschätzen geht nur mit „Passt“, „Unsicher“ oder „Passt nicht“ und mit einer Begründung. Daneben steht ein Hinweis auf das AGG.
 
 Eine abgesagte Bewerbung wird 6 Monate nach der Absage gelöscht. Mit Einwilligung bleibt sie 24 Monate im Talentpool. Die Regeln stehen in `js/logik.js` (`darfStelle`, `darfEntscheiden`, `darfEinschaetzen`, `loeschAm`).
 
