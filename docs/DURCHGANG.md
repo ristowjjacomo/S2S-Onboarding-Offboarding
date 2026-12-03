@@ -1,66 +1,67 @@
 # Durchgang durch den Prototyp
 
-Stand: 03.12.2026
+Stand: 03.12.2026, Abend
 
-Dieser Durchgang prüft den Stand nach dem Lauf mit dem Feedback des Kontor-Entwicklers. Neu sind vor allem Stellen und Bewerbungen, die Übersicht mit dem Kalender in der Mitte, die Checklisten nach Phasen und die Anleitung.
+Dieser Durchgang prüft den Stand nach dem Lauf mit Vertraulichkeit und Filtern. Neu sind vertrauliche Austritte, Wechsel und Eintritte, die Filter auf der Personenseite, eine eigene Tour je Rolle und die Ausstattung je Team nach Unternehmen.
 
-**So lief er:** Claude hat den Prototyp in jeder Rolle durchgeklickt, am Rechner und in Handybreite, hell und dunkel. Jeder Schritt wurde als Bild festgehalten und angesehen. Dazu liefen alle automatischen Tests, die Prüfung auf Barrieren mit axe und alle fünf Browser. **Menschen waren nicht dabei.** Der Durchgang findet Fehler, Widersprüche und unklare Stellen. Ob die Personalabteilung die Begriffe und Abläufe so versteht, zeigt erst der Durchgang mit ihr.
+**So lief er:** Claude hat den Prototyp in jeder Rolle durchgeklickt, am Rechner und in Handybreite. Jeder Schritt wurde als Bild festgehalten und angesehen. Dazu liefen alle automatischen Tests. Ein neuer Test vergleicht für jede Demo-Person jede Seite, jeden Zähler, den Kalender und die Suche mit einer Welt, in der es die vertraulichen Vorgänge gar nicht gibt. **Menschen waren nicht dabei.** Ob die Personalabteilung die Begriffe und Abläufe so versteht, zeigt erst der Termin mit ihr.
 
 ## Was geprüft wurde
 
 | Rolle oder Gerät | Was durchgeklickt wurde | Ergebnis |
 |---|---|---|
-| Personal, Rechner | Stelle ansehen, Bewerbung öffnen, Zusage geben, Entwurf in „Vorgänge“ finden, Eintritt aus der Zusage bis „Prüfen“ | alles geschafft, 1 Befund |
-| Teamleitung, Rechner | Übersicht, eigene Stelle, Bewerbung einschätzen, Checklisten (gesperrt) | alles geschafft, 1 Befund |
-| IT, Rechner | Übersicht mit Kalender, Austritt mit Angaben, Stellen (gesperrt) | alles geschafft, 1 Befund |
-| Admin, Rechner | Übersicht nur mit dem eigenen Unternehmen | ohne Befund |
-| Handy, 390 Pixel | Übersicht, Stelle mit Bewerbungen, Anleitung, Kalender als Zeitraster | alles geschafft, 1 Hinweis |
-| Zwei Tabs, Doppelklick, Neuladen | Zusage doppelt, letzter Platz in einem anderen Tab vergeben, Absage im anderen Tab, Neuladen mitten im Verschieben | 1 Befund |
-| Barrieren (axe), hell und dunkel, 1440 und 390 Pixel | alle 19 Seiten und 5 offene Fenster | 4 Befunde |
+| Personal, Rechner | Übersicht mit Warnung, vertraulicher Austritt, Rückfrage zur Bekanntgabe, vertraulicher Eintritt, Kalender mit Schloss, Austritt melden | alles geschafft, ohne Befund |
+| Teamleitung Development, Rechner | eingeweihter Austritt von Martin Seifert | 1 Befund |
+| Teamleitung Support | nicht eingeweihter Austritt von Stefan Roth | nichts zu sehen, wie gewollt |
+| Admin Nordlicht Software | Übersicht und Personen ohne Freigabe | nichts zu sehen, wie gewollt |
+| IT, Hardware, Lohn | Personen mit Status „Gehen“, Geräte, Kalender, Suche | 2 Lücken, vom Test gefunden |
+| Mitarbeitende | eigenes Stammdatenblatt mit „Wer kommt, wer geht“ | 1 Befund |
+| Geschäftsführung | Vorgänge mit Schloss | ohne Befund |
+| Handy, 390 Pixel | Übersicht, Filter-Fenster, vertraulicher Austritt, Vorgänge | ohne Befund |
 
 ## Gefunden und behoben
 
 | Nr. | Befund | Was jetzt gilt |
 |---|---|---|
-| 1 | Die IT sah im Kalender auf der Übersicht fremde Schritte, zum Beispiel „Entscheidung zur Probezeit“. | Der Kalender zeigt der IT, der Hardware und Lohn nur eigene Schritte und die, auf die sie warten. Die Regel sitzt in der Logik und gilt für jeden Kalender. Zwei neue Tests. |
-| 2 | Die Teamleitung sah die private Mailadresse von Bewerberinnen und Bewerbern. | Die Mailadresse sieht nur Personal, weil nur Personal Zu- und Absagen schickt. |
-| 3 | Vergab ein zweiter Tab den letzten Platz, während im ersten die Rückfrage zur Zusage offen war, rechnete die Bestätigung mit dem alten Stand. | Vor der Zusage und der Absage holt Kontor den frischen Stand. Sind die Plätze inzwischen weg, steht das in einer Meldung, und es gibt keine weitere Zusage. |
-| 4 | Die Knöpfe der Formularschritte hatten eine andere Beschriftung für Vorlesehilfen als sichtbar. | Die Beschriftung beginnt mit dem sichtbaren Text, der Stand („vollständig“, „noch offen“) folgt. |
-| 5 | Links mitten im Text (Anleitung, Einkaufsliste) waren nur an der Farbe zu erkennen. | Sie sind unterstrichen. |
-| 6 | Die kleinen Zahlen in den Reitern der Checklisten waren zu blass. | Sie haben vollen Kontrast. |
-| 7 | Das Seitenfenster (Bewerbung, Zeitplan) war technisch als Randspalte ausgezeichnet. | Es ist ein Dialog, wie es sich verhält. |
-| 8 | In der schmalen linken Spalte der Übersicht waren die Aufgaben gequetscht. | Der Stand rückt unter den Titel, der Titel bricht nicht mehr nach jedem Wort um. |
+| 1 | Bei den reservierten Geräten der vertraulich eintretenden Person stand für IT und Hardware „Start Do, 01.04.2027“. Das verriet, dass bald jemand anfängt. | Ohne Recht steht dort nur „Reserviert“ und „für einen Eintritt reserviert“, ohne Namen und ohne Tag. |
+| 2 | Beim Wechsel in die Rolle Teamleitung schlug Kontor die Leitung vor, in deren Team am meisten los ist. Dabei zählten vertrauliche Vorgänge mit. | Vertrauliche Vorgänge zählen beim Vorschlag nicht mehr. |
+| 3 | Die eingeweihte Teamleitung sah „Gib den Austritt frei oder sprich die IT direkt an“. Freigeben kann aber nur Personal. | Die Warnung sieht nur Personal. |
+| 4 | Mitarbeitende sahen auf ihrer Seite den Link „Alle Personen“, dürfen die Liste aber nicht öffnen. | Der Link steht nur da, wo die Rolle die Liste sehen darf. |
+| 5 | Die Schalter „Vertraulich bis zur Unterschrift“ im Eintritt ließen die Seite am Rechner um 5 Pixel zur Seite scrollen. | Der Text im Schalter bricht um. |
 
-Dazu zwei Prüfungen im Browser-Test, die den neuen Aufbau noch nicht kannten. Sie waren falsch, nicht die Seite: Das erste Kästchen der Übersicht liegt jetzt in „Deine Aufgaben“, und ein Datum steht nach dem Verlassen des Feldes als 01.04.2027 da.
+## Die sieben offenen Befunde aus dem letzten Durchgang
+
+| Nr. | Befund | Was jetzt gilt |
+|---|---|---|
+| 1 | Das Zeitraster im Kalender am Handy zeigte fünf Spalten auf 390 Pixeln. | Am Handy ist die Woche immer eine Liste. Das Zeitraster gibt es nur am Rechner. Entschieden vom Projektleiter (Entscheidung 1). |
+| 2 | Die Begrüßung („Guten Abend“) folgte der echten Uhr, alles andere dem festen Heute. | Die Begrüßung lautet „Hallo“ und der Vorname, ohne Tageszeit. „Gespeichert um“ bleibt bei der echten Uhr, weil es sagt, wann du wirklich gespeichert hast. |
+| 3 | Ausstattung je Team hatte 27 Karten. | Die Teams stehen nach Unternehmen gruppiert, oben gibt es eine Suche. Teams ohne Personen stehen unter „Noch ohne Personen“. Entscheidung 3. |
+| 4 | Die Tour war für alle Rollen die von Personal. | Jede Rolle hat ihre eigene kurze Tour mit 3 bis 5 Schritten. Sie startet beim ersten Anmelden von selbst, der Browser merkt sich das je Rolle. Entscheidung 2. |
+| 5 | Hinweise an Schritten sprachen immer Personal an. | Liegt ein Schritt bei einer anderen Rolle, beginnt der Hinweis mit „Für die IT:“, „Für das Hardware-Team:“ und so weiter. |
+| 6 | Die Auswahl „Vorgesetzte Person“ und „Pate“ zeigte alle Personen. | Vorgesetzte Person: keine Werkstudenten, kein Praktikum, keine Ausbildung, kein Minijob. Wer schon ein Team führt, steht oben. Pate oder Patin: nur, wer seit mindestens drei Monaten da ist, das eigene Team oben. |
+| 7 | Beim Wechsel auf 40 Stunden musste man erst auf „Vollzeit“ umstellen. | Tippst du bei Teilzeit die volle Stundenzahl ein, stellt Kontor die Art von selbst auf „Vollzeit“ und sagt es am Feld. Umgekehrt genauso. |
 
 ## Was gut funktioniert
 
-- Der Weg von der Bewerbung zum ersten Arbeitstag ist durchgängig: Zusage, Entwurf mit Name, Team, Büro, Stunden und Start, dann der Eintritt mit Zeitplan.
-- Jede Rolle sieht nur, was sie braucht. Die IT kommt weder über das Menü noch über die Adresse an Stellen und Bewerbungen. Den Grund für einen Austritt sehen nur Personal, Admin und Geschäftsführung.
-- Die Teamleitung sieht nur ihre eigene Einschätzung, Personal alle und die Summe.
-- Doppelklicks und zwei offene Tabs erzeugen keine doppelten Zusagen und keine kaputten Daten.
-- Die Übersicht zeigt am Rechner Aufgaben, Kalender und wer kommt und geht nebeneinander, am Handy die Aufgaben zuerst.
-- Die Checklisten sind mit den Karten je Phase deutlich kürzer. Am Handy lassen sich die Karten wischen.
-- Die Anleitung druckt sauber mit Logo und ohne Menü.
+- Ein vertraulicher Austritt hinterlässt für IT, Hardware, Lohn, die nicht eingeweihte Teamleitung, den Admin ohne Freigabe, Mitarbeitende und die neue Person keine Spur. Der Test vergleicht 18 Seiten, 8 Kalenderansichten und 8 Suchbegriffe je Rolle.
+- Ein direkter Link auf einen vertraulichen Vorgang sieht genauso aus wie ein Link auf einen, den es nicht gibt.
+- Die Rückfrage vor der Bekanntgabe nennt jede Stelle, die den Vorgang danach sieht. Im Verlauf steht, wer ihn wann freigegeben hat.
+- Die Filter bleiben beim Neuladen, beim Teilen der Adresse und mit der Zurück-Taste erhalten. Mit 1500 zusätzlichen Personen dauert ein Filterklick unter 400 Millisekunden.
 - Keine Seite scrollt seitlich, weder am Rechner noch am Handy. Keine Fehler in der Konsole, keine Anfrage an fremde Server.
 
 ## Offen
 
-1. **Das Zeitraster im Kalender am Handy** zeigt fünf Spalten auf 390 Pixeln. Es lässt sich in seinem Kasten zur Seite schieben, die Liste ist am Handy aber angenehmer. Vorschlag: Am Handy startet die Woche immer als Liste.
-2. **Die Begrüßung** („Guten Abend“) und „Gespeichert um“ folgen der echten Uhr, alles andere dem festen Heute des Prototyps (02.12.2026).
-3. **Ausstattung je Team** hat 27 Karten. Das ist lang. Wenn die Personalabteilung nur wenige Teams pflegt, hilft eine Suche oder eine Gruppierung nach Unternehmen.
-4. **Die Tour ist für alle Rollen die von Personal.** Die IT liest zum Beispiel „Hier planst du Eintritte“. (offen seit dem ersten Durchgang)
-5. **Hinweise an Schritten sprechen immer Personal an**, auch wenn eine andere Rolle sie liest. (offen seit dem ersten Durchgang)
-6. **Auswahl „Vorgesetzte Person“ und „Pate“ zeigt alle Personen**, auch Werkstudenten und gerade Eingetretene. (offen seit dem ersten Durchgang)
-7. **Beim Wechsel auf 40 Stunden** muss man erst oben auf „Vollzeit“ umstellen. Die Meldung sagt es, die Reihenfolge führt aber in den Fehler. (offen seit dem ersten Durchgang)
+1. **Vertraulich nur im Browser.** Im Prototyp liegen alle Daten im Browser, die Oberfläche filtert. In Kontor muss der Server filtern, sonst sieht man alles in den Entwicklerwerkzeugen. Beschrieben in [`KONTOR-EINBAU.md`](KONTOR-EINBAU.md), Kapitel 4a.
+2. **Die Warnung kommt 5 Werktage vorher.** Ob das der IT reicht, weiß nur die IT.
+3. **„Wer kommt, wer geht“ für Mitarbeitende** zeigt Name, Position und Team. Ob das so gewollt ist, entscheidet die Personalabteilung.
+4. **Die Zuordnung eines Teams zu einem Unternehmen** rechnet Kontor aus den Personen. 14 Teams haben im Prototyp niemanden und stehen unter „Noch ohne Personen“. In Kontor sollte das Team sein Unternehmen selbst kennen.
 
 ## Was der Durchgang nicht geprüft hat
 
-- Ob die Personalabteilung, die Teamleitungen und die IT die Begriffe so verstehen. Das zeigt nur der Durchgang mit ihnen.
-- Ob die Stufen der Bewerbung und die Phasen der Checklisten zum Alltag passen.
+- Ob die Personalabteilung, die Teamleitungen und die IT die Begriffe so verstehen.
 - Bedienung mit Vorlesehilfe. Geprüft sind Tastatur, Kontrast, Beschriftungen und axe, nicht das Vorlesen selbst.
 - Echte Handys und Safari auf dem Mac. Geprüft sind Handybreite, die Nachbildung von iPhone und Android und WebKit, die Technik von Safari.
 
-## Der erste Durchgang
+## Frühere Durchgänge
 
-Am Vormittag des 03.12.2026 haben vier KI-Testpersonen den Prototyp ohne Vorwissen bedient (Personal, die anderen Rollen, die neue Person, Handy). Sie fanden 60 Befunde. 24 wurden sofort behoben, vier nach einer Entscheidung des Projektleiters. Die übrigen stehen oben unter „Offen“ oder sind inzwischen erledigt: Die Suche findet jetzt auch Stellen und Bewerbungen, und „Development“ und „Development-Free“ stehen als eigene Karten mit ihrer Ausstattung unter „Ausstattung je Team“.
+Am Vormittag des 03.12.2026 haben vier KI-Testpersonen den Prototyp ohne Vorwissen bedient und 60 Befunde gefunden. Am Nachmittag folgte ein Durchgang mit Stellen, Bewerbungen und Anleitung mit 8 behobenen Befunden. Die sieben, die danach offen waren, stehen oben mit ihrer Lösung.

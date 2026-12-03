@@ -1312,7 +1312,7 @@
     if (!istPersonal()) knoepfe = '';
     else if (st.k === 'aktiv') knoepfe = '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a><a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     else if (st.k === 'wechselt') knoepfe = '<a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
-    return '<a class="zurueck" href="#/personen">' + icon('zurueck') + 'Alle Personen</a>' +
+    return (darfSeite('personen') ? '<a class="zurueck" href="#/personen">' + icon('zurueck') + 'Alle Personen</a>' : '') +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(name) + '</h1>' + pille(st.t, st.k) + personGeheim(p) + '</div>' +
         '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + '<span>' + mailHtml(L.adresse(p)) + '</span></p></div></div>' +
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
@@ -1669,7 +1669,7 @@
     var gp = ui.gpVid === v.id ? ui.gp : (c.geplant || ''), gpF = gp && !L.gueltig(gp) ? 'Bitte prüfe das Datum oder lass das Feld leer.' : (gp && gp < HEUTE ? 'Dieser Tag ist schon vorbei.' : '');
     return '<section class="geheim-kasten" id="geheim" aria-labelledby="geheim-titel"><div class="geheim-kopf"><span class="geheim-bild">' + icon('schloss') + '</span><div><h2 id="geheim-titel">Vertraulich</h2><p>' + esc(was.charAt(0).toUpperCase() + was.slice(1)) + ' sehen nur ' + esc(und(geheimLeser(v, p))) + '. Für alle anderen gibt es ihn noch nicht, auch nicht in Listen, Zählern, Suche oder Kalender. ' +
         (v.art === 'Eintritt' ? 'Sobald der Vertrag unterschrieben ist, markierst du ihn als bekannt.' : 'IT, Hardware und Lohn bekommen ihre Schritte erst nach der Bekanntgabe.') + '</p></div></div>' +
-      (w ? '<div class="meldung warn" id="geheim-warnung">' + icon('warn') + '<span><strong>Bald wird es knapp.</strong> ' + esc(w.text) + '</span></div>' : '') +
+      (w && darf ? '<div class="meldung warn" id="geheim-warnung">' + icon('warn') + '<span><strong>Bald wird es knapp.</strong> ' + esc(w.text) + '</span></div>' : '') +
       (darf ? '<div class="geheim-wahl">' + (p.chef ? schalterZeile('teamleitung', !!c.teamleitung, 'Teamleitung ist eingeweiht', L.name(d, p.chef) + ' sieht ' + was + ' und die Schritte fürs Team.', 'geheimSchalter', ' data-vid="' + v.id + '"') : '') +
           (rolle().anzeige === 'Admin' ? '' : schalterZeile('admin', !!c.admin, 'Admin von ' + p.unternehmen + ' darf ihn sehen', 'Gilt nur für dieses Unternehmen.', 'geheimSchalter', ' data-vid="' + v.id + '"')) +
           '<div class="felder">' + feld({ label: 'Bekanntgabe geplant am', pfad: 'gp', wert: gp, typ: 'date', fehler: gpF, breit: true, hinweis: gpF ? '' : 'Nur zur Erinnerung. Bekannt wird es erst mit dem Knopf unten.', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN }) + '</div></div>' +
