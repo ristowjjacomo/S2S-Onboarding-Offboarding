@@ -1727,3 +1727,16 @@ div.mensch.mensch-entwurf { cursor: default; }
 .vorschau .ausstattung-karte { margin-top: 18px; padding: 14px 16px; font-size: 13.5px; }
 .vorschau .ausstattung-karte h3 { margin: 0 0 8px; }
 .vorschau .ausstattung-karte p { margin: 6px 0; }
+
+/* ---------- Feedback 16: Technik nur aufgeklappt ---------- */
+details.technik { margin-top: 12px; border-top: 1px solid var(--linie); padding-top: 10px; }
+details.technik > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--akzent-text); font-weight: 600; font-size: 13.5px; list-style: none; border-radius: 8px; }
+details.technik > summary::-webkit-details-marker { display: none; }
+details.technik > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-left: 4px; transition: transform .15s; }
+details.technik[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+details.technik > summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+details.technik > summary .ic { width: 16px; height: 16px; }
+.technik-inhalt { padding-top: 6px; }
+.fb-orte-schalter { margin: 4px 0 8px; }
+.fb-orte-schalter .link-knopf { display: inline-flex; align-items: center; gap: 6px; }
+.fb-orte-schalter .ic { width: 16px; height: 16px; }

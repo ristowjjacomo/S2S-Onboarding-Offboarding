@@ -268,6 +268,12 @@
   function bild(name, klein) { return '<svg class="bild' + (klein ? ' klein' : '') + '" viewBox="0 0 120 96" aria-hidden="true">' + (BILDER[name] || BILDER.leer) + '</svg>'; }
   var BILD_FUER = { check: 'fertig', haken: 'pflanze', uhr: 'pflanze', liste: 'leer', personen: 'leer', kalender: 'kalender', suche: 'suche', geraet: 'geraet', mail: 'post' };
   function balken(st) { return '<span class="balken" role="img" aria-label="' + st.fertig + ' von ' + st.gesamt + ' Schritten erledigt"><span class="' + (st.offen === 0 ? 'voll' : '') + '" style="width:' + st.prozent + '%"></span></span>'; }
+  /* Feedback 16: Technik (Gruppen, Lizenzen, Speicherorte) sieht Personal nur aufgeklappt. IT und Admin sehen sie offen. */
+  function technikZu() { return rolle().anzeige === 'Personal'; }
+  function technik(inhalt, titel) {
+    if (!technikZu()) return inhalt;
+    return '<details class="technik"><summary>' + icon('info') + '<span>' + (titel || 'Mehr erfahren: was die IT daraus macht') + '</span></summary><div class="technik-inhalt">' + inhalt + '</div></details>';
+  }
   function leer(ic, text, knopf) { return '<div class="leer">' + bild(BILDER[ic] ? ic : BILD_FUER[ic]) + '<p>' + text + '</p>' + (knopf || '') + '</div>'; }
   function kopf(titel, unter, rechts) {
     return '<div class="kopf"><div><h1>' + titel + '</h1>' + (unter ? '<p class="unter">' + unter + '</p>' : '') + '</div>' + (rechts ? '<div class="kopf-rechts">' + rechts + '</div>' : '') + '</div>';
@@ -1110,8 +1116,8 @@
           '<button type="button" class="btn sekundaer klein" data-akt="kenjo">' + icon('extern') + 'Profil in Kenjo öffnen</button></section>') +
         '<section class="karte polster"><h2>Zuordnung</h2>' + dl([['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position || 'nicht angegeben'], ['Vorgesetzte Person', p.chef ? '<a href="#/person/' + p.chef + '">' + esc(L.name(d, p.chef)) + '</a>' : 'keine', !!p.chef], ['Land', landT(p.land)], ['Arbeitsmodell', p.modell], ['Zuständiges Büro', esc(L.bueroText(L.bueroVon(d, p))) + (p.bueroGrund ? '<span class="dl-zusatz">' + esc(p.bueroGrund) + '</span>' : '') + '<span class="dl-zusatz">Von hier kommt die Ausstattung, und hier wird abgerechnet.</span>', true]]) +
           (istPersonal() ? '<p class="hinweis">Etwas ändert sich? Dann oben „Wechsel melden“. Gruppen und Kanäle ziehen dann mit um.</p>' : '') + '</section>' +
-        '<section class="karte polster"><h2>Gehört automatisch zu</h2><p class="unter">Das ergibt sich aus der Zuordnung. Du musst nichts auswählen.</p><h3>Gruppen und Teams-Kanäle</h3>' + gruppenMarken(gruppen) +
-          '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + lizenzMarken(liz) + '</section>' +
+        '<section class="karte polster" id="automatisch"><h2>Gehört automatisch zu</h2><p class="unter">Das ergibt sich aus der Zuordnung. Du musst nichts auswählen.</p>' + technik('<h3>Gruppen und Teams-Kanäle</h3>' + gruppenMarken(gruppen) +
+          '<h3>Programme <small>Lizenz, vergibt die IT</small></h3>' + lizenzMarken(liz), 'Mehr erfahren: Gruppen, Kanäle und Programme') + '</section>' +
         '<section class="karte polster" id="ausstattung"><h2>Ausstattung</h2><p class="unter">Vorlage Team ' + esc(p.team) + ' · ' + (istPersonal() ? vorlageLink(p.team) + ' · ' : '') + 'zuständig: Büro ' + esc(L.bueroVon(d, p)) + '</p>' +
           (geraete.length ? '<ul class="geraete-klein">' + geraete.map(function (g) { var st = L.geraetStatus(d, g); return '<li data-key="' + g.id + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="z-haupt"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span class="mono">' + esc(g.sn) + '</span></span>' + pille(STAND_TEXT[st] ? STAND_TEXT[st](p, g) : st, st) + '</li>'; }).join('') + '</ul>'
             : leer('geraet', esc(p.vorname) + ' hat noch kein Gerät.' + (st.k !== 'weg' && lager.length ? ' Wähle unten eins aus dem Lager.' : ''))) +
@@ -1367,7 +1373,7 @@
           (uE ? '<p><strong>Im Eintrittsjahr ' + jahrE + ': ' + R.urlaubText(uE.tage) + '.</strong> ' + esc(R.URLAUB_REGEL[uE.regel]) + (uE.monate ? ' Es sind ' + uE.monate + (uE.monate === 1 ? ' voller Monat.' : ' volle Monate.') : '') + '</p>' : '<p>Trag im Schritt „Vertrag“ den ersten Arbeitstag ein, dann rechnet Kontor auch das Eintrittsjahr aus.</p>') + '</div></div>' : '') +
         (!mitUrlaub && e.art ? '<div class="meldung info">' + icon('info') + '<span>' + (e.art === 'freelancer' ? 'Freelancer haben keinen Urlaubsanspruch bei uns. Stunden und Tage sind nur ein Richtwert für die Planung.' : 'Urlaub und Arbeitszeit regelt der Dienstleister im Ausland. Die Angaben hier dienen der Planung im Team.') + '</span></div>' : '');
     } else if (e.step === 4) {
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">Wohin gehört die Person? Daraus ergibt sich, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.</p><div class="felder">' +
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Zuordnung</h2><p class="unter">' + (technikZu() ? 'Wohin gehört die Person? Daraus ergibt sich alles Weitere, auch die Ausstattung.' : 'Wohin gehört die Person? Daraus ergibt sich, in welchen Teams-Kanälen und Mail-Verteilern sie landet. Rechts siehst du es sofort.') + '</p><div class="felder">' +
         feld({ label: 'Unternehmen', pfad: 'e.unternehmen', wert: e.unternehmen, optionen: meineFirmen(), pflicht: true, fehler: F.unternehmen, hinweis: rolle().unternehmen ? 'Als Admin legst du nur für ' + esc(rolle().unternehmen) + ' an.' : '' }) +
         feld({ label: 'Team', pfad: 'e.team', wert: e.team, optionen: LISTEN.teams, pflicht: true, fehler: F.team }) +
         feld({ label: 'Position', pfad: 'e.position', wert: e.position, fehler: F.position, platz: 'z. B. Account Executive', mehr: ' maxlength="80"' }) +
@@ -1424,11 +1430,11 @@
       schritteLeiste('e') +
       '<div class="raster assistent"><form class="karte polster formular' + (e.step === 7 ? ' auf-pruefen' : '') + '" novalidate data-form="e"><div class="einblenden" data-key="e' + e.step + '">' + vonPruefenHinweis('e') + inhalt + '</div>' +
         (e.step === 7 ? '' : formFuss('e', 'Eintritt anlegen')) + '</form>' +
-      '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Das richtet die IT daraus ein</h2></div>' +
+      '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>' + (technikZu() ? 'So sieht die neue Person aus' : 'Das richtet die IT daraus ein') + '</h2></div>' +
         '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + mailHtml(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
         (fa.vergeben ? '<p class="hinweis achtung">' + esc(fa.basis) + ' ist schon vergeben. Deshalb schlagen wir diese Adresse vor.</p>' : '') +
-        '<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du im Schritt „Zuordnung“ Unternehmen und Team gewählt hast.</p>') +
-        '<h3>Programme <small>Lizenz, vergibt die IT</small> ' + wort('lizenz') + '</h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du im Schritt „Vertrag“ die Beschäftigungsart gewählt hast.</p>') +
+        technik('<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du im Schritt „Zuordnung“ Unternehmen und Team gewählt hast.</p>') +
+        '<h3>Programme <small>Lizenz, vergibt die IT</small> ' + wort('lizenz') + '</h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du im Schritt „Vertrag“ die Beschäftigungsart gewählt hast.</p>'), 'Mehr erfahren: Gruppen und Programme') +
         '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Anschrift, Steuer- und Bankdaten kommen über den Fragebogen und liegen in Kenjo.</span></div></aside></div>';
   }
 
@@ -1832,7 +1838,7 @@
     if (fo.studentNeu) z.push('Als Werkstudent brauchen wir die Immatrikulationsbescheinigung und einen Arbeitsplan.');
     if (fo.minijobNeu || fo.minijobEnde) z.push('Die Meldung bei der Minijob-Zentrale ändert sich.');
     if (fo.arbeitszeit) z.push('Urlaub und Soll-Stunden werden ab dem Stichtag neu gerechnet. Schon erworbener Urlaub bleibt.');
-    if (fo.typNeu) z.push('Der Kontor-Typ wechselt zu „' + R.kontorTyp(x.neu.art) + '“. Lizenzen und Gruppen ziehen mit.');
+    if (fo.typNeu) z.push((technikZu() ? 'Die Beschäftigungsart ändert sich. Die IT passt den Rest an.' : 'Der Kontor-Typ wechselt zu „' + R.kontorTyp(x.neu.art) + '“. Lizenzen und Gruppen ziehen mit.'));
     return z.length ? '<h3>Das plant Kontor dazu ein</h3><ul class="folgen">' + z.map(function (t) { return '<li>' + icon('haken') + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : '';
   }
   function xAusstattung(p, x) {
@@ -1878,6 +1884,7 @@
 
   /* ---------- Seite: Fragebogen der neuen Person ---------- */
   function ortMarke(k) {
+    if (technikZu() && !ui.fbOrte) return '';
     var f = KP.FRAGEBOGEN.felder[k], o = KP.DATENORT[f.ort];
     return '<span class="ort-marke o-' + f.ort + '" title="' + esc(o.text) + '">' + icon(f.ort === 'kenjoS' ? 'schloss' : 'ablage') + '<span class="unsichtbar">Speicherort: </span>' + o.name + '</span>';
   }
@@ -1893,7 +1900,7 @@
     return feld(o);
   }
   function fbUebersicht(p, w, c, offenAlle, mitKnopf) {
-    return KP.FRAGEBOGEN.schritte.filter(function (x) { return x.felder.length; }).map(function (x, i) {
+    return (technikZu() ? '<p class="fb-orte-schalter"><button type="button" class="link-knopf" data-akt="fbOrte" aria-pressed="' + !!ui.fbOrte + '">' + icon('info') + (ui.fbOrte ? 'Speicherorte ausblenden' : 'Mehr erfahren: wo welche Angabe liegt') + '</button></p>' : '') + KP.FRAGEBOGEN.schritte.filter(function (x) { return x.felder.length; }).map(function (x, i) {
       var zeilen = x.felder.filter(function (k) { return (R.fbSicht(k, w, c) || (k === 'svNummer' && w.svKeine)) && k !== 'svKeine'; }).map(function (k) {
         var fRoh = KP.FRAGEBOGEN.felder[k], streng = rolle().rolle === 'Lohn', f = streng && fRoh.sensibelLohn ? Object.assign({}, fRoh, { sensibel: true }) : fRoh, auf = offenAlle || !!ui.fbOffen[p.id + ':' + k], wert = R.fragebogenAnzeige(k, w, auf, streng), leerW = wert === '';
         var knopf = mitKnopf === true && f.sensibel && !leerW && !(k === 'svNummer' && w.svKeine) ? (auf ? '<button type="button" class="btn still klein" data-akt="fbVerdecken" data-pid="' + p.id + '" data-key="' + k + '">' + icon('schloss') + 'Verdecken</button>' : '<button type="button" class="btn still klein" data-akt="fbZeige" data-pid="' + p.id + '" data-key="' + k + '" aria-label="' + esc(f.label) + ' anzeigen">' + icon('auge') + 'Anzeigen</button>') : '';
@@ -2681,6 +2688,7 @@
           toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
         } });
     },
+    fbOrte: function () { ui.fbOrte = !ui.fbOrte; zeichne(); },
     /* Stellen und Bewerbungen */
     sStufe: function (el) { geheStufe('s', Number(el.dataset.nr)); },
     sZurueck: function () {

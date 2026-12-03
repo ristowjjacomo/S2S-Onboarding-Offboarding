@@ -23,6 +23,8 @@ pruef('Karte zeigt den Stand und die Knöpfe zum Prüfen', 'Vollständig, wartet
 karte = text('#fragebogen')
 pruef('IBAN, Steuer-ID und Sozialversicherungsnummer stehen nirgends im Klartext', '0000 0000' not in karte and '01234567888' not in karte and '12140398H518' not in karte and '01 234 567 888' not in karte, karte[:600])
 pruef('Verdeckt bleibt nur das Ende sichtbar', '0001' in karte and '888' in karte and '518' in karte)
+pruef('Speicherorte erst nach „Mehr erfahren“', not da('#fragebogen .ort-marke') and da('#fragebogen [data-akt=fbOrte]'))
+klick('#fragebogen [data-akt=fbOrte]'); w(0.2)
 pruef('Jede Zeile nennt den Speicherort', zahl('#fragebogen .fb-tabelle tr') == zahl('#fragebogen .fb-tabelle .ort-marke') and zahl('#fragebogen .ort-marke.o-kenjoS') >= 8, [zahl('#fragebogen .fb-tabelle tr'), zahl('#fragebogen .fb-tabelle .ort-marke')])
 pruef('Name liegt in Microsoft 365, private Adresse in Kontor', 'Microsoft 365' in text('#fragebogen .fb-tabelle tr:first-child') and zahl('#fragebogen .ort-marke.o-kontor') == 1 and zahl('#fragebogen .ort-marke.o-m365') == 3, [zahl('#fragebogen .ort-marke.o-kontor'), zahl('#fragebogen .ort-marke.o-m365')])
 n_verlauf = daten("d.vorgaenge.filter(function(v){return v.pid===1})[0].verlauf.length")
