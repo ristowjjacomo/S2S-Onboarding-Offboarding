@@ -242,7 +242,7 @@ KP.logik = (function () {
     if (!p || !p.unternehmen) return [];
     var g = [{ name: 'Alle bei ' + p.unternehmen, grund: 'Unternehmen' }];
     if (p.team) g.push({ name: 'Team ' + p.team, grund: 'Team' });
-    if (p.buero) g.push({ name: 'Büro ' + p.buero, grund: 'Büro' });
+    if (p.buero && p.modell !== 'Homeoffice') g.push({ name: 'Büro ' + p.buero, grund: 'Büro' });
     if (p.modell === 'Homeoffice') g.push({ name: 'Homeoffice', grund: 'Arbeitsmodell' });
     if (p.typ) g.push({ name: p.typ === 'Mitarbeiter' ? 'Mitarbeitende' : p.typ, grund: 'Mitarbeitertyp' });
     return g;
@@ -275,6 +275,36 @@ KP.logik = (function () {
   /* Welche Büros gibt es in einem Land? */
   function buerosFuer(land) { var m = KP.LISTEN.bueroLand || {}; return KP.LISTEN.bueros.filter(function (b) { return (m[b] || []).indexOf(land) >= 0; }); }
   function bueroPasst(land, buero) { return !buero || buerosFuer(land).indexOf(buero) >= 0; }
+
+  /* ---------- Zuständiges Büro (Feedback 18) ----------
+     Jede Person gehört zu einem Büro, auch im Homeoffice. Maßgeblich ist das Unternehmen, das sie bezahlt: sein Stammbüro.
+     Wer vor Ort arbeitet und das Stammbüro liegt in einem anderen Land, bekommt das erste Büro im eigenen Land vorgeschlagen.
+     Weicht Personal vom Vorschlag ab, braucht es eine kurze Begründung. */
+  function bueroText(b) { return (KP.LISTEN.bueroName || {})[b] || b || ''; }
+  function stammbuero(d, u) {
+    var e = (d && d.einstellungen && d.einstellungen.stammbuero) || {};
+    return e[u] || (KP.LISTEN.stammbuero || {})[u] || KP.LISTEN.bueros[0];
+  }
+  function bueroVon(d, p) { return !p ? '' : (p.buero || stammbuero(d, p.unternehmen)); }
+  function bueroVorschlag(d, u, land, modell) {
+    if (!u) return '';
+    var s = stammbuero(d, u), im = buerosFuer(land);
+    return modell && modell !== 'Homeoffice' && im.length && im.indexOf(s) < 0 ? im[0] : s;
+  }
+  function bueroGrundNoetig(d, u, land, modell, buero) { return !!(u && buero && buero !== bueroVorschlag(d, u, land, modell)); }
+  /* Fehlt ein Gerät in einem Büro und ist es woanders frei, schlägt Kontor das Verschieben vor: das Büro mit den meisten freien Geräten. */
+  function verschiebenVorschlag(geraete, nach, art, anzahl) {
+    anzahl = anzahl || 1;
+    var frei = {};
+    (geraete || []).forEach(function (g) { if (g.status === 'Frei' && !g.pid && g.art === art && g.buero && g.buero !== nach) frei[g.buero] = (frei[g.buero] || 0) + 1; });
+    var von = Object.keys(frei).filter(function (b) { return frei[b] >= anzahl; }).sort(function (a, b) { return frei[b] - frei[a] || KP.LISTEN.bueros.indexOf(a) - KP.LISTEN.bueros.indexOf(b); })[0];
+    return von ? { von: von, nach: nach, art: art, frei: frei[von] } : null;
+  }
+  function verschiebenSatz(v) {
+    if (!v) return '';
+    var name = v.frei === 1 ? v.art : ((KP.LISTEN.geraeteMehrzahl || {})[v.art] || v.art);
+    return 'In ' + v.von + (v.frei === 1 ? ' ist 1 ' : ' sind ' + v.frei + ' ') + name + ' frei. Verschieben statt bestellen?';
+  }
 
   /* ---------- Zeitplan ---------- */
   /* Gilt ein Schritt für diesen Vorgang? */
@@ -695,7 +725,7 @@ KP.logik = (function () {
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
     fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,
     person: person, name: name, kuerzel: kuerzel, mailTeil: mailTeil, anmeldename: anmeldename, adresse: adresse, freieAdresse: freieAdresse, lizenzen: lizenzen, zugehoerigkeit: zugehoerigkeit,
-    sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst,
+    sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst, bueroText: bueroText, stammbuero: stammbuero, bueroVon: bueroVon, bueroVorschlag: bueroVorschlag, bueroGrundNoetig: bueroGrundNoetig, verschiebenVorschlag: verschiebenVorschlag, verschiebenSatz: verschiebenSatz,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
     ROLLEN: ROLLEN, sicht: sicht, imUnternehmen: imUnternehmen, darfGeraet: darfGeraet, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,

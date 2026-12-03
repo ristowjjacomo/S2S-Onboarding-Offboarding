@@ -12,11 +12,16 @@ KP.LISTEN = {
   laender: ['Germany', 'Cyprus', 'Georgia nonEU', 'India nonEU', 'Italy', 'Frankreich', 'Spanien', 'Finnland', 'Schweiz'],
   /* So heißen die Kontor-Werte in der Oberfläche. Gespeichert wird weiter der Kontor-Wert. */
   landText: { 'Germany': 'Deutschland', 'Cyprus': 'Zypern', 'Georgia nonEU': 'Georgien (nicht EU)', 'India nonEU': 'Indien (nicht EU)', 'Italy': 'Italien' },
-  bueros: ['Fürth', 'Wismar', 'Tbilisi', 'Paphos', 'Dortmund', 'Cham'],
+  /* Vier Büros. Jede Person gehört zu einem davon, auch im Homeoffice. Von dort kommt die Ausstattung, dort wird abgerechnet. */
+  bueros: ['Fürth', 'Wismar', 'Paphos', 'Tbilisi'],
+  bueroName: { 'Fürth': 'Deutschland, Fürth', 'Wismar': 'Deutschland, Wismar', 'Paphos': 'Zypern, Paphos', 'Tbilisi': 'Georgien, Tbilisi' },
+  /* Stammbüro je Unternehmen. Unter Einstellungen änderbar. */
+  stammbuero: { 'Nordlicht Software': 'Fürth', 'Nordlicht Software Georgia': 'Tbilisi', 'Pixelwerk': 'Fürth', 'KM LTD': 'Paphos', 'Gipfel 365': 'Wismar', 'KI365': 'Fürth', 'Talk365': 'Wismar', 'WolkenBären': 'Fürth', 'DatenLotsen': 'Wismar' },
+  geraeteMehrzahl: { Laptop: 'Laptops', Monitor: 'Monitore', Headset: 'Headsets', Dockingstation: 'Dockingstationen', Handy: 'Handys' },
   /* In welchem Land liegt welches Büro? Danach richtet sich die Auswahl im Formular. */
-  bueroLand: { 'Fürth': ['Germany'], 'Wismar': ['Germany'], 'Dortmund': ['Germany'], 'Cham': ['Germany', 'Schweiz'], 'Tbilisi': ['Georgia nonEU'], 'Paphos': ['Cyprus'] },
+  bueroLand: { 'Fürth': ['Germany'], 'Wismar': ['Germany'], 'Paphos': ['Cyprus'], 'Tbilisi': ['Georgia nonEU'] },
   /* Bundesland je Büro, für die gesetzlichen Feiertage. */
-  bueroRegion: { 'Fürth': 'BY', 'Cham': 'BY', 'Wismar': 'MV', 'Dortmund': 'NW' },
+  bueroRegion: { 'Fürth': 'BY', 'Wismar': 'MV' },
   regionText: { BY: 'Bayern', MV: 'Mecklenburg-Vorpommern', NW: 'Nordrhein-Westfalen' },
   /* Ländervorwahl für Mobilnummern. */
   vorwahl: { 'Germany': '49', 'Cyprus': '357', 'Georgia nonEU': '995', 'India nonEU': '91', 'Italy': '39', 'Frankreich': '33', 'Spanien': '34', 'Finnland': '358', 'Schweiz': '41' },
@@ -29,7 +34,7 @@ KP.LISTEN = {
   },
   modelle: ['Homeoffice', 'Hybrid', 'Office'],
   modellText: {
-    Homeoffice: 'Arbeitet von zuhause, kein Büro',
+    Homeoffice: 'Arbeitet von zuhause',
     Hybrid: 'Teils zuhause, teils im Büro',
     Office: 'Arbeitet im Büro'
   },
@@ -400,7 +405,7 @@ KP.beispieldaten = function () {
     vorlagen: KP.vorlagenStandard(),
     personen: [
       { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example', geburt: '1998-03-14' },
-      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-12-28', befristetBis: '2027-09-30', probezeit: 3, stunden: 16, tageZahl: 2, verteilung: 'fest', tage: [2, 4], planBis: '2027-03-27', immaBis: '', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
+      { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: 'Fürth', eintritt: '2026-12-28', befristetBis: '2027-09-30', probezeit: 3, stunden: 16, tageZahl: 2, verteilung: 'fest', tage: [2, 4], planBis: '2027-03-27', immaBis: '', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
       { id: 3, vorname: 'Sara', nachname: 'Yilmaz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Marketing Managerin', chef: 6, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2023-04-01', probezeit: 0, stunden: 40, austritt: '2026-12-31', mobil: '+49 151 555 0103' },
       { id: 4, vorname: 'Jonas', nachname: 'Weber', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2024-09-01', probezeit: 0, stunden: 40, mobil: '+49 151 555 0104' },
       { id: 5, vorname: 'Paul', nachname: 'Neumann', typ: 'Mitarbeiter', unternehmen: N, team: 'Consulting', position: 'Teamleitung Consulting', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2021-02-01', probezeit: 0, stunden: 40 },
@@ -408,7 +413,7 @@ KP.beispieldaten = function () {
       { id: 7, vorname: 'Markus', nachname: 'Lehmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Teamleitung Sales', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2019-10-01', probezeit: 0, stunden: 40 },
       { id: 8, vorname: 'Julia', nachname: 'Fuchs', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Teamleitung Development', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2020-01-15', probezeit: 0, stunden: 40 },
       { id: 9, vorname: 'Mia', nachname: 'Schuster', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudentin Entwicklung', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2025-10-01', probezeit: 0, stunden: 20, tageZahl: 3, verteilung: 'fest', tage: [1, 2, 3], planBis: '2026-12-15', immaBis: '2027-03-31' },
-      { id: 10, vorname: 'Noah', nachname: 'Klein', typ: 'Werkstudent', unternehmen: N, team: 'Testing', position: 'Werkstudent Testing', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: '', eintritt: '2026-03-01', probezeit: 0, stunden: 12, tageZahl: 2, verteilung: 'frei', planBis: '2027-02-28', immaBis: '2026-09-30' },
+      { id: 10, vorname: 'Noah', nachname: 'Klein', typ: 'Werkstudent', unternehmen: N, team: 'Testing', position: 'Werkstudent Testing', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: 'Fürth', eintritt: '2026-03-01', probezeit: 0, stunden: 12, tageZahl: 2, verteilung: 'frei', planBis: '2027-02-28', immaBis: '2026-09-30' },
       { id: 11, vorname: 'Lukas', nachname: 'Brandt', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-05-01', probezeit: 0, stunden: 40 },
       { id: 12, vorname: 'Elif', nachname: 'Demir', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-11-30', probezeit: 6, stunden: 40, mobil: '+49 151 555 0112', privatMail: 'elif.demir@beispiel.example', geburt: '1995-09-09' },
       { id: 13, vorname: 'Carla', nachname: 'Vogt', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Teamleitung Support', chef: 0, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2021-08-01', probezeit: 0, stunden: 40 },
@@ -438,8 +443,8 @@ KP.beispieldaten = function () {
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset', 'Maus und Tastatur'], buddy: 4, startZeit: '09:00', erlaubnis: 'ja' },
         done: { unterlagen: '2026-10-27', fbPruefen: '2026-11-04' }, verlauf: [['2026-10-26', 'Eintritt angelegt', 'Personal'], ['2026-10-27', 'Fragebogen gesendet', 'Personal'], ['2026-11-02', 'Fragebogen ausgefüllt', 'Neue Person'], ['2026-11-04', 'Fragebogen geprüft und freigegeben', 'Personal']] },
       { id: 6, art: 'Wechsel', pid: 11, datum: '2026-11-01',
-        d: { aenderungen: [['Arbeitsmodell', 'Homeoffice', 'Hybrid'], ['Büro', 'kein Büro', 'Wismar']],
-             alt: { modell: 'Homeoffice', buero: '' }, neu: { modell: 'Hybrid', buero: 'Wismar' }, angewendet: true },
+        d: { aenderungen: [['Arbeitsmodell', 'Homeoffice', 'Hybrid'], ['Zuständiges Büro', 'Deutschland, Fürth', 'Deutschland, Wismar']],
+             alt: { modell: 'Homeoffice', buero: 'Fürth' }, neu: { modell: 'Hybrid', buero: 'Wismar' }, angewendet: true },
         done: {}, verlauf: [['2026-10-12', 'Wechsel gemeldet: Arbeitsmodell Homeoffice → Hybrid', 'Personal']] },
       { id: 7, art: 'Eintritt', pid: 15, datum: '2026-06-22',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 5, startZeit: '09:00', erlaubnis: 'nein' },

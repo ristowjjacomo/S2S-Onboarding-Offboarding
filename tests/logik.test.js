@@ -74,7 +74,6 @@
   gleich('06.01. in Mecklenburg-Vorpommern ist ein Werktag', L.werktagDavor('2027-01-06', 'MV'), '2027-01-06');
   gleich('Homeoffice zählt als Bayern', L.region({ land: 'Germany', modell: 'Homeoffice', buero: '' }), 'BY');
   gleich('Büro Wismar ist Mecklenburg-Vorpommern', L.region(MV), 'MV');
-  gleich('Büro Dortmund ist Nordrhein-Westfalen', L.region({ land: 'Germany', modell: 'Office', buero: 'Dortmund' }), 'NW');
   gleich('Standort im Ausland hat kein Bundesland', L.region({ land: 'Georgia nonEU', modell: 'Office', buero: 'Tbilisi' }), '');
 
   gruppe('Probezeit und Arbeitsplan');
@@ -144,7 +143,7 @@
   gleich('Seriennummer mit Unterstrich fällt durch', L.snOk('BSP_T14'), false);
   gleich('Seriennummer darf nicht mit Bindestrich anfangen', L.snOk('-BSP'), false);
   gleich('Zu kurze Seriennummer fällt durch', L.snOk('AB'), false);
-  gleich('Büros in Deutschland', L.buerosFuer('Germany'), ['Fürth', 'Wismar', 'Dortmund', 'Cham']);
+  gleich('Büros in Deutschland', L.buerosFuer('Germany'), ['Fürth', 'Wismar']);
   gleich('In Spanien gibt es kein Büro', L.buerosFuer('Spanien'), []);
   gleich('Tbilisi passt nicht zu Deutschland', L.bueroPasst('Germany', 'Tbilisi'), false);
   gleich('Tbilisi passt zu Georgien', L.bueroPasst('Georgia nonEU', 'Tbilisi'), true);
@@ -967,6 +966,30 @@
   wahr('Mitarbeitende sehen nur sich selbst', RD.personen.every(function (p) { return L.darfPerson(RD, p) === (p.id === 4); }));
   wahr('Jede Rolle hat eine Demo-Person', L.ROLLEN.every(function (r) { return KP.DEMO.some(function (x) { return x.rolle === r; }); }));
   wahr('Es gibt einen Admin für ein kleines Unternehmen', KP.DEMO.some(function (x) { return x.rolle === 'Admin' && RD.personen.filter(function (p) { return p.unternehmen === x.unternehmen; }).length <= 5; }));
+
+  gruppe('Feedback 18: Büros');
+  var BD = KP.beispieldaten();
+  gleich('Genau vier Büros', KP.LISTEN.bueros.map(L.bueroText), ['Deutschland, Fürth', 'Deutschland, Wismar', 'Zypern, Paphos', 'Georgien, Tbilisi']);
+  wahr('Dortmund und Cham sind weg', KP.LISTEN.bueros.indexOf('Dortmund') < 0 && KP.LISTEN.bueros.indexOf('Cham') < 0);
+  wahr('Jedes Unternehmen hat ein Stammbüro aus der Liste', KP.LISTEN.unternehmen.every(function (u) { return KP.LISTEN.bueros.indexOf(L.stammbuero(BD, u)) >= 0; }));
+  wahr('Jede Person in den Beispieldaten hat ein Büro', BD.personen.every(function (p) { return KP.LISTEN.bueros.indexOf(L.bueroVon(BD, p)) >= 0; }));
+  gleich('Ohne eigenes Büro gilt das Stammbüro', L.bueroVon(BD, { unternehmen: 'KM LTD', buero: '' }), 'Paphos');
+  gleich('Vorschlag im Homeoffice: Stammbüro, auch im Ausland', L.bueroVorschlag(BD, 'Pixelwerk', 'Spanien', 'Homeoffice'), 'Fürth');
+  gleich('Vorschlag vor Ort in Georgien: Tbilisi statt Stammbüro Fürth', L.bueroVorschlag(BD, 'Pixelwerk', 'Georgia nonEU', 'Office'), 'Tbilisi');
+  gleich('Vorschlag vor Ort, Stammbüro im selben Land', L.bueroVorschlag(BD, 'Gipfel 365', 'Germany', 'Hybrid'), 'Wismar');
+  gleich('Ohne Unternehmen kein Vorschlag', L.bueroVorschlag(BD, '', 'Germany', 'Hybrid'), '');
+  gleich('Stammbüro braucht keine Begründung', L.bueroGrundNoetig(BD, 'Pixelwerk', 'Germany', 'Homeoffice', 'Fürth'), false);
+  gleich('Anderes Büro braucht eine Begründung', L.bueroGrundNoetig(BD, 'Pixelwerk', 'Germany', 'Homeoffice', 'Wismar'), true);
+  var BE = KP.beispieldaten(); BE.einstellungen.stammbuero = { 'Pixelwerk': 'Wismar' };
+  gleich('Stammbüro aus den Einstellungen gewinnt', L.stammbuero(BE, 'Pixelwerk'), 'Wismar');
+  gleich('Andere Unternehmen behalten ihr Stammbüro', L.stammbuero(BE, 'KM LTD'), 'Paphos');
+  var GV = [{ art: 'Headset', status: 'Frei', buero: 'Fürth' }, { art: 'Headset', status: 'Frei', buero: 'Fürth' }, { art: 'Headset', status: 'Frei', buero: 'Paphos' }, { art: 'Headset', status: 'Ausgegeben', pid: 3, buero: 'Tbilisi' }, { art: 'Laptop', status: 'Frei', buero: 'Fürth' }];
+  gleich('Verschieben: das Büro mit den meisten freien Geräten', L.verschiebenVorschlag(GV, 'Wismar', 'Headset'), { von: 'Fürth', nach: 'Wismar', art: 'Headset', frei: 2 });
+  gleich('Verschieben: Satz mit Mehrzahl', L.verschiebenSatz(L.verschiebenVorschlag(GV, 'Wismar', 'Headset')), 'In Fürth sind 2 Headsets frei. Verschieben statt bestellen?');
+  gleich('Verschieben: Satz mit Einzahl', L.verschiebenSatz(L.verschiebenVorschlag(GV, 'Wismar', 'Laptop')), 'In Fürth ist 1 Laptop frei. Verschieben statt bestellen?');
+  gleich('Verschieben: nicht aus dem eigenen Büro', L.verschiebenVorschlag(GV, 'Fürth', 'Laptop'), null);
+  gleich('Verschieben: ausgegebene Geräte zählen nicht', L.verschiebenVorschlag(GV, 'Fürth', 'Headset').von, 'Paphos');
+  gleich('Verschieben: reicht die Zahl nirgends, kein Vorschlag', L.verschiebenVorschlag(GV, 'Wismar', 'Headset', 3), null);
 
   gruppe('Speicher');
   (function () {

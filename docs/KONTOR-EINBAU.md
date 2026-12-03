@@ -39,8 +39,11 @@ Der Prototyp hält alles in einem Objekt. In Kontor verteilt es sich auf die Sys
 | `geraete` | Art, Modell, Seriennummer, Person, Status | Zu klären: Geräteverwaltung in Microsoft 365 oder eine Liste | Hardware und Personal |
 | `vorgaenge` | Art, Person, Stichtag, Angaben aus dem Formular, erledigte Schritte, Verlauf | Gibt es heute nirgends. Siehe Kapitel 4 | Personalansicht |
 | `vorlagen` | Schritte je Vorgangsart mit Zuständigkeit, Abstand in Tagen, Bedingung, Pflicht | Gibt es heute nirgends. Siehe Kapitel 4 | Personal |
-| `einstellungen` | Vollzeit-Stunden, Urlaubstage | Kenjo oder Kontor-Einstellungen | Personal |
+| `einstellungen` | Vollzeit-Stunden, Urlaubstage, Stammbüro je Unternehmen (`stammbuero`) | Kenjo oder Kontor-Einstellungen | Personal |
+| `personen` | Zuständiges Büro (`buero`), Begründung bei Abweichung (`bueroGrund`) | Graph: `officeLocation`, Begründung in der Liste der Personalansicht | Personal. Vier Werte: Fürth, Wismar, Paphos, Tbilisi |
 | Entwürfe | Angefangene Formulare | Je angemeldeter Person | Personalansicht |
+
+Jede Person gehört zu genau einem Büro, auch im Homeoffice. Von dort kommt die Ausstattung, dort wird abgerechnet. Die Regel (Stammbüro, Vorschlag, wann eine Begründung nötig ist, Verschieben statt bestellen) steht in `js/logik.js` (`stammbuero`, `bueroVorschlag`, `bueroGrundNoetig`, `verschiebenVorschlag`) und ist getestet.
 
 Die festen Auswahlwerte (Unternehmen, Team, Land, Büro) sind im Prototyp erfundene Namen in `KP.LISTEN`. In Kontor sind es die Werte aus dem Formular „Konto anlegen“. Sie steuern die dynamischen Gruppen und müssen genau so heißen wie dort.
 

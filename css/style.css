@@ -1554,3 +1554,6 @@ body.abgemeldet .leiste { justify-content: flex-end; }
 .demo-person > .ic { color: var(--leise); }
 .sicht-wer { font-size: 14px; }
 .sicht-label { font-size: 13px; color: var(--leise); font-weight: 500; margin-left: auto; }
+
+/* Feedback 18: Zusatzzeilen im Stammdatenblatt, zum Beispiel beim zuständigen Büro. */
+.dl-zusatz { display: block; font-size: 13px; color: var(--leise); margin-top: 2px; }
