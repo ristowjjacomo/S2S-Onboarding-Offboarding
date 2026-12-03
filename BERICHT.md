@@ -1,12 +1,25 @@
 # Lauf-Bericht: Großer Lauf „Von vorne bis hinten, produktreif, bereit für Kontor“ · Abschluss
 
-**Stand: 03.12.2026, 09:15 Uhr**
+**Stand: 03.12.2026, 09:51 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 
 ## Kurz gesagt
 
-Alle zehn Etappen sind fertig und gepusht. Der Prototyp ist bereit für den Durchgang mit der Personalabteilung. Für den Einbau in Kontor liegen drei Dokumente bereit: Rechte, Einbau und Marktvergleich. Offen sind fünf Entscheidungen, sie stehen am Ende.
+Alle zehn Etappen sind fertig und gepusht. Nach dem Abschluss kamen deine fünf Entscheidungen: Die vier zur Sicht der Rollen sind umgesetzt, getestet und gepusht (Commit a2132fd). Der Live-Test in Firefox, WebKit, iPhone und Android ist nachgeholt. Der Prototyp ist bereit für den Durchgang mit der Personalabteilung, das ist der nächste Schritt (Entscheidung 5 = a).
+
+## Nachtrag: vier Entscheidungen umgesetzt
+
+| Entscheidung | Was jetzt gilt |
+|---|---|
+| 1 = b: IT, Hardware und Lohn sehen nur eigene Schritte und die, auf die sie warten | Gilt im Zeitplan, auf der Übersicht und im Kalender. Die Entscheidung zur Probezeit sehen nur noch Personal und Teamleitung. Der Zeitplan sagt dazu, wie viele Schritte es insgesamt sind, zum Beispiel „7 von 25“. |
+| 2 = b: Für Lohn sind Anschrift und Notfallkontakt verdeckt | Lohn deckt sie einzeln auf, mit Rückfrage und Vermerk im Verlauf. Personal sieht sie weiter offen. |
+| 3 = b: Lohn sieht einen Wechsel | Ändern sich Stunden oder Beschäftigungsart, steht „Abrechnung anpassen“ für Lohn im Zeitplan. Einen reinen Teamwechsel sieht Lohn weiterhin nicht. |
+| 4 = b: Nur die neue Teamleitung weist ein | Beim Wechsel in ein anderes Team hakt nur die neue Teamleitung „In die neuen Aufgaben einweisen“ ab. Bleibt das Team gleich, die bisherige. |
+
+Eigene Festlegung dabei: Auf welche Schritte eine Rolle „wartet“, habe ich selbst festgelegt, weil es dazu keine Vorgabe gab. Die IT sieht beim Eintritt zum Beispiel Vertrag, Unterschrift und die Geräte-Schritte. Lohn sieht Vertrag und Fragebogen. Die Liste steht in `js/logik.js` unter `WARTET` und lässt sich leicht ändern. Bitte einmal von der Personalabteilung ansehen lassen.
+
+Dazu: Auf dem Stammdatenblatt steht für Rollen ohne eigenen Schritt jetzt „Es läuft ein Vorgang, für deine Rolle steht darin kein Schritt“ statt „läuft kein Vorgang“. `docs/RECHTE.md` und `docs/DURCHGANG.md` sind angepasst.
 
 ## Vorab erledigt
 
@@ -79,23 +92,21 @@ Etappen 1 bis 3 stehen im Verlauf der `README.md`. Dieser Bericht beschreibt den
 
 ## Testergebnis
 
-Lokal, nach der letzten Änderung am Code:
+Lokal, nach der letzten Änderung am Code (Commit a2132fd):
 
 | Prüfung | Ergebnis |
 |---|---|
-| Logik (`tests/logik.test.html`) | 620 von 620 |
-| Formulare, vier Breiten (`formulare.py`) | 586 von 586 |
-| Fragebogen, vier Breiten (`fragebogen.py`) | 266 von 266 |
+| Logik (`tests/logik.test.html`) | 640 von 640, davon 20 neu für die vier Entscheidungen |
+| Formulare (`formulare.py`) | 202 von 202 |
+| Fragebogen (`fragebogen.py`) | 134 von 134 |
 | Entwürfe (`entwuerfe.py`) | 41 von 41 |
 | Austritt (`austritt.py`) | 16 von 16 |
 | Chaos, 250 Aktionen je Rolle in sechs Rollen (`chaos.py`) | 19 von 19 |
-| Chrome, Firefox, WebKit, iPhone, Android (`browser.py`) | 432 von 433, nach Korrektur einer Testannahme WebKit allein 87 von 87 |
+| Chrome, Firefox, WebKit, iPhone, Android, einzeln nacheinander (`browser.py`) | 433 von 433 |
 
-Die eine rote Zeile im Gesamtlauf der Browser war keine Schwäche der Seite: WebKit überspringt bei der Tab-Taste Links, wie Safari in der Grundeinstellung. Der Test prüft den Sprunglink dort jetzt direkt.
+Formulare und Fragebogen liefen nach dieser letzten Änderung in der schnellen Fassung mit einer Breite (1440 Pixel). In allen vier Breiten liefen sie zuletzt vor den vier Entscheidungen: 586 von 586 und 266 von 266. Die vier Änderungen habe ich zusätzlich von Hand in der Oberfläche nachgeprüft, je Rolle.
 
 `browser.py` prüft je Browser: Laden, Schrift, 14 Seiten hell und dunkel ohne seitliches Scrollen und mit ausreichendem Kontrast, die Abläufe Eintritt, Austritt, Wechsel, Entwürfe und Fragebogen, Abhaken und Rückgängig, Tastatur oder Handy-Menü, die Logik-Tests, Konsole und fremde Anfragen.
-
-Die Prüfung der Live-Seite nach dem letzten Push steht unten unter „Live-Seite“.
 
 **Nicht geprüft:**
 
@@ -106,13 +117,21 @@ Die Prüfung der Live-Seite nach dem letzten Push steht unten unter „Live-Seit
 
 ## Live-Seite
 
-Geprüft nach dem Push von Commit d8c7c36:
+Geprüft nach dem Push von Commit a2132fd, jeder Browser einzeln nacheinander:
 
-- Die sieben Hauptdateien der Live-Seite sind Byte für Byte gleich mit dem Repo.
-- **Chrome live: 85 von 87.** Laden, alle 14 Seiten hell und dunkel, Kontrast, Eintritt, Austritt, Wechsel, Entwürfe, Fragebogen, Tastatur und die Logik-Tests (620 von 620) sind grün. Die zwei roten Zeilen sind „Keine Fehler in der Konsole“ und „Keine fremden Anfragen“. Beide kommen vom Schutzprogramm auf dem Testrechner. Es fügt in Chrome eigene Skripte in die Seite ein. Lokal sind beide Prüfungen grün.
-- **Firefox, WebKit, iPhone und Android live: nicht geprüft.** Der Lauf wurde abgebrochen, weil dem Testrechner der Arbeitsspeicher ausging. Dabei wurden auch der lokale Testserver und der Test-Browser beendet. Ich habe den Lauf nicht neu gestartet. Lokal sind alle fünf Browser grün, und die Live-Dateien sind dieselben.
+- Die acht geprüften Dateien der Live-Seite sind Byte für Byte gleich mit dem Repo.
 
-Zum Nachholen: `python tests/ablauf/browser.py https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/index.html firefox,webkit,iphone,android`
+| Browser | Live | Lokal |
+|---|---|---|
+| Firefox | 86 von 87 | 87 von 87 |
+| WebKit (Technik von Safari) | 87 von 87 | 87 von 87 |
+| iPhone (Nachbildung, WebKit) | 86 von 86 | 86 von 86 |
+| Android (Nachbildung, Chrome) | 84 von 86 | 86 von 86 |
+| Chrome | 85 von 87 | 87 von 87 |
+
+- In jedem Browser liefen live durch: Laden, alle 14 Seiten hell und dunkel, Kontrast, Eintritt, Austritt, Wechsel, Entwürfe, Fragebogen und die Logik-Tests (640 von 640).
+- Alle roten Zeilen sind dieselben zwei Prüfungen: „Keine Fehler in der Konsole“ und „Keine fremden Anfragen“. Sie kommen vom Schutzprogramm auf dem Testrechner. Es fügt in Chrome und Firefox eigene Skripte in die Seite ein. Die Android-Nachbildung läuft mit Chrome und ist deshalb auch betroffen. WebKit und die iPhone-Nachbildung zeigen die Seite unverändert und sind ganz grün. Lokal sind beide Prüfungen in allen Browsern grün.
+- Der Speicher hat diesmal gereicht, kein Lauf wurde abgebrochen.
 
 ## Eigene Entscheidungen mit Begründung
 
@@ -127,8 +146,8 @@ Zum Nachholen: `python tests/ablauf/browser.py https://ristowjjacomo.github.io/S
 
 ## Offene Punkte
 
-- Der Live-Test in Firefox, WebKit, iPhone und Android ist nachzuholen, siehe oben.
-- Zehn Befunde aus dem Durchgang sind nicht behoben. Sie stehen in `docs/DURCHGANG.md` unter „Offen geblieben“. Vier davon brauchen eine Entscheidung, siehe unten.
+- Sieben Befunde aus dem Durchgang sind nicht behoben. Sie stehen in `docs/DURCHGANG.md` unter „Offen geblieben“.
+- Die Liste, auf welche Schritte IT, Hardware und Lohn warten, ist meine Festlegung und noch nicht von der Personalabteilung bestätigt.
 - Die Tour ist für alle Rollen die von Personal.
 - Hinweise an Schritten sprechen immer Personal an, auch wenn eine andere Rolle sie liest.
 - Feiertage im Ausland kennt der Prototyp nicht.
@@ -155,20 +174,12 @@ Zum Nachholen: `python tests/ablauf/browser.py https://ristowjjacomo.github.io/S
 
 ## Entscheidungen für dich
 
-1. **Was sehen IT, Hardware und Lohn im Zeitplan eines Vorgangs?**
-   1. Alle Schritte, wie jetzt. Jeder sieht, wo der Vorgang steht (so gebaut).
-   2. Nur die eigenen Schritte und die, auf die sie warten. Schritte wie „Entscheidung zur Probezeit“ bleiben Personal vorbehalten (meine Empfehlung).
-   3. Nur die eigenen Schritte.
-2. **Was sieht Lohn vom Fragebogen offen?**
-   1. Wie jetzt: Geburtsdatum, Anschrift, Notfallkontakt, Geschlecht und Krankenkasse offen. Steuer-ID, Sozialversicherungsnummer, Kinder und IBAN verdeckt (so gebaut).
-   2. Zusätzlich Anschrift und Notfallkontakt verdeckt, weil Lohn sie selten braucht (meine Empfehlung).
-3. **Soll Lohn einen Wechsel sehen?**
-   1. Nein, Personal gibt Bescheid (so gebaut).
-   2. Ja, mit einem eigenen Schritt „Abrechnung anpassen“, wenn sich Stunden oder Art ändern (meine Empfehlung).
-4. **Wer weist beim Wechsel in die neuen Aufgaben ein?**
-   1. Beide Teamleitungen dürfen abhaken (so gebaut).
-   2. Nur die neue Teamleitung (meine Empfehlung).
-5. **Wie geht es weiter?**
-   1. Durchgang mit der Personalabteilung am Prototyp, danach die Abnahme (meine Empfehlung).
-   2. Erst die zehn offenen Befunde beheben, dann der Durchgang.
-   3. Erst das Gespräch mit dem Kontor-Entwickler über `docs/KONTOR-EINBAU.md`, Kapitel 4.
+Die fünf Entscheidungen aus dem Abschlussbericht sind getroffen (1 = b, 2 = b, 3 = b, 4 = b, 5 = a) und umgesetzt. Neu offen:
+
+1. **Was sehen IT und Teamleitung auf dem Stammdatenblatt?** Dort stehen Probezeit-Ende, Urlaubstage, private Mailadresse und Mobilnummer offen.
+   1. So lassen (so gebaut).
+   2. Für die IT ausblenden, für die Teamleitung nur Probezeit-Ende und Urlaub zeigen (meine Empfehlung).
+   3. Für beide ausblenden.
+2. **Die sieben offenen Befunde:**
+   1. Erst nach dem Durchgang mit der Personalabteilung angehen, zusammen mit deren Rückmeldungen (meine Empfehlung).
+   2. Jetzt beheben, vor dem Durchgang.

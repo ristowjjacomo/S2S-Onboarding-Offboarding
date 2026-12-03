@@ -1,6 +1,6 @@
 # Kontor Personal · Klick-Prototyp für Eintritt, Austritt und Wechsel
 
-**Bericht vom 03.12.2026, 09:15 Uhr**
+**Bericht vom 03.12.2026, 09:51 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 **Galerie mit allen Seiten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/docs/screenshots/
@@ -22,7 +22,7 @@ Der große Lauf „Von vorne bis hinten“ ist abgeschlossen, alle zehn Etappen 
 - **Entwürfe:** Angefangene Formulare liegen auf einer eigenen Seite. „Weitermachen“ führt genau in den Schritt, in dem du aufgehört hast.
 - **Beschäftigungsarten:** Vollzeit, Teilzeit, Werkstudent, Azubi, Praktikum, Minijob, Freelancer und EOR, mit Stunden, Arbeitstagen und Urlaubsrechnung.
 - **Fragebogen:** Die neue Person trägt Anschrift, Steuer, Versicherung und Bank selbst ein. Personal prüft, gibt mit einem Satz zur Korrektur zurück oder gibt frei. Geschützte Angaben stehen verdeckt da.
-- **Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung und die neue Person. IT, Hardware und Lohn sehen nur Vorgänge mit eigenem Schritt. Der Umschalter existiert nur im Prototyp.
+- **Rollen:** Umschalter „Ansicht als“ für Personal, IT, Hardware, Lohn und Buchhaltung, Teamleitung und die neue Person. IT, Hardware und Lohn sehen nur Vorgänge mit eigenem Schritt und darin nur eigene Schritte und die, auf die sie warten. Der Umschalter existiert nur im Prototyp.
 - **Geräte:** Liste mit dem Weg eines Geräts, verknüpft mit den Zeitplänen, auch beim Versand nach Hause.
 - **Jedes Jahr:** Arbeitsschutz, Augenuntersuchung, Immatrikulation und Arbeitsplan mit Fälligkeit je Person.
 - **Hilfe:** kurze Tour, Erklärungen direkt an den Begriffen, „Rückgängig“ nach jedem Klick.
@@ -31,16 +31,14 @@ Der große Lauf „Von vorne bis hinten“ ist abgeschlossen, alle zehn Etappen 
 
 ## Neu in dieser Sitzung
 
-Etappen 4 bis 10 des großen Laufs:
+Vier Entscheidungen des Projektleiters sind umgesetzt:
 
-1. **Entwürfe:** eigene Seite, mehrere Entwürfe, Weitermachen an genau der Stelle.
-2. **Marktrecherche:** sieben Produkte im Vergleich, Datenkatalog, Abgleich mit dem Prototyp in `docs/MARKT.md`.
-3. **Gestaltung im S2S-Look:** Farben aus dem Logo, kühles Grau, weiße Seitenleiste, hell und dunkel.
-4. **Rechte und Kontor:** `docs/RECHTE.md`, `docs/KONTOR-EINBAU.md`, eine tauschbare Speicher-Schicht in `js/speicher.js`, Sichtregel für IT, Hardware und Lohn, Feiertage je Standort.
-5. **Durchgang mit Testpersonen:** vier KI-Testpersonen, 60 Befunde, 24 behoben. Darunter: Die Vorschau beim Austritt stimmte nicht mit dem Zeitplan überein, und Lohn und Teamleitung konnten Geräte ausgeben.
-6. **Fehlerfreiheit:** alle Tests im Repo, fünf Browser mit Kontrastprüfung, Chaos-Durchgang, 37 Seiten neu aufgenommen.
+1. IT, Hardware und Lohn sehen im Zeitplan, auf der Übersicht und im Kalender nur eigene Schritte und die, auf die sie warten.
+2. Für Lohn sind Anschrift und Notfallkontakt verdeckt und einzeln aufdeckbar.
+3. Ändern sich bei einem Wechsel Stunden oder Beschäftigungsart, bekommt Lohn den Schritt „Abrechnung anpassen“ und sieht den Wechsel.
+4. Beim Wechsel in ein anderes Team weist nur die neue Teamleitung in die neuen Aufgaben ein.
 
-Einzelheiten, eigene Entscheidungen und offene Fragen stehen in [`BERICHT.md`](BERICHT.md).
+Der Live-Test in Firefox, WebKit, iPhone und Android ist nachgeholt. Einzelheiten stehen in [`BERICHT.md`](BERICHT.md).
 
 ## Was die Recherche ergeben hat
 
@@ -59,15 +57,27 @@ Lokal, nach der letzten Änderung am Code:
 
 | Prüfung | Ergebnis |
 |---|---|
-| Logik-Tests | 620 von 620 |
-| Formulare, vier Breiten (`tests/ablauf/formulare.py`) | 586 von 586 |
-| Fragebogen, vier Breiten (`tests/ablauf/fragebogen.py`) | 266 von 266 |
+| Logik-Tests | 640 von 640 |
+| Formulare (`tests/ablauf/formulare.py`) | 202 von 202 |
+| Fragebogen (`tests/ablauf/fragebogen.py`) | 134 von 134 |
 | Entwürfe (`tests/ablauf/entwuerfe.py`) | 41 von 41 |
 | Austritt (`tests/ablauf/austritt.py`) | 16 von 16 |
 | Chaos, 250 Aktionen je Rolle (`tests/ablauf/chaos.py`) | 19 von 19 |
-| Chrome, Firefox, WebKit, iPhone, Android (`tests/ablauf/browser.py`) | 432 von 433, nach Korrektur einer Testannahme WebKit allein 87 von 87 |
+| Chrome, Firefox, WebKit, iPhone, Android (`tests/ablauf/browser.py`) | 433 von 433 |
 
-Live-Seite nach dem letzten Push: Die Hauptdateien sind Byte für Byte gleich mit dem Repo. Chrome live 85 von 87, die zwei roten Zeilen (Konsole, fremde Anfragen) kommen vom Schutzprogramm auf dem Testrechner, das in Chrome eigene Skripte einfügt. Firefox, WebKit, iPhone und Android wurden live nicht geprüft, weil dem Testrechner der Arbeitsspeicher ausging und der Lauf abbrach. Lokal sind alle fünf Browser grün.
+Formulare und Fragebogen liefen zuletzt in einer Breite. In vier Breiten liefen sie vor der letzten Änderung: 586 von 586 und 266 von 266.
+
+Live-Seite nach dem letzten Push, jeder Browser einzeln:
+
+| Browser | Live | Lokal |
+|---|---|---|
+| Firefox | 86 von 87 | 87 von 87 |
+| WebKit (Technik von Safari) | 87 von 87 | 87 von 87 |
+| iPhone (Nachbildung, WebKit) | 86 von 86 | 86 von 86 |
+| Android (Nachbildung, Chrome) | 84 von 86 | 86 von 86 |
+| Chrome | 85 von 87 | 87 von 87 |
+
+Die roten Zeilen live sind immer dieselben zwei Prüfungen (Konsole, fremde Anfragen). Sie kommen vom Schutzprogramm auf dem Testrechner, das in Chrome und Firefox eigene Skripte einfügt. WebKit und die iPhone-Nachbildung zeigen die Seite unverändert.
 
 Nicht geprüft: echte Handys und Safari auf einem Mac (iPhone und Android sind Nachbildungen im Browser), Vorlesehilfen, und der Durchgang mit Menschen.
 
@@ -75,7 +85,7 @@ Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjaco
 
 ## Offen
 
-- Zehn Befunde aus dem Durchgang, siehe `docs/DURCHGANG.md`. Vier brauchen eine Entscheidung, sie stehen in `BERICHT.md`.
+- Sieben Befunde aus dem Durchgang, siehe `docs/DURCHGANG.md`.
 - Der Durchgang mit der Personalabteilung steht aus.
 - Rollen sind eine Ansicht und kein Schutz. In Kontor regelt das die Anmeldung.
 - Die Angaben aus dem Fragebogen liegen im Prototyp im Browser. In Kontor gehören sie nach Kenjo.
@@ -84,8 +94,8 @@ Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjaco
 
 ## Nächste Schritte
 
-1. Die fünf Entscheidungen in `BERICHT.md` treffen.
-2. Durchgang mit der Personalabteilung am Prototyp, danach die Abnahme.
+1. Durchgang mit der Personalabteilung am Prototyp, danach die Abnahme.
+2. Die zwei neuen Entscheidungen in `BERICHT.md` treffen.
 3. Gespräch mit dem Kontor-Entwickler über `docs/KONTOR-EINBAU.md`, dann der Einbau in Stufen.
 
 ## Aufbau
@@ -116,6 +126,7 @@ Kein Build-Schritt und keine Abhängigkeiten. Die Tests in `tests/ablauf/` brauc
 
 ## Verlauf
 
+- **03.12.2026, 09:51 Uhr:** Vier Entscheidungen zur Sicht der Rollen umgesetzt, Live-Test in allen fünf Browsern nachgeholt.
 - **03.12.2026, 09:15 Uhr:** Großer Lauf abgeschlossen, Etappen 4 bis 10: Entwürfe, Marktrecherche, S2S-Look, Rechte und Kontor-Dokumente, Durchgang mit Testpersonen, alle Browser, neue Bilder.
 - **02.12.2026, 22:55 Uhr:** Großer Lauf „Von vorne bis hinten“, Etappen 1 bis 3: Ausrichtung und freie Reihenfolge, Beschäftigungsarten mit Arbeitszeit und Urlaub, Fragebogen der neuen Person.
 - **02.12.2026, 21:10 Uhr:** Großer Lauf „Fertiges Produkt“. Neue Gestaltung, Kalender, Druckansicht, Rollen, Versand, Arbeitserlaubnis, Willkommensmail, Vertragsstatus, „Jedes Jahr“, Erklärungen, Tests in fünf Browsern.
