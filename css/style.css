@@ -1366,3 +1366,32 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
   .entwurf-zeile .entwurf-stand, .entwurf-zeile .entwurf-text, .entwurf-zeile .z-aktion { grid-column: 1 / -1; }
   .entwurf-zeile .z-aktion { justify-content: space-between; }
 }
+
+/* ==========================================================================
+   Gestaltung, dritte Fassung: S2S-Look.
+   Die Farben kommen aus dem Logo: Violett als Akzent, kühles Grau als Grund.
+   Weiße Seitenleiste wie in Kontor, weiße Karten auf hellem Grund, klare Linien.
+   Es ändern sich nur Farbwerte und der Rahmen, Abstände und Größen bleiben.
+   ========================================================================== */
+:root {
+  --bg: #f4f5fa; --seite: #ffffff; --flaeche2: #f0f1f8; --hover: #e9eaf5; --linie: #dee0ec; --linie2: #e8e9f2; --bahn: #e0e2ee;
+  --text: #1c1d2b; --leise: #585b6e;
+  --schatten: 0 1px 2px rgba(28, 30, 70, .04), 0 6px 20px rgba(28, 30, 70, .06);
+  --schatten-gross: 0 18px 50px rgba(28, 30, 70, .2);
+  --schleier: rgba(28, 29, 43, .45);
+  --radius: 18px;
+}
+[data-theme="dunkel"] {
+  --bg: #14151f; --seite: #181924; --flaeche: #1d1e2b; --flaeche2: #272939; --hover: #2c2e41; --linie: #36384c; --linie2: #2a2c3d; --bahn: #36384c;
+  --text: #eeeef6; --leise: #a9abbf; --feld: #171822;
+}
+.seite { background: var(--seite); border-right: 1px solid var(--linie2); }
+.nav-punkt.an, [data-theme="dunkel"] .nav-punkt.an { background: var(--akzent-weich); color: var(--akzent-text); box-shadow: none; }
+.nav-punkt.an .ic { color: var(--akzent-text); }
+.nav-gruppe { letter-spacing: .08em; }
+.rolle { background: var(--bg); }
+.leiste { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.mensch:hover { box-shadow: 0 2px 4px rgba(28, 30, 70, .05), 0 14px 32px rgba(28, 30, 70, .1); }
+.gruss h1, .kopf h1 { color: var(--text); }
+.btn.primaer { box-shadow: 0 1px 2px rgba(83, 87, 174, .28), 0 6px 16px rgba(83, 87, 174, .2); }
+.btn.primaer.gesperrt { box-shadow: none; }
