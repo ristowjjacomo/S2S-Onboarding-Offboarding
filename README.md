@@ -1,62 +1,48 @@
 # Kontor Personal · Klick-Prototyp für Eintritt, Austritt und Wechsel
 
-**Bericht vom 03.12.2026, 20:30 Uhr**
+**Bericht vom 03.12.2026, 23:50 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 **Anleitung:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung
+**Was ist neu:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung?teil=neu
 **Galerie mit allen Seiten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/docs/screenshots/
 
 Der Prototyp zeigt, wie die Personalabteilung in Kontor Stellen ausschreibt, Eintritte, Austritte und Wechsel anlegt, den Zeitplan sieht und jederzeit weiß, was erledigt ist. Er läuft ohne Server, direkt im Browser. Alle Namen, Mailadressen und Seriennummern sind erfunden.
 
-Der ausführliche Bericht zum letzten Lauf steht in [`BERICHT.md`](BERICHT.md), mit allen eigenen Entscheidungen, den Fragen an die Personalabteilung und an den Kontor-Entwickler. Die Anleitung für alle Rollen steht in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md) und im Prototyp hinter dem Fragezeichen. Für den Einbau in Kontor gibt es [`docs/RECHTE.md`](docs/RECHTE.md), [`docs/KONTOR-EINBAU.md`](docs/KONTOR-EINBAU.md) und den Marktvergleich [`docs/MARKT.md`](docs/MARKT.md). Was der Durchgang gefunden hat, steht in [`docs/DURCHGANG.md`](docs/DURCHGANG.md). Was beim Eintritt, Austritt und Wechsel üblich und vorgeschrieben ist, steht mit Quellen in [`docs/RECHERCHE.md`](docs/RECHERCHE.md). Das ist keine Rechtsberatung, die Personalabteilung prüft es.
+Der ausführliche Bericht zum letzten Lauf steht in [`BERICHT.md`](BERICHT.md). Dort stehen die eigenen Entscheidungen, die Fragen an die Personalabteilung und an den Kontor-Entwickler und die offenen Entscheidungen. Für den Termin mit der Personalabteilung gibt es das Drehbuch [`docs/DEMO.md`](docs/DEMO.md). Die Anleitung für alle Rollen steht in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md) und im Prototyp hinter dem Fragezeichen. Für den Einbau in Kontor gibt es [`docs/RECHTE.md`](docs/RECHTE.md), [`docs/KONTOR-EINBAU.md`](docs/KONTOR-EINBAU.md) und den Marktvergleich [`docs/MARKT.md`](docs/MARKT.md). Was der Durchgang gefunden hat, steht in [`docs/DURCHGANG.md`](docs/DURCHGANG.md). Was beim Eintritt, Austritt und Wechsel üblich und vorgeschrieben ist, steht mit Quellen in [`docs/RECHERCHE.md`](docs/RECHERCHE.md). Das ist keine Rechtsberatung, die Personalabteilung prüft es.
 
-![Übersicht mit Aufgaben, Kalender und wer kommt, geht und wechselt](docs/screenshots/01-uebersicht-hell.png)
+![Ein vertraulicher Austritt: Schloss, wer davon weiß, Warnung und der Knopf zur Bekanntgabe](docs/screenshots/45-vertraulich-hell.png)
 
 ## Aktueller Stand
 
-Alle Punkte aus dem Feedback des Kontor-Entwicklers sind umgesetzt (1 bis 11 und 14 bis 22; 12 und 13 kamen nie an). Der Prototyp ist bereit für den Durchgang mit der Personalabteilung.
+Der Prototyp ist bereit für den Termin mit der Personalabteilung und einer Teamleitung.
 
-- **Anmeldung und Rollen:** Demo-Anmeldung „Mit Microsoft“. Personal, Geschäftsführung, Admin je Unternehmen, IT, Hardware, Lohn, Teamleitung, Mitarbeitende und die neue Person sehen je nur, was sie brauchen.
-- **Übersicht:** links deine Aufgaben, in der Mitte der Kalender (Woche oder Monat, Schalter je Art), rechts wer kommt, geht und wechselt und die offenen Stellen. Am Handy die Aufgaben zuerst.
-- **Stellen und Bewerbungen:** Ausschreibung mit (m/w/d) und Wortprüfung, Bewerbungen in Stufen, Einschätzung mit Begründung, Gespräche mit „Zeit vorschlagen“, Zusage führt zum Eintritt, Absage mit Löschfrist.
-- **Vorgänge und Zeitplan:** Schritte nach Phasen, Phasen-Karten als Filter, Pflicht-Markierung mit Grund und Quelle, Entwürfe in derselben Liste.
-- **Formulare:** Eintritt, Austritt, Wechsel und Stelle in freier Reihenfolge, eigene Datumsauswahl, „Prüfen“ in einer Zeile mit Fehlendem direkt zum Ausfüllen.
-- **Beschäftigungsarten:** Vollzeit, Teilzeit, Werkstudent, Azubi mit Berufsschule, Praktikum, Schülerpraktikum, Minijob, Freelancer und EOR.
-- **Fragebogen:** Die neue Person trägt ihre Angaben selbst ein, Personal prüft und gibt frei. Geschützte Angaben stehen verdeckt da.
-- **Geräte:** vier Büros mit Lager, Ausstattung je Team, Reservieren beim Anlegen, Einkaufsliste, Übersicht nach Büro und Typ.
-- **Checklisten:** erst die Phase oder das Team wählen, dann einstellen.
-- **Hilfe:** Anleitung mit Bildern (druckbar), kurze Tour, Erklärungen an den Begriffen, „Rückgängig“ nach jedem Klick.
-- Hell und dunkel, bedienbar am Handy und mit der Tastatur, axe ohne Befund.
+- **Anmeldung und Rollen:** Demo-Anmeldung „Mit Microsoft“. Personal, Geschäftsführung, Admin je Unternehmen, IT, Hardware, Lohn, Teamleitung, Mitarbeitende und die neue Person sehen je nur, was sie brauchen. Jede Rolle hat ihre eigene kurze Tour.
+- **Vertraulichkeit:** Austritte sind zuerst vertraulich. Wer nicht eingeweiht ist, sieht sie nirgends. Ein Knopf gibt sie frei.
+- **Übersicht:** links deine Aufgaben, in der Mitte der Kalender, rechts wer kommt, geht und wechselt.
+- **Personen:** Filter nach Unternehmen, Team, Büro und Beschäftigungsart, Sortieren, Gruppieren, „Mehr laden“.
+- **Stellen und Bewerbungen:** Ausschreibung, Bewerbungen in Stufen, Einschätzung, Gespräche, Zusage führt zum Eintritt.
+- **Vorgänge und Zeitplan:** Schritte nach Phasen, Pflicht-Markierung mit Grund und Quelle, Entwürfe in derselben Liste, Filter nach Unternehmen und Team.
+- **Formulare:** Eintritt, Austritt, Wechsel und Stelle in freier Reihenfolge, „Prüfen“ zeigt, was fehlt.
+- **Fragebogen:** Die neue Person trägt ihre Angaben selbst ein, Personal prüft und gibt frei.
+- **Geräte und Ausstattung:** vier Büros mit Lager, Ausstattung je Team nach Unternehmen, Einkaufsliste.
+- **Hilfe:** Anleitung mit Bildern, „Was ist neu“, Tour je Rolle, Erklärungen an den Begriffen, „Rückgängig“ nach jedem Klick.
+- Hell und dunkel, bedienbar am Handy und mit der Tastatur, axe ohne Befund. Gedruckt wird immer hell.
 
 ## Neu in dieser Sitzung
 
-1. **Kalender als Herzstück der Übersicht** (Punkt 17): drei Spalten, Schalter je Art, Woche als Zeitraster, „Zeit vorschlagen“.
-2. **Checklisten erst auswählen, dann einstellen** (Punkt 22): Karten je Phase und je Team, Wahl im Link.
-3. **Anleitung** (Punkt 21): neue Seite und `docs/ANLEITUNG.md` aus einer Quelle, mit Bildern hell und dunkel.
-4. **Qualität** (Punkt 11): neuer Test auf Barrieren mit axe, Chaos-Test für Stellen, neuer Durchgang durch alle Rollen. Dabei behoben: Die IT sah im Kalender fremde Schritte, die Teamleitung sah Mailadressen von Bewerbungen, zwei Tabs konnten bei der Zusage mit altem Stand rechnen.
-5. Vorher im selben Lauf: Stellen und Bewerbungen, Entwürfe in den Vorgängen, Geräte erst eingrenzen, schlank für Personal, Standorte, Anmeldung und Rechte, Ausstattung je Team, Prüfen kurz und direkt, Zeitplan nach Phasen, Datumsauswahl, Arbeitszeit und Berufsschule, Schülerpraktikum, Ausbildung ohne vorgetäuschte Automatik.
-
-### Feedback Kontor-Entwickler: so umgesetzt
-
-Die Tabelle mit jedem Punkt steht in [`BERICHT.md`](BERICHT.md#feedback-kontor-entwickler-so-umgesetzt).
+1. **Vertraulichkeit** (Punkt 12): vertrauliche Austritte, Wechsel und Eintritte, eingeweihte Teamleitung, Freigabe für den Admin, Warnung vor dem ersten Schritt der IT, Bekanntgabe mit Rückfrage, Seite „Wer kommt, wer geht“ für Mitarbeitende.
+2. **Personen filtern** (Punkt 13): vier Filter mit Zahlen, Sortieren, Gruppieren, Filter im Link und im Browser, Filter-Fenster am Handy.
+3. **Entscheidungen 1 bis 3:** Woche am Handy als Liste, Tour je Rolle, Ausstattung nach Unternehmen mit Suche.
+4. **Offene Befunde** (Punkt 23): alle sieben gelöst, neuer Durchgang mit fünf weiteren behobenen Befunden.
+5. **Feinschliff** (Punkt 24): Seite „Was ist neu“, Demo-Drehbuch, alle Seiten hell und dunkel geprüft. Dabei behoben: Druck im dunklen Modus, offenes Fenster nach der Zurück-Taste.
+6. **Qualität** (Punkt 25): alle Tests grün, alle Bilder und die Galerie neu.
 
 ## Getestet
 
-Lokal, nach der letzten Änderung am Code: Logik 881 von 881, Formulare 586 von 586, Fragebogen 279 von 279, Entwürfe 62, Austritt 16, Rollen 10, Rechte 35, Feedback 100, Geräte 44, Stellen 74, Schlank 10, Kalender 28, Checklisten 24, Anleitung 43, Chaos 19, Chaos Stellen 18, alle grün. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
+Lokal, nach der letzten Änderung am Code, alle grün: Logik 904, Formulare 202, Fragebogen 138, Feedback 100, Stellen 74, Entwürfe 62, Anleitung 47, Filter 46, Geräte 44, Vertraulich 42, Rechte 35, Kalender 28, Entscheidungen 25, Checklisten 24, Chaos 19, Chaos Stellen 18, Austritt 16, Rollen 10, Schlank 10. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
 
-### Live
-
-Die Live-Seite nach dem letzten Push, jeder Browser einzeln (`browser.py` gegen die Live-Adresse). Die `index.html` live ist Byte für Byte die aus dem Repo.
-
-| Browser | Live |
-|---|---|
-| WebKit (Technik von Safari) | 95 von 95 |
-| iPhone (Nachbildung, WebKit) | 94 von 94 |
-| Firefox | 94 von 95 |
-| Chrome | 93 von 95 |
-| Android (Nachbildung, Chrome) | 92 von 94 |
-
-Rot sind live nur die Prüfungen „Konsole“ und „fremde Anfragen“. Sie kommen vom Schutzprogramm auf dem Testrechner, das in Chrome und Firefox eigene Skripte unter zufälligen Adressen einfügt. WebKit und die iPhone-Nachbildung laufen daran vorbei und zeigen die Seite unverändert und ohne Befund.
+LIVE_PLATZHALTER
 
 Nicht geprüft: echte Handys und Safari auf einem Mac (iPhone und Android sind Nachbildungen im Browser), Vorlesehilfen und der Durchgang mit Menschen.
 
@@ -64,17 +50,16 @@ Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjaco
 
 ## Offen
 
-- Sieben Befunde aus dem Durchgang, siehe `docs/DURCHGANG.md`. Für drei davon gibt es Entscheidungen in `BERICHT.md`.
-- Der Durchgang mit der Personalabteilung steht aus.
-- Rollen und Anmeldung sind eine Ansicht und kein Schutz. In Kontor regeln das Entra und der Server.
+- Der Termin mit der Personalabteilung und einer Teamleitung steht aus.
+- Vertraulichkeit und Rollen sind im Prototyp eine Ansicht und kein Schutz. In Kontor muss der Server filtern, siehe `docs/KONTOR-EINBAU.md`.
 - Es wird nichts versendet. Zu- und Absagen, Fragebogen-Link und Erinnerungen sind angedeutet.
-- Wo Vorgänge, Stellen und Verlauf in Kontor liegen, ist offen. Siehe `docs/KONTOR-EINBAU.md`, Kapitel 4.
+- Vier Entscheidungen für den Projektleiter stehen in `BERICHT.md`.
 
 ## Nächste Schritte
 
-1. Die vier Entscheidungen in `BERICHT.md` treffen.
-2. Durchgang mit der Personalabteilung und einer Teamleitung, mit der Anleitung als Leitfaden, danach die Abnahme.
-3. Gespräch mit dem Kontor-Entwickler über die Fragen in `BERICHT.md` und `docs/KONTOR-EINBAU.md`, dann der Einbau in Stufen.
+1. Die Entscheidungen in `BERICHT.md` treffen.
+2. Termin mit der Personalabteilung und einer Teamleitung, mit `docs/DEMO.md` als Ablauf, danach die Abnahme.
+3. Gespräch mit dem Kontor-Entwickler über die Fragen in `BERICHT.md`, dann der Einbau in Stufen.
 
 ## Aufbau
 
@@ -97,6 +82,7 @@ docs/MARKT.md                Marktvergleich, Datenkatalog, Abgleich mit dem Prot
 docs/RECHTE.md               Rollen, Sichtbarkeit, Schutzstufen, Wege für den Fragebogen
 docs/KONTOR-EINBAU.md        Was sich übernehmen lässt, woher die Daten kommen, Reihenfolge des Einbaus
 docs/DURCHGANG.md            Durchgang durch alle Rollen: behoben und offen
+docs/DEMO.md                 Drehbuch für eine Demo in 20 Minuten
 docs/screenshots/            Bilder aller Seiten, hell und dunkel
 docs/screenshots/index.html  Galerie zum Durchblättern
 docs/screenshots/vorher/     Stand vor der neuen Gestaltung
@@ -106,6 +92,7 @@ Kein Build-Schritt und keine Abhängigkeiten. Die Tests in `tests/ablauf/` brauc
 
 ## Verlauf
 
+- **03.12.2026, 23:50 Uhr:** Lauf „Vertraulichkeit, Filter und Feinschliff“: vertrauliche Vorgänge, Personen filtern, Tour je Rolle, Woche am Handy als Liste, Ausstattung nach Unternehmen, sieben alte und fünf neue Befunde behoben, Was ist neu, Demo-Drehbuch, alle Bilder neu.
 - **03.12.2026, 20:30 Uhr:** Lauf „Feedback vom Kontor-Entwickler“ abgeschlossen: Punkte 1 bis 11 und 14 bis 22, darunter Stellen und Bewerbungen, Anmeldung und Rechte, Standorte, Ausstattung je Team, Kalender als Herzstück, Checklisten nach Phasen, Anleitung, Test auf Barrieren, neuer Durchgang.
 - **03.12.2026, 10:57 Uhr:** Stammdatenblatt je Rolle: IT ohne Probezeit, Urlaub und privaten Kontakt, Teamleitung ohne privaten Kontakt, Schalter für die IT.
 - **03.12.2026, 09:51 Uhr:** Vier Entscheidungen zur Sicht der Rollen umgesetzt, Live-Test in allen fünf Browsern nachgeholt.
