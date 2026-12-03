@@ -926,6 +926,24 @@
   gleich('Vorgezogen über das Wochenende', L.verlegtSatz({ soll: '2026-12-13', faellig: '2026-12-11', grund: 'Sonntag', frei: L.freieTage('2026-12-13', '2026-12-11', 'BY') }), 'vorgezogen, weil 12.12. (Samstag) und 13.12. (Sonntag) frei sind');
   gleich('Ältere Daten ohne Liste gehen weiter', L.verlegtSatz({ soll: '2026-12-12', faellig: '2026-12-11', grund: 'Samstag' }), 'vorgezogen, weil der 12.12. ein Samstag ist');
 
+  gruppe('Feedback 8: Zeitplan nach Phasen filtern');
+  var PA = [{ key: 'a', phase: 'vor', wer: 'IT', erledigt: '' }, { key: 'b', phase: 'vor', wer: 'Personal', erledigt: '2026-12-01', pflicht: 'x' }, { key: 'c', phase: 'start', wer: 'IT', erledigt: '' },
+    { key: 'd', phase: 'start', wer: 'Personal', erledigt: '', pflicht: 'y' }, { key: 'e', phase: 'probe', wer: 'Team', erledigt: '' }];
+  var PK = ['vor', 'start', 'probe'];
+  var pa1 = L.phasenAuswahl(PA, PK, 'start', '', 'Alle', false);
+  gleich('Ohne Wahl gilt die laufende Phase', pa1.wahl, 'start');
+  gleich('Gezeigt werden nur ihre Schritte', pa1.sicht.map(function (t) { return t.key; }).join(''), 'cd');
+  gleich('Offen aus früheren Phasen: nur Offenes', pa1.frueher.map(function (t) { return t.key; }).join(''), 'a');
+  var pa2 = L.phasenAuswahl(PA, PK, 'start', 'alle', 'Alle', false);
+  gleich('Alle Phasen zeigt alles, ohne Block für Früheres', [pa2.sicht.length, pa2.frueher.length].join(' '), '5 0');
+  var pa3 = L.phasenAuswahl(PA, PK, 'start', 'probe', 'IT', false);
+  gleich('Filter wirken in der gewählten Phase', pa3.sicht.length, 0);
+  gleich('Früheres beachtet den Filter auch', pa3.frueher.map(function (t) { return t.key; }).join(''), 'ac');
+  gleich('Pflicht-Filter in der Phase', L.phasenAuswahl(PA, PK, 'start', 'start', 'Alle', true).sicht.map(function (t) { return t.key; }).join(''), 'd');
+  gleich('Unbekannte Wahl fällt auf die laufende Phase zurück', L.phasenAuswahl(PA, PK, 'start', 'quatsch', 'Alle', false).wahl, 'start');
+  gleich('Ist alles durch, gilt „Alle Phasen“', L.phasenAuswahl(PA, PK, 'ende', '', 'Alle', false).wahl, 'alle');
+  gleich('Hat die laufende Phase keine Schritte, gilt „Alle Phasen“', L.phasenAuswahl(PA, ['vor', 'start', 'probe', 'leer'], 'leer', '', 'Alle', false).wahl, 'alle');
+
   gruppe('Speicher');
   (function () {
     var S = KP.speicher, alt = S.browserAdapter(), m = S.merkAdapter({ a: '1' });

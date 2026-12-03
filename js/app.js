@@ -506,16 +506,17 @@
     return '<span class="phase-marke' + (ph.key === 'ende' ? ' ende' : '') + '">' + (ph.key === 'ende' ? '' : (kurz ? '<span class="unsichtbar">Phase: </span>' : 'Phase: ')) + esc(ph.name) + '</span>';
   }
   /* Die Leiste über dem Zeitplan: wo stehen wir, was kommt als Nächstes. */
-  function phasenLeiste(v, p, aufg) {
+  function phasenLeiste(v, p, aufg, wahl) {
     var liste = L.phasen(v, p), jetzt = L.phaseJetzt(v, p);
     var satz = jetzt.key === 'ende' ? 'Alle Phasen sind durchlaufen.' + (aufg.some(function (t) { return !t.erledigt; }) ? ' Ein paar Schritte sind noch offen.' : '')
       : 'Gerade läuft „' + esc(jetzt.name) + '“' + (jetzt.bis ? ' (bis ' + L.de(jetzt.bis) + ')' : '') + '.' + (jetzt.naechste ? ' Danach kommt „' + esc(jetzt.naechste.name) + '“.' : ' Das ist die letzte Phase.');
     return '<div class="phasen-box" id="phasen"><p class="phasen-satz">' + satz + ' ' + wort('phase') + '</p><ol class="phasen" aria-label="Phasen dieses Vorgangs">' + liste.map(function (x, i) {
       var a = aufg.filter(function (t) { return t.phase === x.key; }), fertig = a.filter(function (t) { return t.erledigt; }).length;
-      return '<li class="phase p-' + x.lage + '"' + (x.lage === 'jetzt' ? ' aria-current="step"' : '') + ' data-key="pl-' + x.key + '"><button type="button" data-akt="phaseZu" data-k="' + v.id + '-' + x.key + '" data-ziel="ph-' + x.key + '"' + (a.length ? '' : ' disabled') + '>' +
-        '<span class="phase-nr">' + (x.lage === 'vorbei' && fertig === a.length ? icon('haken') : (i + 1)) + '</span><span class="phase-text"><strong>' + esc(x.name) + '</strong><span>' + phaseZeit(x) + '</span>' +
+      return '<li class="phase p-' + x.lage + (wahl === x.key ? ' gewaehlt' : '') + '"' + (x.lage === 'jetzt' ? ' aria-current="step"' : '') + ' data-key="pl-' + x.key + '"><button type="button" data-akt="phaseWahl" data-wert="' + x.key + '" aria-pressed="' + (wahl === x.key) + '"' + (a.length ? '' : ' disabled') + '>' +
+        '<span class="phase-nr">' + (x.lage === 'vorbei' && fertig === a.length ? icon('haken') : (i + 1)) + '</span><span class="phase-text"><strong>' + esc(x.name) + (x.lage === 'jetzt' ? ' <span class="phase-jetzt">Jetzt</span>' : '') + '</strong><span>' + phaseZeit(x) + '</span>' +
         '<span class="phase-stand">' + (a.length ? fertig + ' von ' + a.length + ' erledigt' : 'keine Schritte') + '</span></span></button></li>';
-    }).join('') + '</ol></div>';
+    }).join('') + '<li class="phase alle' + (wahl === 'alle' ? ' gewaehlt' : '') + '" data-key="pl-alle"><button type="button" data-akt="phaseWahl" data-wert="alle" aria-pressed="' + (wahl === 'alle') + '"><span class="phase-nr">' + icon('liste') + '</span><span class="phase-text"><strong>Alle Phasen</strong><span>' + aufg.length + ' Schritte</span><span class="phase-stand">' + aufg.filter(function (t) { return t.erledigt; }).length + ' erledigt</span></span></button></li></ol>' +
+      '<p class="phasen-tipp">Tipp auf eine Phase, um nur ihre Schritte zu sehen.</p></div>';
   }
 
   /* Eine Zeile im Zeitplan. */
@@ -859,16 +860,21 @@
     var tabs = [['zeitplan', 'Zeitplan'], ['angaben', 'Angaben'], ['verlauf', 'Verlauf']];
     var innen = '';
     if (ui.vTab === 'zeitplan') {
+      var phListe = L.phasen(v, p), phKeys = phListe.map(function (x) { return x.key; });
+      var pa = L.phasenAuswahl(aufg, phKeys, L.phaseJetzt(v, p).key, route.q.get('phase') || '', ui.vWer, ui.vPflicht), basis = pa.basis, wahl = pa.wahl;
       var wer = ['Alle', 'Personal', 'Team', 'IT', 'Hardware', 'Lohn'].filter(function (w) { return w === 'Alle' || aufg.some(function (t) { return t.wer === w; }); })
-        .map(function (w) { return { w: w, t: w === 'Alle' ? 'Alle' : werKurz(w), n: aufg.filter(function (t) { return (w === 'Alle' || t.wer === w) && !t.erledigt; }).length }; });
-      if (!wer.some(function (w) { return w.w === ui.vWer; })) ui.vWer = 'Alle';
-      var sicht = aufg.filter(function (t) { return (ui.vWer === 'Alle' || t.wer === ui.vWer) && (!ui.vPflicht || t.pflicht); });
-      var nPflicht = aufg.filter(function (t) { return t.pflicht && !t.erledigt && (ui.vWer === 'Alle' || t.wer === ui.vWer); }).length, zuZahl = 0;
+        .map(function (w) { return { w: w, t: w === 'Alle' ? 'Alle' : werKurz(w), n: basis.filter(function (t) { return (w === 'Alle' || t.wer === w) && !t.erledigt; }).length }; });
+      if (!wer.some(function (w) { return w.w === ui.vWer; })) { ui.vWer = 'Alle'; pa = L.phasenAuswahl(aufg, phKeys, L.phaseJetzt(v, p).key, wahl, 'Alle', ui.vPflicht); }
+      var sicht = pa.sicht, frueher = pa.frueher;
+      var nPflicht = basis.filter(function (t) { return t.pflicht && !t.erledigt && (ui.vWer === 'Alle' || t.wer === ui.vWer); }).length, zuZahl = 0;
+      var phName = wahl === 'alle' ? '' : phListe[phKeys.indexOf(wahl)].name;
       /* Was vorbei und ganz erledigt ist, klappt von selbst zu. So steht oben, was jetzt zählt. */
-      var zeilen = L.phasen(v, p).map(function (x) {
+      var zeilen = (frueher.length ? '<li class="gruppe ph-kopf frueher" data-key="ph-frueher"><span class="ph-name">' + icon('warn') + 'Noch offen aus früheren Phasen</span><span class="ph-stand">' + frueher.length + (frueher.length === 1 ? ' Schritt' : ' Schritte') + '</span></li>' +
+          frueher.map(function (t) { return schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: true }); }).join('') : '') +
+        phListe.map(function (x) {
         var a = sicht.filter(function (t) { return t.phase === x.key; }), alle = aufg.filter(function (t) { return t.phase === x.key; });
         if (!a.length) return '';
-        var fertig = alle.filter(function (t) { return t.erledigt; }).length, std = x.lage === 'vorbei' && fertig === alle.length, k = v.id + '-' + x.key;
+        var fertig = alle.filter(function (t) { return t.erledigt; }).length, std = wahl === 'alle' && x.lage === 'vorbei' && fertig === alle.length, k = v.id + '-' + x.key;
         /* Der Zustand gilt für den ganzen Besuch. Sonst klappt eine Phase zu, sobald du ihren letzten Schritt abhakst. */
         if (ui.zu[k] === undefined) ui.zu[k] = std;
         var zu = !ui.druck && ui.zu[k];
@@ -878,10 +884,10 @@
           (zu ? '' : a.map(function (t) { return schritt(v, t, { demo: true, hilfe: true, geraete: true, erinnern: t.lage === 'ueberfaellig' || t.lage === 'heute' || t.lage === 'bald' }); }).join(''));
       }).join('');
       innen = '<section class="karte"><header class="karte-kopf"><div><h2>Zeitplan: wann muss was raus</h2><p>' + (pers ? 'Deine Schritte hakst du selbst ab, auch für das Team. Was bei IT, Hardware oder Lohn liegt, wird grün, sobald es dort erledigt ist.' : 'Du hakst nur deine eigenen Schritte ab. Sie tragen das Zeichen „Du“. Alles andere wird grün, sobald es dort erledigt ist.' + (aufg.length < aufgAlle.length ? ' Du siehst deine Schritte und die, auf die du wartest: ' + aufg.length + ' von ' + aufgAlle.length + '.' : '')) + ' Fällt ein Termin auf ein Wochenende oder einen Feiertag, legen wir ihn auf einen Werktag. ' + wort('pflicht', 'Was ist ein Pflichtschritt?') + '</p></div></header>' +
-        phasenLeiste(v, p, aufg) +
+        phasenLeiste(v, p, aufg, wahl) +
         '<div class="karte-leiste"><span class="leiste-label">Wer ist dran?</span>' + chips(wer, ui.vWer, 'vWer', 'Nach Zuständigkeit filtern') +
           '<button type="button" class="chip nur-pflicht' + (ui.vPflicht ? ' an' : '') + '" aria-pressed="' + ui.vPflicht + '" data-akt="umschalten" data-pfad="vPflicht" title="Zeigt nur, was das Gesetz vorgibt.">' + icon('paragraf') + 'Nur Pflichtschritte <span class="zahl">' + nPflicht + '</span></button></div>' +
-        (sicht.length ? '<ul class="schritte' + (ui.druck ? ' druck' : '') + '">' + zeilen + '</ul>' : leer('check', ui.vPflicht ? 'In dieser Auswahl gibt es keinen Pflichtschritt.' : 'Für diese Auswahl gibt es keine Schritte.', '<button type="button" class="btn sekundaer" data-akt="alleSchritte">Alle Schritte zeigen</button>')) +
+        (sicht.length || frueher.length ? '<ul class="schritte' + (ui.druck ? ' druck' : '') + '">' + zeilen + '</ul>' : leer('check', ui.vPflicht ? 'In dieser Auswahl gibt es keinen Pflichtschritt.' : (wahl === 'alle' ? 'Für diese Auswahl gibt es keine Schritte.' : 'In der Phase „' + esc(phName) + '“ gibt es für diese Auswahl keine Schritte.'), '<button type="button" class="btn sekundaer" data-akt="alleSchritte">Alle Schritte zeigen</button>')) +
         (!pers ? '' : '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT, Hardware und Lohn selbst erledigen. Im echten Kontor haken sie ihre Schritte selbst ab.</span></div>') + '</section>';
     } else if (ui.vTab === 'angaben') {
       var z = [[tagWort.replace(' zum', ' am'), L.de(v.datum) + ' (' + L.relativ(v.datum) + ')']];
@@ -906,7 +912,7 @@
       }).join('') + '</ol></section>';
     }
     var eigene = aufg.filter(function (t) { return t.eigen && !t.erledigt; })[0];
-    var auswahl = (ui.vWer === 'Alle' ? 'alle Schritte' : 'Schritte für ' + WER_LANG[ui.vWer]) + (ui.vPflicht ? ', nur Pflichtschritte' : '');
+    var phW = route.q.get('phase'), auswahl = (ui.vWer === 'Alle' ? 'alle Schritte' : 'Schritte für ' + WER_LANG[ui.vWer]) + (ui.vPflicht ? ', nur Pflichtschritte' : '') + (phW && phW !== 'alle' && ui.vTab === 'zeitplan' && typeof phName === 'string' && phName ? ', Phase ' + phName : '');
     return '<a class="zurueck" href="#/vorgaenge">' + icon('zurueck') + 'Alle Vorgänge</a>' +
       '<div class="druck-kopf nur-druck"><strong>Checkliste: ' + v.art + ' von ' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + tagWort + ' ' + L.de(v.datum) + ' · ' + esc(p.position + ' · ' + p.team) + '</span><span>Stand ' + L.de(HEUTE) + ' · ' + st.fertig + ' von ' + st.gesamt + ' erledigt · Auswahl: ' + auswahl + '</span></div>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(p.vorname + ' ' + p.nachname) + '</h1>' + pille(v.art) + '</div>' +
@@ -1892,8 +1898,13 @@
       if (el.dataset.pfad === 'kTag' && el.classList.contains('kal-nr') && (window.innerWidth || 1200) < 760 && $('kal-tag')) $('kal-tag').scrollIntoView({ block: 'nearest' });
     },
     phaseAuf: function (el) { var k = el.dataset.k, zu = ui.zu[k] === undefined ? el.dataset.std === 'true' : ui.zu[k]; ui.zu[k] = !zu; zeichne(); },
-    phaseZu: function (el) { ui.zu[el.dataset.k] = false; zeichne(); AKT.rolleZu(el); },
-    alleSchritte: function () { ui.vWer = 'Alle'; ui.vPflicht = false; zeichne(); },
+    phaseWahl: function (el) {
+      var w = el.dataset.wert, neu = '#/vorgang/' + route.id + '?phase=' + w;
+      try { history.replaceState(null, '', neu); } catch (err) { /* ohne Verlauf geht es trotzdem */ }
+      route.q = new URLSearchParams('phase=' + w); zeichne();
+      var b = $('ansicht').querySelector('[data-akt=phaseWahl][data-wert="' + w + '"]'); if (b) { b.focus({ preventScroll: true }); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+    },
+    alleSchritte: function () { ui.vWer = 'Alle'; ui.vPflicht = false; if (route.seite === 'vorgang') { try { history.replaceState(null, '', '#/vorgang/' + route.id + '?phase=alle'); } catch (err) { /* egal */ } route.q = new URLSearchParams('phase=alle'); } zeichne(); },
     kalHeute: function () { ui.kTag = HEUTE; ui.kNur = 'alle'; zeichne(); },
     drucken: function () { window.print(); },
     sichtPersonal: function () { setzeSicht('Personal', 0); },

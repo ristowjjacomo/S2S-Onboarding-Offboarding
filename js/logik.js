@@ -185,6 +185,19 @@ KP.logik = (function () {
     return { key: 'ende', name: 'Zeitplan durchlaufen', bis: '', naechste: null };
   }
 
+  /* Zeitplan nach Phase filtern. wahl ist ein Phasen-Schlüssel oder 'alle'. Ohne gültige Wahl gilt die laufende Phase.
+     Die Zahlen an „Wer ist dran?“ und „Nur Pflichtschritte“ beziehen sich auf die gewählte Phase.
+     „frueher“ sind offene Schritte aus Phasen davor, damit nichts Liegengebliebenes aus dem Blick gerät. */
+  function phasenAuswahl(aufg, keys, jetzt, wahl, wer, nurPflicht) {
+    if (wahl !== 'alle' && keys.indexOf(wahl) < 0) {
+      wahl = keys.indexOf(jetzt) >= 0 && aufg.some(function (t) { return t.phase === jetzt; }) ? jetzt : 'alle';
+    }
+    var idx = keys.indexOf(wahl), passt = function (t) { return (wer === 'Alle' || !wer || t.wer === wer) && (!nurPflicht || t.pflicht); };
+    var basis = wahl === 'alle' ? aufg : aufg.filter(function (t) { return t.phase === wahl; });
+    var frueher = wahl === 'alle' ? [] : aufg.filter(function (t) { return keys.indexOf(t.phase) < idx && !t.erledigt && passt(t); });
+    return { wahl: wahl, basis: basis, sicht: basis.filter(passt), frueher: frueher };
+  }
+
   /* ---------- Personen ---------- */
   function person(d, id) {
     id = Number(id);
@@ -651,7 +664,7 @@ KP.logik = (function () {
     return t.slice(0, 2) + '.' + t.slice(2, 4) + '.' + t.slice(4);
   }
 
-  return { freieTage: freieTage, verlegtSatz: verlegtSatz, gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
+  return { phasenAuswahl: phasenAuswahl, freieTage: freieTage, verlegtSatz: verlegtSatz, gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     ostern: ostern, feiertag: feiertag, feiertagOrte: feiertagOrte, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
     fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,

@@ -1475,3 +1475,24 @@ input { text-overflow: ellipsis; }
 
 /* Feedback 03.12.2026: kein Umbruch mitten im Wort. Lange Wörter brechen nur, wenn sie allein nicht in die Zeile passen. */
 body { hyphens: manual; -webkit-hyphens: manual; word-break: normal; }
+
+/* Feedback 03.12.2026: Phasen filtern den Zeitplan. Gewählt ist, was violett umrandet ist; „Jetzt“ steht als kleines Zeichen dabei. */
+.phase.p-jetzt button, .phase.p-jetzt.gewaehlt button { box-shadow: none; }
+.phase.gewaehlt button { box-shadow: inset 0 0 0 2px var(--akzent); background: var(--akzent-weich); }
+.phase.p-jetzt:not(.gewaehlt) button { background: var(--bg); }
+.phase button { position: relative; }
+.phase-jetzt { display: inline-block; vertical-align: 1px; margin-left: 4px; font-size: 10.5px; font-weight: 650; padding: 1px 7px; border-radius: 99px; background: var(--akzent); color: var(--auf-akzent); letter-spacing: .03em; }
+.phase.alle .phase-nr { background: var(--flaeche2); color: var(--leise); }
+.phase.alle .phase-nr .ic { width: 14px; height: 14px; }
+.phasen-tipp { margin: 10px 0 0; font-size: 12.5px; color: var(--leise); }
+.gruppe.ph-kopf.frueher { color: var(--warn-text); }
+.gruppe.ph-kopf.frueher .ph-name { display: inline-flex; align-items: center; gap: 6px; color: var(--warn-text); }
+.gruppe.ph-kopf.frueher .ic { width: 15px; height: 15px; }
+@media (max-width: 700px) {
+  .phasen { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px; padding: 2px 2px 6px; margin: 0 -2px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .phase { flex: 0 0 72%; scroll-snap-align: start; }
+  .phase.alle { flex-basis: 52%; }
+  .phase button { align-items: flex-start; padding: 10px 12px; }
+  .phase-text { flex-direction: column; }
+  .phasen-tipp::after { content: ' Wische zur Seite für die anderen Phasen.'; }
+}
