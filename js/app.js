@@ -840,25 +840,26 @@
     if (ents.length) kpis.push([ents.length === 1 ? 'Entwurf' : 'Entwürfe', ents.length, '#/vorgaenge?filter=Entw%C3%BCrfe', 'entwurf']);
 
     return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? fbHinweis() + einkaufHinweis() : '') +
+      '<div class="ueb-raster"><div class="ueb-links">' +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
         (erster ? '' : '<div class="heute-bild">' + bild('pflanze') + '</div>') +
         '<div class="heute-zahlen">' + kacheln.map(function (k) {
           return '<button type="button" class="kachel k-' + k[3] + (k[2] ? '' : ' null') + '" data-akt="hFilter" data-wert="' + k[0] + '"><b>' + k[2] + '</b> <span>' + k[1] + '</span><span class="unsichtbar">, in der Liste zeigen</span></button>';
         }).join('') + '<button type="button" class="kachel k-warten' + (itOffen ? '' : ' null') + '" data-akt="rolleZu" data-ziel="warten"><b>' + itOffen + '</b> <span>' + (pers ? 'Wartet auf andere' : 'Bei den anderen') + '</span><span class="unsichtbar">, dorthin springen</span></button></div></section>' +
-      '<section class="menschen" id="laufend" aria-labelledby="laufend-titel"><header class="abschnitt-kopf"><div><h2 id="laufend-titel">' + (tl ? 'Dein Team: wer kommt, wer geht' : 'Wer kommt, wer geht') + '</h2><p>' + (tl ? 'Alles, was in deinem Team gerade läuft. Ein Klick öffnet den Zeitplan.' : 'Alle laufenden Vorgänge mit ihrer Phase. Ein Klick öffnet den Zeitplan.') + '</p></div>' +
-        '<p class="kpis">' + kpis.map(function (k) { return '<a class="kpi ' + k[3] + '" href="' + k[2] + '"><span class="kpi-wert">' + k[1] + '</span> <span class="kpi-label">' + k[0] + '</span></a>'; }).join('') + '</p></header>' +
-        (reihe.length || ents.length ? '<ul class="menschen-liste">' + reihe.map(mensch).join('') + ents.map(entwurfKarte).join('') + '</ul>'
-          : '<div class="karte">' + leer('tuer', tl ? 'In deinem Team steht gerade kein Eintritt, Austritt oder Wechsel an. Sobald sich das ändert, siehst du es hier.' : 'Gerade läuft kein Vorgang. Sobald jemand kommt, geht oder wechselt, siehst du es hier.', pers ? '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') + '</div>') +
-      '</section>' +
-      stellenKurz() +
-      '<div class="raster zwei">' +
-        '<div class="spalte">' +
-          '<section class="karte" id="aufgaben"><header class="karte-kopf"><div><h2>Deine Aufgaben</h2><p>Alles, was in den nächsten 14 Tagen bei dir liegt. Klick auf das Kästchen, wenn es erledigt ist.</p></div></header>' +
+      '<section class="karte" id="aufgaben"><header class="karte-kopf"><div><h2>Deine Aufgaben</h2><p>Alles, was in den nächsten 14 Tagen bei dir liegt. Klick auf das Kästchen, wenn es erledigt ist.</p></div></header>' +
             '<div class="karte-leiste">' + chips(filter, ui.hFilter, 'hFilter', 'Aufgaben filtern') + '</div>' +
             (gruppen ? '<ul class="schritte">' + gruppen + '</ul>' : leer('check', leerText, ui.hFilter === 'alle' ? '<a class="btn sekundaer" href="#/vorgaenge">Alle Vorgänge ansehen</a>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="hFilter" data-wert="alle">Alle Aufgaben zeigen</button>')) +
           '</section>' +
-        '</div>' +
+      '</div><div class="ueb-mitte">' + kalKurz() + '</div><div class="ueb-rechts">' +
+      '<section class="menschen" id="laufend" aria-labelledby="laufend-titel"><header class="abschnitt-kopf"><div><h2 id="laufend-titel">' + (tl ? 'Dein Team: wer kommt, wer geht' : 'Wer kommt, wer geht, wer wechselt') + '</h2><p>' + (tl ? 'Alles, was in deinem Team gerade läuft. Das Nächste zuerst.' : 'Das Nächste zuerst. Ein Klick öffnet den Zeitplan.') + '</p></div>' +
+        '<p class="kpis">' + kpis.map(function (k) { return '<a class="kpi ' + k[3] + '" href="' + k[2] + '"><span class="kpi-wert">' + k[1] + '</span> <span class="kpi-label">' + k[0] + '</span></a>'; }).join('') + '</p></header>' +
+        (reihe.length || ents.length ? '<ul class="menschen-liste">' + reihe.slice(0, 6).map(mensch).join('') + ents.map(entwurfKarte).join('') + '</ul>' + (reihe.length > 6 ? '<p class="karte-hinweis mehr-menschen"><a href="#/vorgaenge">Und ' + (reihe.length - 6) + ' weitere unter „Vorgänge“</a></p>' : '')
+          : '<div class="karte">' + leer('tuer', tl ? 'In deinem Team steht gerade kein Eintritt, Austritt oder Wechsel an. Sobald sich das ändert, siehst du es hier.' : 'Gerade läuft kein Vorgang. Sobald jemand kommt, geht oder wechselt, siehst du es hier.', pers ? '<a class="btn sekundaer" href="#/eintritt">' + icon('plus') + 'Neuen Eintritt anlegen</a>' : '') + '</div>') +
+      '</section>' +
+      stellenKurz() +
+      '</div></div>' +
+      '<div class="raster zwei ruhig">' +
         '<div class="spalte">' +
           '<section class="karte" id="warten"><header class="karte-kopf"><div><h2>' + (pers ? 'Wartet auf andere' : 'Was die anderen gerade tun') + '</h2><p>' + (pers ? 'Was diese Woche bei IT, Hardware oder Lohn liegt. Nachfragen musst du nicht. Ein Klick auf „Erinnern“ schickt eine kurze Nachricht.' : 'Was diese Woche bei den anderen Stellen liegt. Du musst nichts tun. Du siehst nur, wie es läuft.') + '</p></div></header>' +
             (it.length ? '<ul class="schritte">' + it.slice(0, pers ? 99 : 6).map(function (x) { return schritt(x.v, x.t, { person: true, erinnern: true }); }).join('') + '</ul>' + (!pers && it.length > 6 ? '<p class="karte-hinweis">Und ' + (it.length - 6) + ' weitere. Du findest sie im <a href="#/kalender">Kalender</a>.</p>' : '')
@@ -937,10 +938,76 @@
     return '<a class="kal-zeile ' + ton + '" href="' + ziel + '">' + avatar(L.person(d, x.pid)) + '<span class="kal-zeile-text"><strong>' + esc(x.art === 'tag' ? x.text + ' von ' + x.name : x.text) + '</strong>' +
       '<span>' + (x.art === 'tag' ? x.vorgang : esc(x.name) + ' · ' + x.vorgang + ' · ' + (x.eigen ? 'bei dir' : WER_LANG[x.wer])) + '</span></span>' + (x.art !== 'tag' ? pille(x.erledigt ? 'Erledigt' : LAGE[x.lage], x.erledigt ? 'erledigt' : x.lage) : pille(x.vorgang)) + icon('pfeil', 'weiter') + '</a>';
   }
+  /* ---------- Kalender: Schalter, Zeitraster, kompakt auf der Übersicht (Feedback 17) ---------- */
+  /* Welche Arten abgeschaltet sind, merkt sich der Browser. */
+  function kAus() {
+    if (!ui.kAus) { var g = null; try { g = JSON.parse(hole(SP.SCHLUESSEL.kalender) || 'null'); } catch (err) { g = null; } ui.kAus = g && typeof g === 'object' ? g : {}; }
+    return ui.kAus;
+  }
+  function kalFt(s) { return kAus().feiertag ? { text: '', ueberall: false } : kalFeiertag(s); }
+  function kalSchalter() {
+    var aus = kAus();
+    return '<div class="chips kal-arten" role="group" aria-label="Was der Kalender zeigt">' + L.KAL_ARTEN.filter(function (a) { return a.k !== 'gespraech' || darfSeite('stellen'); }).map(function (a) {
+      return '<button type="button" class="chip kal-art ka-' + a.k + (aus[a.k] ? '' : ' an') + '" aria-pressed="' + !aus[a.k] + '" data-akt="kalArt" data-art="' + a.k + '"><i aria-hidden="true"></i>' + a.t + '</button>';
+    }).join('') + '</div>';
+  }
+  function kalDaten(von, bis) { return L.kalFilter(L.termine(d, von, bis), kAus()); }
+  /* Zeitraster Montag bis Freitag. Einträge ohne Uhrzeit stehen oben als ganzer Tag. */
+  function kalZeitraster(von, am) {
+    var tage = []; for (var i = 0; i < 5; i++) tage.push(L.plusTage(von, i));
+    var zr = tage.map(function (s) { return L.zeitraster(am(s), 8, 18); }), stunden = []; for (var h = 8; h < 18; h++) stunden.push(h);
+    var wochenende = am(L.plusTage(von, 5)).length + am(L.plusTage(von, 6)).length;
+    return '<div class="karte kal-raster-karte"><div class="kal-raster-rahmen"><table class="kal-raster" aria-labelledby="kal-titel"><thead><tr><th scope="col"><span class="unsichtbar">Uhrzeit</span></th>' + tage.map(function (s) {
+        var ft = kalFt(s);
+        return '<th scope="col" class="' + (s === HEUTE ? 'ist-heute' : '') + (ft.ueberall ? ' frei' : '') + '"><span>' + L.lang(s).split(',')[0].slice(0, 2) + '</span> <b>' + L.de(s).slice(0, 6) + '</b>' + (s === HEUTE ? '<em>heute</em>' : '') + (ft.text ? '<small>' + esc(ft.text) + '</small>' : '') + '</th>';
+      }).join('') + '</tr></thead><tbody>' +
+      '<tr class="kr-ganz"><th scope="row">Ganzer Tag</th>' + zr.map(function (z, i) { return '<td class="' + (tage[i] === HEUTE ? 'ist-heute' : '') + '">' + z.ganz.map(function (x) { return kalEintrag(x); }).join('') + '</td>'; }).join('') + '</tr>' +
+      stunden.map(function (h) {
+        return '<tr' + (h === 12 ? ' class="kr-pause"' : '') + '><th scope="row">' + L.uhrzeit(h * 60) + '</th>' + zr.map(function (z, i) { return '<td class="' + (tage[i] === HEUTE ? 'ist-heute' : '') + '">' + z.stunden[h].map(function (x) { return kalEintrag(x); }).join('') + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      (wochenende ? '<p class="karte-hinweis">Am Wochenende ' + (wochenende === 1 ? 'steht 1 Eintrag' : 'stehen ' + wochenende + ' Einträge') + '. Du siehst sie in der Liste.</p>' : '') + '</div>';
+  }
+  /* Freie Zeit aus den eingetragenen Gesprächen. In Kontor kommen später die Kalender aus Outlook dazu. */
+  function vorschlag(ab) { return L.zeitVorschlag(L.gespraeche(d, HEUTE).map(function (g) { return { datum: g.datum, zeit: g.zeit }; }), ab || HEUTE); }
+  var OUTLOOK_SATZ = 'Kontor schaut hier nur auf die Gespräche, die schon eingetragen sind. Beim Einbau prüft Kontor auch die Kalender in Outlook.';
+  /* Die Übersicht: der Kalender in der Mitte, kompakt, Woche oder Monat. */
+  function kalKurz() {
+    var monat = ui.kuSicht === 'monat', tag = L.gueltig(ui.kuTag) ? ui.kuTag : HEUTE;
+    var von = monat ? L.monatsRaster(tag)[0][0] : L.wocheStart(tag), bis = monat ? L.monatsRaster(tag).slice(-1)[0][6] : L.plusTage(von, 6);
+    var alle = kalDaten(von, bis).filter(function (x) { return !x.erledigt; }), am = function (s) { return alle.filter(function (x) { return x.datum === s; }); };
+    var zurueck = monat ? L.plusMonate(L.monatStart(tag), -1) : L.plusTage(von, -7), vor = monat ? L.plusMonate(L.monatStart(tag), 1) : L.plusTage(von, 7);
+    var titel = monat ? L.monatName(tag) : 'Woche ' + L.kw(von) + ' · ' + L.de(von).slice(0, 6) + ' bis ' + L.de(bis).slice(0, 6);
+    var inhalt;
+    if (monat) {
+      var tagListe = am(tag);
+      inhalt = '<table class="kk-monat" aria-label="' + esc(L.monatName(tag)) + '"><thead><tr>' + WOCHENTAGE.map(function (w) { return '<th scope="col">' + w + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        L.monatsRaster(tag).map(function (woche) {
+          return '<tr>' + woche.map(function (s) {
+            var e = am(s), ft = kalFt(s);
+            return '<td class="' + (s.slice(0, 7) !== tag.slice(0, 7) ? 'fremd' : '') + (s === HEUTE ? ' ist-heute' : '') + (L.wochenende(s) || ft.ueberall ? ' frei' : '') + (s === tag ? ' gewaehlt' : '') + '"><button type="button" data-akt="setze" data-pfad="kuTag" data-wert="' + s + '" aria-pressed="' + (s === tag) + '" aria-label="' + L.lang(s) + ', ' + (e.length === 1 ? '1 Eintrag' : e.length + ' Einträge') + (ft.text ? ', ' + esc(ft.text) : '') + '"' + (ft.text ? ' title="' + esc(ft.text) + '"' : '') + '>' + Number(s.slice(8)) +
+              (e.length ? '<i class="kk-punkt' + (e.some(function (x) { return x.lage === 'ueberfaellig'; }) ? ' rot' : '') + '" aria-hidden="true">' + (e.length > 1 ? e.length : '') + '</i>' : '') + '</button></td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table>' +
+        '<div class="kk-tag" aria-live="polite"><h3>' + L.lang(tag) + (kalFt(tag).text ? ' <small>' + esc(kalFt(tag).text) + '</small>' : '') + '</h3>' + (tagListe.length ? '<div class="kk-liste">' + tagListe.map(function (x) { return kalEintrag(x); }).join('') + '</div>' : '<p class="leise">An diesem Tag steht nichts an.</p>') + '</div>';
+    } else {
+      var tage = []; for (var i = 0; i < 7; i++) tage.push(L.plusTage(von, i));
+      inhalt = '<ul class="kk-woche">' + tage.filter(function (s) { return !L.wochenende(s) || am(s).length; }).map(function (s) {
+        var e = am(s), ft = kalFt(s);
+        return '<li class="kk-wtag' + (s === HEUTE ? ' ist-heute' : '') + (ft.ueberall ? ' frei' : '') + '"><span class="kk-datum"><b>' + L.lang(s).split(',')[0].slice(0, 2) + '</b><span>' + L.de(s).slice(0, 6) + '</span>' + (s === HEUTE ? '<em>heute</em>' : '') + '</span>' +
+          '<div class="kk-liste">' + (ft.text ? '<span class="kk-feiertag">' + esc(ft.text) + '</span>' : '') + (e.length ? e.slice(0, 4).map(function (x) { return kalEintrag(x); }).join('') + (e.length > 4 ? '<a class="kal-mehr" href="#/kalender">+ ' + (e.length - 4) + ' weitere</a>' : '') : (ft.text ? '' : '<span class="kal-nichts">nichts</span>')) + '</div></li>';
+      }).join('') + '</ul>';
+    }
+    return '<section class="karte kal-kurz" id="kal-kurz" aria-labelledby="kk-titel"><header class="kk-kopf"><div class="kk-zeile"><h2 id="kk-titel">Kalender</h2><a class="btn still klein" href="#/kalender">Ganzer Kalender' + icon('pfeil') + '</a></div>' +
+      '<div class="kk-zeile"><div class="kal-nav"><button type="button" class="rund klein" data-akt="setze" data-pfad="kuTag" data-wert="' + zurueck + '" aria-label="' + (monat ? 'Vorheriger Monat' : 'Vorherige Woche') + '">' + icon('zurueck') + '</button>' +
+      '<button type="button" class="rund klein" data-akt="setze" data-pfad="kuTag" data-wert="' + vor + '" aria-label="' + (monat ? 'Nächster Monat' : 'Nächste Woche') + '">' + icon('pfeil') + '</button><strong id="kk-zeit" aria-live="polite">' + titel + '</strong>' +
+      (tag === HEUTE ? '' : '<button type="button" class="link-knopf" data-akt="setze" data-pfad="kuTag" data-wert="' + HEUTE + '">Heute</button>') + '</div>' +
+      chips([{ w: 'woche', t: 'Woche' }, { w: 'monat', t: 'Monat' }], monat ? 'monat' : 'woche', 'kuSicht', 'Kalender auf der Übersicht') + '</div>' + kalSchalter() + '</header>' +
+      (alle.length || monat ? inhalt : '<div class="kk-leer">' + leer('kalender', 'In dieser Woche steht nichts an' + (Object.keys(kAus()).some(function (k) { return kAus()[k]; }) ? ', oder du hast es oben ausgeblendet' : '') + '.') + '</div>') + '</section>';
+  }
   function sKalender() {
     var tag = L.gueltig(ui.kTag) ? ui.kTag : HEUTE, monat = ui.kSicht === 'monat';
     var von = monat ? L.monatsRaster(tag)[0][0] : L.wocheStart(tag), bis = monat ? L.monatsRaster(tag).slice(-1)[0][6] : L.plusTage(von, 6);
-    var alle = L.termine(d, von, bis).filter(function (x) { return (ui.kErledigt || !x.erledigt) && (ui.kNur === 'alle' || x.art === 'tag' || x.eigen); });
+    var alle = kalDaten(von, bis).filter(function (x) { return (ui.kErledigt || !x.erledigt) && (ui.kNur === 'alle' || x.art === 'tag' || x.eigen); });
     var am = function (s) { return alle.filter(function (x) { return x.datum === s; }); };
     var titel = monat ? L.monatName(tag) : 'Woche ' + L.kw(tag) + ' · ' + L.de(von).slice(0, 6) + ' bis ' + L.de(bis);
     var schritt = monat ? null : 7;
@@ -950,30 +1017,34 @@
       '<button type="button" class="rund" data-akt="setze" data-pfad="kTag" data-wert="' + vor + '" aria-label="' + (monat ? 'Nächster Monat' : 'Nächste Woche') + '">' + icon('pfeil') + '</button>' +
       '<h2 id="kal-titel" aria-live="polite">' + titel + '</h2>' + (tag === HEUTE || (monat && tag.slice(0, 7) === HEUTE.slice(0, 7)) ? '' : '<button type="button" class="btn sekundaer klein" data-akt="setze" data-pfad="kTag" data-wert="' + HEUTE + '">Heute</button>') + '</div>' +
       '<div class="kal-wahl">' + chips([{ w: 'monat', t: 'Monat' }, { w: 'woche', t: 'Woche' }], ui.kSicht, 'kSicht', 'Ansicht wählen') + chips([{ w: 'alle', t: 'Alles' }, { w: 'meine', t: 'Nur meine Schritte' }], ui.kNur, 'kNur', 'Einträge filtern') +
-      '<button type="button" class="chip' + (ui.kErledigt ? ' an' : '') + '" aria-pressed="' + ui.kErledigt + '" data-akt="umschalten" data-pfad="kErledigt">Erledigtes zeigen</button></div></div>';
+      (monat ? '' : chips([{ w: 'liste', t: 'Liste' }, { w: 'raster', t: 'Zeitraster' }], ui.kForm === 'raster' ? 'raster' : 'liste', 'kForm', 'Woche als Liste oder Zeitraster')) +
+      '<button type="button" class="chip' + (ui.kErledigt ? ' an' : '') + '" aria-pressed="' + ui.kErledigt + '" data-akt="umschalten" data-pfad="kErledigt">Erledigtes zeigen</button></div></div>' +
+      '<div class="kal-leiste">' + kalSchalter() + (darfSeite('stellen') && L.darfEntscheiden(d) ? '<button type="button" class="btn sekundaer klein" data-akt="zeitVorschlag">' + icon('uhr') + 'Zeit vorschlagen</button>' : '') + '</div>';
     var raster;
     if (monat) {
       raster = '<div class="karte kal-karte"><table class="kal-monat" aria-labelledby="kal-titel"><thead><tr>' + WOCHENTAGE.map(function (w, i) { return '<th scope="col"><abbr title="' + ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][i] + '">' + w + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' +
         L.monatsRaster(tag).map(function (woche) {
           return '<tr>' + woche.map(function (s) {
-            var e = am(s), fremd = s.slice(0, 7) !== tag.slice(0, 7), ft = kalFeiertag(s), frei = ft.text, we = L.wochenende(s);
+            var e = am(s), fremd = s.slice(0, 7) !== tag.slice(0, 7), ft = kalFt(s), frei = ft.text, we = L.wochenende(s);
             return '<td class="kal-tag' + (s === HEUTE ? ' ist-heute' : '') + (fremd ? ' fremd' : '') + (we || ft.ueberall ? ' frei' : '') + (s === tag ? ' gewaehlt' : '') + '"><button type="button" class="kal-nr" data-akt="setze" data-pfad="kTag" data-wert="' + s + '" aria-label="' + L.lang(s) + ', ' + (e.length === 1 ? '1 Eintrag' : e.length + ' Einträge') + (s === HEUTE ? ', heute' : '') + '" aria-pressed="' + (s === tag) + '"><span>' + Number(s.slice(8)) + '</span>' + (e.length ? '<i class="kal-punkt' + (e.some(function (x) { return x.lage === 'ueberfaellig'; }) ? ' rot' : '') + '" aria-hidden="true"></i>' : '') + '</button>' +
               (frei ? '<span class="kal-frei">' + esc(frei) + '</span>' : '') +
               '<div class="kal-liste">' + e.slice(0, 3).map(function (x) { return kalEintrag(x); }).join('') + (e.length > 3 ? '<button type="button" class="kal-mehr" data-akt="setze" data-pfad="kTag" data-wert="' + s + '">+ ' + (e.length - 3) + ' weitere</button>' : '') + '</div></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>';
       var heuteListe = am(tag);
-      raster += '<section class="karte kal-tagesliste" id="kal-tag" aria-live="polite"><header class="karte-kopf"><div><h2>' + L.lang(tag) + '</h2><p>' + (heuteListe.length ? (heuteListe.length === 1 ? '1 Eintrag' : heuteListe.length + ' Einträge') + '. Ein Klick öffnet den Vorgang.' : 'An diesem Tag steht nichts an.') + (kalFeiertag(tag).text ? ' Feiertag: ' + esc(kalFeiertag(tag).text) + '. Für Fristen zählt der Standort der Person.' : '') + '</p></div></header>' +
+      raster += '<section class="karte kal-tagesliste" id="kal-tag" aria-live="polite"><header class="karte-kopf"><div><h2>' + L.lang(tag) + '</h2><p>' + (heuteListe.length ? (heuteListe.length === 1 ? '1 Eintrag' : heuteListe.length + ' Einträge') + '. Ein Klick öffnet den Vorgang.' : 'An diesem Tag steht nichts an.') + (kalFt(tag).text ? ' Feiertag: ' + esc(kalFt(tag).text) + '. Für Fristen zählt der Standort der Person.' : '') + '</p></div></header>' +
         (heuteListe.length ? '<div class="kal-zeilen">' + heuteListe.map(function (x) { return kalEintrag(x, true); }).join('') + '</div>' : '') + '</section>';
+    } else if (ui.kForm === 'raster') {
+      raster = kalZeitraster(von, am);
     } else {
       var tageW = []; for (var i = 0; i < 7; i++) tageW.push(L.plusTage(von, i));
       raster = '<div class="kal-woche">' + tageW.map(function (s) {
-        var e = am(s), ft = kalFeiertag(s), frei = ft.text;
+        var e = am(s), ft = kalFt(s), frei = ft.text;
         return '<section class="karte kal-wtag' + (s === HEUTE ? ' ist-heute' : '') + (L.wochenende(s) || ft.ueberall ? ' frei' : '') + '" aria-label="' + L.lang(s) + '"><h3><span>' + L.lang(s).split(',')[0] + '</span><b>' + Number(s.slice(8)) + '. ' + L.monat(s) + '</b>' + (s === HEUTE ? '<em>heute</em>' : '') + (frei ? '<small>' + esc(frei) + '</small>' : '') + '</h3>' +
           '<div class="kal-wliste">' + (e.length ? e.map(function (x) { return kalEintrag(x, true); }).join('') : '<p class="kal-nichts">nichts fällig</p>') + '</div></section>';
       }).join('') + '</div>';
     }
-    return kopf('Kalender', 'Alle Fälligkeiten, ersten und letzten Tage. Ein Klick auf einen Eintrag öffnet den Vorgang.') + kopfzeile +
+    return kopf('Kalender', 'Alle Fälligkeiten, ersten und letzten Tage' + (darfSeite('stellen') ? ' und Gespräche' : '') + '. Ein Klick auf einen Eintrag öffnet ihn. Oben schaltest du einzelne Arten aus.') + kopfzeile +
       (imBlick.length ? '' : '<div class="karte kal-leer">' + leer('kalender', (monat ? 'Im ' + L.monatName(tag) : 'In dieser Woche') + ' steht nichts an' + (ui.kNur === 'meine' ? ', das bei dir liegt' : '') + '.', tag.slice(0, 7) === HEUTE.slice(0, 7) && ui.kNur === 'alle' ? '' : '<button type="button" class="btn sekundaer" data-akt="kalHeute">Zurück zu heute</button>') + '</div>') + raster;
   }
 
@@ -1731,7 +1802,7 @@
       }).join('') + '</ul>' : '<p class="leise">Noch kein Termin.</p>') +
       (pers && b.stufe !== 'absage' && b.stufe !== 'zusage' ? '<div class="felder b-termin-form">' + feld({ label: 'Datum', pfad: 'bf.datum', wert: bf.datum, typ: 'date', pflicht: true, fehler: bf.tVersuch && !L.gueltig(bf.datum) ? 'Bitte wähle ein Datum.' : '', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN }) +
         feld({ label: 'Uhrzeit', pfad: 'bf.zeit', wert: bf.zeit, optionen: ZEITEN, leer: false, ohneFreiwillig: true }) + feld({ label: 'Art', pfad: 'bf.art', wert: bf.art, optionen: ['Gespräch', 'Zweites Gespräch', 'Probetag'], leer: false, ohneFreiwillig: true }) + '</div>' +
-        '<button type="button" class="btn sekundaer klein" data-akt="bTermin" data-id="' + b.id + '">' + icon('kalender') + 'Termin eintragen</button><p class="hinweis">Die Einladung verschickst du wie bisher aus Outlook. Kontor trägt den Termin hier und im Kalender ein. Die Verbindung zu Outlook kommt beim Einbau.</p>' : '') + '</section>';
+        '<div class="b-akt-knoepfe"><button type="button" class="btn sekundaer klein" data-akt="bZeitVorschlag">' + icon('uhr') + 'Zeit vorschlagen</button><button type="button" class="btn sekundaer klein" data-akt="bTermin" data-id="' + b.id + '">' + icon('kalender') + 'Termin eintragen</button></div><p class="hinweis">Die Einladung verschickst du wie bisher aus Outlook. Kontor trägt den Termin hier und im Kalender ein. ' + OUTLOOK_SATZ + '</p>' : '') + '</section>';
     var akt = pers ? '<section class="b-abschnitt b-aktionen" id="b-entscheiden"><h3>Entscheiden</h3>' +
       (b.stufe === 'zusage' ? '<p>' + zusageZeile(b) + '</p><button type="button" class="btn still gefahr-text klein" data-akt="bAbsage" data-id="' + b.id + '">Zusage zurückziehen und absagen</button>' :
         (b.stufe === 'absage' ? '<button type="button" class="btn sekundaer klein" data-akt="bStufe" data-id="' + b.id + '" data-stufe="ansehen">' + icon('undo') + 'Absage zurücknehmen</button>' :
@@ -1787,7 +1858,7 @@
     var offen = (d.stellen || []).filter(function (s) { return L.darfStelle(d, s) && s.status !== 'entwurf' && L.stelleOffen(d, s); }).sort(function (a, b) { return (a.schluss || '') < (b.schluss || '') ? -1 : 1; });
     var gs = L.gespraeche(d, HEUTE, L.wocheVon(HEUTE).bis);
     if (!offen.length && !gs.length) return '';
-    return '<section class="karte stellen-kurz" id="stellen-kurz"><header class="karte-kopf"><div><h2>Stellen</h2><p>Offene Stellen und die Gespräche dieser Woche.</p></div><a class="btn still klein" href="#/stellen">Alle Stellen' + icon('pfeil') + '</a></header><div class="sk-raster">' +
+    return '<section class="karte stellen-kurz" id="stellen-kurz"><header class="karte-kopf"><div><h2>Offene Stellen</h2><p>Mit Einsendeschluss und den Gesprächen dieser Woche.</p></div><a class="btn still klein" href="#/stellen">Alle Stellen' + icon('pfeil') + '</a></header><div class="sk-raster">' +
       '<div><h3>Offene Stellen</h3>' + (offen.length ? '<ul class="sk-liste">' + offen.map(function (s) {
         var n = L.bewerbungenVon(d, s.id).length, cd = L.countdown(s);
         return '<li><a href="#/stelle/' + s.id + '"><strong>' + esc(s.titel) + '</strong><span>' + esc(cd.vorbei ? L.stelleStatus(d, s) : cd.text) + ' · ' + n + (n === 1 ? ' Bewerbung' : ' Bewerbungen') + '</span></a></li>';
@@ -2688,6 +2759,23 @@
           toast('Der Eintritt von ' + p.vorname + ' ' + p.nachname + ' ist angelegt. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
         } });
     },
+    kalArt: function (el) {
+      var aus = kAus(), k = el.dataset.art; aus[k] = !aus[k]; if (!aus[k]) delete aus[k];
+      lege(SP.SCHLUESSEL.kalender, JSON.stringify(aus)); zeichne();
+      var b = document.querySelector('[data-akt="kalArt"][data-art="' + k + '"]'); if (b) b.focus({ preventScroll: true });
+    },
+    zeitVorschlag: function () {
+      var v = vorschlag();
+      if (!v) { toast('In den nächsten Wochen ist zwischen 9 und 17 Uhr nichts frei.', 'info'); return; }
+      frage({ titel: 'Zeit vorschlagen', text: 'Frei für ein Gespräch von einer Stunde:', okLabel: 'Im Kalender zeigen', neinLabel: 'Schließen',
+        inhalt: '<p class="vorschlag-zeit" id="vorschlag-zeit"><strong>' + L.lang(v.datum) + '</strong>, ' + v.zeit + ' bis ' + v.bis + ' Uhr</p><p class="modal-danach">' + icon('info') + ' ' + OUTLOOK_SATZ + '</p>',
+        ok: function () { ui.kTag = v.datum; ui.kSicht = 'woche'; ui.kForm = 'raster'; zeichne(); } });
+    },
+    bZeitVorschlag: function () {
+      var v = vorschlag(); if (!v) { toast('In den nächsten Wochen ist zwischen 9 und 17 Uhr nichts frei.', 'info'); return; }
+      ui.bf.datum = v.datum; ui.bf.zeit = v.zeit; zeichne();
+      toast('Frei ist ' + L.lang(v.datum) + ' um ' + v.zeit + ' Uhr. Prüf die Zeit kurz in Outlook.', 'info');
+    },
     fbOrte: function () { ui.fbOrte = !ui.fbOrte; zeichne(); },
     /* Stellen und Bewerbungen */
     sStufe: function (el) { geheStufe('s', Number(el.dataset.nr)); },
@@ -3124,7 +3212,7 @@
     { ziel: ['#heute .haken', '#aufgaben .haken'], titel: 'Abhaken mit einem Klick', text: 'Erledigt? Dann klick auf das Kästchen. Falsch geklickt? Unten erscheint für ein paar Sekunden „Rückgängig“.' },
     { ziel: ['#laufend .mensch', '#laufend'], titel: 'Wer kommt, wer geht', text: 'Jede Karte ist eine Person mit ihrem Eintritt, Austritt oder Wechsel. Du siehst die Phase und wie weit ihr seid. Ein Klick öffnet den Zeitplan. Dort kannst du ihn auch drucken.' },
     { ziel: ['#warten'], titel: 'Nicht mehr hinterherlaufen', text: 'Hier steht, was gerade bei der IT, beim Hardware-Team oder bei der Lohnbuchhaltung liegt. Dauert es zu lange, erinnerst du mit einem Klick.' },
-    { ziel: ['.nav-punkt[href="#/kalender"]', '[data-akt="menue"]'], titel: 'Alles im Kalender', text: 'Der Kalender zeigt jede Fälligkeit und jeden ersten und letzten Tag, als Monat oder als Woche.' },
+    { ziel: ['#kal-kurz', '.nav-punkt[href="#/kalender"]'], titel: 'Der Kalender in der Mitte', text: 'Hier siehst du die Woche oder den Monat: erste und letzte Tage, Aufgaben, Gespräche und Feiertage. Mit den Schaltern blendest du einzelne Arten aus, Kontor merkt sich die Wahl. Im ganzen Kalender gibt es die Woche auch als Zeitraster und den Knopf „Zeit vorschlagen“.' },
     { ziel: ['.nav-punkt[href="#/stellen"]', '[data-akt="menue"]'], titel: 'Vor dem Eintritt: Stellen', text: 'Unter „Stellen“ schreibst du eine Stelle aus und siehst, wie viele Tage bis zum Einsendeschluss bleiben. Die Bewerbungen sortierst du in Spalten, die Teamleitung schätzt mit ein. Gibst du eine Zusage, legt Kontor den Eintritt als Entwurf an und reserviert die Ausstattung.' },
     { ziel: ['.nav-punkt[href="#/eintritt"]', '[data-akt="menue"]'], titel: 'Etwas Neues melden', text: 'Im Menü findest du „Neuer Eintritt“, „Austritt melden“ und „Wechsel melden“. Du füllst ein kurzes Formular aus. Daraus entsteht der Zeitplan für alle Beteiligten. Was du nicht fertig machst, bleibt als Entwurf unter „Vorgänge“ liegen.' },
     { ziel: ['.nav-punkt[href="#/wiederkehrend"]', '[data-akt="menue"]'], titel: 'Was jedes Jahr wiederkommt', text: 'Unter „Jedes Jahr“ steht, wann die nächste Einweisung in den Arbeitsschutz oder die nächste Immatrikulation fällig ist.' },

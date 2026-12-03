@@ -1049,7 +1049,7 @@
     gleich('Wirft der Adapter, läuft die Seite weiter', [S.holen('a'), S.legen('a', '1')], [null, false]);
     var fehler = ''; try { S.nutze({ holen: function () {} }); } catch (err) { fehler = err.message; }
     gleich('Ein halber Adapter wird abgelehnt', fehler, 'Ein Adapter braucht holen und legen.');
-    gleich('Sechs Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['anmeldung', 'daten', 'entwuerfe', 'geraeteBuero', 'thema', 'tour']);
+    gleich('Sieben Einträge, jeder mit eigenem Schlüssel', Object.keys(S.SCHLUESSEL).sort(), ['anmeldung', 'daten', 'entwuerfe', 'geraeteBuero', 'kalender', 'thema', 'tour']);
     S.nutze(alt);
     gleich('Danach gilt wieder der Browser', S.adapterName(), 'Browser');
   })();
@@ -1121,6 +1121,31 @@
     SD.geraete[0].fuer = 'b1';
     gleich('Reservierte Geräte einer Zusage finden', L.reserviertFuer(SD, 1).length, 1);
     gleich('Im Kalender stehen Gespräche als eigene Art', L.termine(SD, '2026-12-01', '2026-12-05', H2).filter(function (t) { return t.art === 'gespraech'; }).map(function (t) { return t.vorname + ' ' + t.zeit; }), ['Jana 10:00', 'Clara 15:00', 'Malte 11:30']);
+  })();
+
+  gruppe('Feedback 17: Kalender');
+  (function () {
+    var KD = KP.beispieldaten(), H3 = '2026-12-02';
+    gleich('Sechs Schalter in fester Reihenfolge', L.KAL_ARTEN.map(function (x) { return x.t; }), ['Eintritte', 'Austritte', 'Wechsel', 'Aufgaben', 'Gespräche', 'Feiertage']);
+    gleich('Art eines Eintrags', [L.kalArt({ art: 'tag', vorgang: 'Eintritt' }), L.kalArt({ art: 'tag', vorgang: 'Austritt' }), L.kalArt({ art: 'tag', vorgang: 'Wechsel' }), L.kalArt({ art: 'schritt' }), L.kalArt({ art: 'jahr' }), L.kalArt({ art: 'gespraech' })], ['eintritt', 'austritt', 'wechsel', 'aufgabe', 'aufgabe', 'gespraech']);
+    var alle = L.termine(KD, '2026-11-30', '2026-12-31', H3);
+    var nurTage = L.kalFilter(alle, { aufgabe: true, gespraech: true });
+    wahr('Ohne Aufgaben und Gespräche bleiben nur erste, letzte und Wechseltage', nurTage.length > 0 && nurTage.every(function (x) { return x.art === 'tag'; }));
+    gleich('Ohne Filter bleibt alles', L.kalFilter(alle, {}).length, alle.length);
+    gleich('Nur Gespräche abgeschaltet', L.kalFilter(alle, { gespraech: true }).filter(function (x) { return x.art === 'gespraech'; }).length, 0);
+    gleich('Minuten und Uhrzeit', [L.minuten('09:30'), L.minuten('9:05'), L.minuten(''), L.uhrzeit(570), L.uhrzeit(60)], [570, 545, null, '09:30', '01:00']);
+    gleich('Vorschlag: nächster Werktag um 9 Uhr', L.zeitVorschlag([], H3), { datum: '2026-12-03', zeit: '09:00', bis: '10:00' });
+    gleich('Vorschlag: belegte Zeit wird übersprungen', L.zeitVorschlag([{ datum: '2026-12-03', zeit: '09:00' }, { datum: '2026-12-03', zeit: '10:00' }], H3).zeit, '11:00');
+    gleich('Vorschlag: keine Mittagspause', L.zeitVorschlag([{ datum: '2026-12-03', zeit: '09:00', dauer: 180 }], H3).zeit, '13:00');
+    gleich('Vorschlag: Freitag voll, dann Montag', L.zeitVorschlag([{ datum: '2026-12-04', zeit: '' }], '2026-12-03').datum, '2026-12-07');
+    gleich('Vorschlag: über Weihnachten auf den nächsten Werktag', L.zeitVorschlag([], '2026-12-24').datum, '2026-12-28');
+    gleich('Vorschlag: Neujahr fällt aus', L.zeitVorschlag([], '2026-12-31').datum, '2027-01-04');
+    gleich('Vorschlag: längeres Gespräch passt nur nachmittags', L.zeitVorschlag([{ datum: '2026-12-03', zeit: '10:00' }], H3, { dauer: 120 }).zeit, '13:00');
+    gleich('Vorschlag: ganz voll ergibt nichts', L.zeitVorschlag([], H3, { von: '09:00', bis: '09:30', tage: 5 }), null);
+    var zr = L.zeitraster([{ zeit: '10:30' }, { zeit: '' }, { zeit: '07:00' }, { zeit: '19:00' }], 8, 18);
+    gleich('Zeitraster: Stunde, ganzer Tag, Ränder', [zr.stunden[10].length, zr.ganz.length, zr.stunden[8].length, zr.stunden[17].length, Object.keys(zr.stunden).length], [1, 1, 1, 1, 10]);
+    KD.sicht = { rolle: 'IT', pid: 0 };
+    gleich('IT sieht keine Gespräche im Kalender', L.termine(KD, '2026-11-30', '2026-12-31', H3).filter(function (x) { return x.art === 'gespraech'; }).length, 0);
   })();
 
   /* Ausgabe */

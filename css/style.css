@@ -1740,3 +1740,100 @@ details.technik > summary .ic { width: 16px; height: 16px; }
 .fb-orte-schalter { margin: 4px 0 8px; }
 .fb-orte-schalter .link-knopf { display: inline-flex; align-items: center; gap: 6px; }
 .fb-orte-schalter .ic { width: 16px; height: 16px; }
+
+/* ---------- Feedback 17: Übersicht mit Kalender in der Mitte ---------- */
+.ueb-raster { display: grid; gap: 22px; align-items: start; grid-template-columns: minmax(0, 1fr); grid-template-areas: "links" "mitte" "rechts"; margin-bottom: 28px; }
+.ueb-links { grid-area: links; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.ueb-mitte { grid-area: mitte; min-width: 0; }
+.ueb-rechts { grid-area: rechts; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.ueb-links .heute, .ueb-rechts .menschen { margin-bottom: 0; }
+.ueb-rechts .stellen-kurz { margin-bottom: 0; }
+.ueb-rechts .sk-raster { grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 800px) {
+  .ueb-raster { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-areas: "links links" "mitte rechts"; }
+  .ueb-rechts .menschen-liste { grid-template-columns: 1fr; }
+}
+@media (min-width: 1400px) {
+  .ueb-raster { grid-template-columns: minmax(270px, 1fr) minmax(0, 1.55fr) minmax(250px, .95fr); grid-template-areas: "links mitte rechts"; }
+  .ueb-links .heute { display: block; padding: 22px; }
+  .ueb-links .heute h2 { font-size: 21px; }
+  .ueb-links .heute-zahlen { grid-template-columns: 1fr 1fr; margin-top: 16px; }
+  .ueb-links .heute-bild { display: none; }
+}
+.ueb-rechts .menschen .abschnitt-kopf { flex-direction: column; align-items: flex-start; }
+.raster.zwei.ruhig .karte { box-shadow: none; }
+/* Kalender kompakt */
+.kal-kurz { padding: 18px 18px 16px; }
+.kk-kopf { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.kk-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.kk-zeile h2 { margin: 0; font-size: 18px; }
+.kk-zeile .kal-nav { display: flex; align-items: center; gap: 6px; }
+.kk-zeile .chips { margin: 0; }
+.kal-arten { gap: 6px; flex-wrap: wrap; }
+.kal-art { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 5px 10px; }
+.kal-art i { width: 9px; height: 9px; border-radius: 50%; background: var(--leise); flex: 0 0 auto; }
+.kal-art:not(.an) i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--leise); }
+.ka-eintritt i { background: var(--akzent); } .ka-austritt i { background: var(--warn); } .ka-wechsel i { background: var(--info, #2f7fbf); }
+.ka-aufgabe i { background: var(--text); } .ka-gespraech i { background: var(--ok, #2e8b57); } .ka-feiertag i { background: var(--err); }
+.kal-leiste { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -6px 0 16px; }
+.kk-woche { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.kk-wtag { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 8px 4px; border-top: 1px solid var(--linie); }
+.kk-wtag:first-child { border-top: 0; }
+.kk-wtag.ist-heute { background: var(--akzent-weich); border-radius: 10px; border-top-color: transparent; }
+.kk-wtag.ist-heute + .kk-wtag { border-top-color: transparent; }
+.kk-datum { display: flex; flex-direction: column; font-size: 12.5px; color: var(--leise); padding-left: 4px; }
+.kk-datum b { font-size: 14px; color: var(--text); }
+.kk-datum em { font-style: normal; font-weight: 700; color: var(--akzent-text); font-size: 11.5px; }
+.kk-liste { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kk-feiertag { font-size: 12px; color: var(--err-text, var(--leise)); font-weight: 600; }
+.kk-monat { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.kk-monat th { font-size: 11.5px; font-weight: 600; color: var(--leise); padding: 4px 0; }
+.kk-monat td { padding: 2px; text-align: center; }
+.kk-monat td button { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 100%; height: 38px; border-radius: 10px; font-size: 13.5px; font-weight: 550; cursor: pointer; }
+.kk-monat td button:hover { background: var(--hover); }
+.kk-monat td button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.kk-monat td.fremd button { color: var(--leise); opacity: .55; }
+.kk-monat td.frei button { color: var(--leise); }
+.kk-monat td.ist-heute button { box-shadow: inset 0 0 0 1.5px var(--akzent); color: var(--akzent-text); font-weight: 700; }
+.kk-monat td.gewaehlt button { background: var(--akzent); color: #fff; }
+.kk-punkt { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); min-width: 6px; height: 6px; border-radius: 3px; background: var(--akzent); font-style: normal; font-size: 0; }
+.kk-monat td.gewaehlt .kk-punkt { background: #fff; }
+.kk-punkt.rot { background: var(--err); }
+.kk-tag { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linie); }
+.kk-tag h3 { margin: 0 0 8px; font-size: 14px; }
+.kk-tag h3 small { color: var(--leise); font-weight: 500; }
+.kk-leer .leer { padding: 18px 0; }
+/* Zeitraster Mo bis Fr */
+.kal-raster-karte { padding: 8px; }
+.kal-raster-rahmen { overflow-x: auto; }
+.kal-raster { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; }
+.kal-raster th, .kal-raster td { border-top: 1px solid var(--linie); padding: 4px; vertical-align: top; }
+.kal-raster thead th { border-top: 0; text-align: left; font-size: 13px; padding: 8px 6px; }
+.kal-raster thead th span { color: var(--leise); font-weight: 600; }
+.kal-raster thead th em { font-style: normal; font-weight: 700; color: var(--akzent-text); margin-left: 4px; font-size: 12px; }
+.kal-raster thead th small { display: block; font-weight: 500; color: var(--leise); font-size: 11.5px; }
+.kal-raster tbody th { width: 64px; font-size: 12px; font-weight: 600; color: var(--leise); text-align: right; padding-right: 8px; white-space: nowrap; }
+.kal-raster thead th:first-child { width: 64px; }
+.kal-raster td { height: 38px; }
+.kal-raster td > * + * { margin-top: 3px; }
+.kal-raster td.ist-heute, .kal-raster th.ist-heute { background: var(--akzent-weich); }
+.kal-raster tr.kr-ganz td, .kal-raster tr.kr-ganz th { background: var(--flaeche2); }
+.kal-raster tr.kr-pause th { color: var(--leise); opacity: .7; }
+.vorschlag-zeit { font-size: 18px; margin: 4px 0 12px; }
+@media (max-width: 700px) { .kk-wtag { grid-template-columns: 52px minmax(0, 1fr); } }
+.kal-art.an { background: var(--flaeche); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--linie); }
+.kal-art:not(.an) { background: transparent; color: var(--leise); box-shadow: inset 0 0 0 1px var(--linie); }
+.mehr-menschen { margin-top: 10px; }
+@media (min-width: 1400px) {
+  .ueb-links .heute-links > p, .ueb-links .heute .schritte, .ueb-links .heute-links > .btn { display: none; }
+  .ueb-links .heute .kachel { font-size: 13px; }
+  .ueb-rechts .mensch { padding: 14px; }
+}
+.ka-austritt i { background: var(--warn-text); } .ka-wechsel i { background: var(--info-text); } .ka-gespraech i { background: var(--ok); } .ka-feiertag i { background: var(--err); }
+.kal-art:not(.an) i { background: transparent !important; }
+@media (min-width: 1400px) {
+  .ueb-links .karte-kopf, .ueb-links .karte-leiste { padding-left: 20px; padding-right: 20px; }
+  .ueb-links .schritt { flex-wrap: wrap; padding: 12px 18px; gap: 6px 12px; }
+  .ueb-links .schritt-mitte { flex: 1 1 150px; }
+  .ueb-links .schritt-rechts { flex: 1 0 100%; justify-content: flex-start; padding-left: 38px; }
+}

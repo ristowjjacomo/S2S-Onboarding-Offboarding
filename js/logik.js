@@ -919,7 +919,49 @@ KP.logik = (function () {
   /* Die Ausstattung, die eine Zusage schon reserviert hat. */
   function reserviertFuer(d, bid) { return (d.geraete || []).filter(function (g) { return g.fuer === 'b' + bid; }); }
 
-  return { STELLE_STATUS: STELLE_STATUS, STUFEN: STUFEN, URTEILE: URTEILE, LOESCH_MONATE: LOESCH_MONATE, stufeName: stufeName, stufeNr: stufeNr, stelle: stelle, bewerbung: bewerbung, bewerbungenVon: bewerbungenVon, zusagenVon: zusagenVon, plaetzeFrei: plaetzeFrei, stelleStatus: stelleStatus, stelleOffen: stelleOffen, countdown: countdown, auswahlZeit: auswahlZeit, loeschAm: loeschAm, loeschText: loeschText, urteilVon: urteilVon, einschaetzungSumme: einschaetzungSumme, aggHinweise: aggHinweise, titelNeutral: titelNeutral, titelOhneMwd: titelOhneMwd, darfStelle: darfStelle, darfEntscheiden: darfEntscheiden, darfEinschaetzen: darfEinschaetzen, eintrittAusBewerbung: eintrittAusBewerbung, gespraeche: gespraeche, wocheVon: wocheVon, reserviertFuer: reserviertFuer,
+  /* ---------- Kalender (Feedback 17) ---------- */
+  /* Die sechs Schalter im Kalender. Feiertage sind keine Einträge, sondern die Markierung am Tag. */
+  var KAL_ARTEN = [{ k: 'eintritt', t: 'Eintritte' }, { k: 'austritt', t: 'Austritte' }, { k: 'wechsel', t: 'Wechsel' }, { k: 'aufgabe', t: 'Aufgaben' }, { k: 'gespraech', t: 'Gespräche' }, { k: 'feiertag', t: 'Feiertage' }];
+  function kalArt(x) {
+    if (x.art === 'tag') return x.vorgang === 'Eintritt' ? 'eintritt' : (x.vorgang === 'Austritt' ? 'austritt' : 'wechsel');
+    return x.art === 'gespraech' ? 'gespraech' : 'aufgabe';
+  }
+  /* aus: die abgeschalteten Arten, z. B. { aufgabe: true }. */
+  function kalFilter(liste, aus) { aus = aus || {}; return (liste || []).filter(function (x) { return !aus[kalArt(x)]; }); }
+  function minuten(z) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(z || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+  function uhrzeit(n) { return ('0' + Math.floor(n / 60)).slice(-2) + ':' + ('0' + n % 60).slice(-2); }
+  var GESPRAECH_MIN = 60;
+  /* Freie Zeit für ein Gespräch: der erste Werktag nach „ab“, zwischen 9 und 17 Uhr, nicht in der Mittagspause, ohne Überschneidung mit eingetragenen Terminen.
+     belegt: [{ datum, zeit, dauer }]. Ohne Uhrzeit gilt ein Termin als ganzer Tag. */
+  function zeitVorschlag(belegt, ab, opt) {
+    opt = opt || {};
+    var dauer = opt.dauer || GESPRAECH_MIN, von = minuten(opt.von || '09:00'), bis = minuten(opt.bis || '17:00'), region = opt.region || 'BY', tag = jetzt(ab);
+    for (var i = 0; i < (opt.tage || 20); i++) {
+      tag = plusTage(tag, 1);
+      if (!werktag(tag, region)) continue;
+      var amTag = (belegt || []).filter(function (b) { return b.datum === tag; });
+      if (amTag.some(function (b) { return minuten(b.zeit) === null; })) continue;
+      for (var m = von; m + dauer <= bis; m += 30) {
+        if (m < 13 * 60 && m + dauer > 12 * 60) continue;
+        var frei = amTag.every(function (b) { var a = minuten(b.zeit), e = a + (b.dauer || GESPRAECH_MIN); return m + dauer <= a || m >= e; });
+        if (frei) return { datum: tag, zeit: uhrzeit(m), bis: uhrzeit(m + dauer) };
+      }
+    }
+    return null;
+  }
+  /* Für das Zeitraster: Einträge mit Uhrzeit nach Stunde, alle anderen als ganzer Tag. */
+  function zeitraster(liste, ab, bisStunde) {
+    var r = { ganz: [], stunden: {} };
+    for (var h = ab; h < bisStunde; h++) r.stunden[h] = [];
+    (liste || []).forEach(function (x) {
+      var m = minuten(x.zeit), h = m === null ? null : Math.floor(m / 60);
+      if (h === null) r.ganz.push(x); else r.stunden[Math.min(Math.max(h, ab), bisStunde - 1)].push(x);
+    });
+    return r;
+  }
+
+  return { KAL_ARTEN: KAL_ARTEN, kalArt: kalArt, kalFilter: kalFilter, minuten: minuten, uhrzeit: uhrzeit, zeitVorschlag: zeitVorschlag, zeitraster: zeitraster, GESPRAECH_MIN: GESPRAECH_MIN,
+    STELLE_STATUS: STELLE_STATUS, STUFEN: STUFEN, URTEILE: URTEILE, LOESCH_MONATE: LOESCH_MONATE, stufeName: stufeName, stufeNr: stufeNr, stelle: stelle, bewerbung: bewerbung, bewerbungenVon: bewerbungenVon, zusagenVon: zusagenVon, plaetzeFrei: plaetzeFrei, stelleStatus: stelleStatus, stelleOffen: stelleOffen, countdown: countdown, auswahlZeit: auswahlZeit, loeschAm: loeschAm, loeschText: loeschText, urteilVon: urteilVon, einschaetzungSumme: einschaetzungSumme, aggHinweise: aggHinweise, titelNeutral: titelNeutral, titelOhneMwd: titelOhneMwd, darfStelle: darfStelle, darfEntscheiden: darfEntscheiden, darfEinschaetzen: darfEinschaetzen, eintrittAusBewerbung: eintrittAusBewerbung, gespraeche: gespraeche, wocheVon: wocheVon, reserviertFuer: reserviertFuer,
     phasenAuswahl: phasenAuswahl, freieTage: freieTage, verlegtSatz: verlegtSatz, gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     ostern: ostern, feiertag: feiertag, feiertagOrte: feiertagOrte, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
