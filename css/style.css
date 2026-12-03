@@ -1496,3 +1496,38 @@ body { hyphens: manual; -webkit-hyphens: manual; word-break: normal; }
   .phase-text { flex-direction: column; }
   .phasen-tipp::after { content: ' Wische zur Seite für die anderen Phasen.'; }
 }
+
+/* Feedback 03.12.2026: „Prüfen“ kurz und direkt. Fehlendes wird im Kasten ausgefüllt, darunter eine Zeile zum Zeitplan und gleich der Hauptknopf. */
+.fehl-kasten.inline { padding: 16px 16px 12px; }
+.fehl-kasten.inline.alles-da { border-color: var(--ok-linie, var(--linie)); background: var(--ok-weich); }
+.fehl-kasten.inline.alles-da h3 { color: var(--ok-text); }
+.fehl-kasten li.fk-feld { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 10px 10px 2px 12px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); }
+.fehl-kasten li.fk-feld .felder { display: block; margin: 0; }
+.fehl-kasten li.fk-feld .feld { margin: 0; }
+.fehl-kasten li.fk-feld.fertig { border-color: var(--ok-linie, var(--linie)); }
+.fehl-kasten li.fk-feld button, .fehl-kasten li.fk-feld .datum-knopf { width: auto; min-height: 0; display: grid; padding: 0; border: 0; background: transparent; }
+.fehl-kasten li.fk-feld .datum-knopf { width: 38px; height: 38px; }
+.fehl-kasten .fk-stift { width: 36px !important; height: 36px; margin-top: 24px; border-radius: 10px; color: var(--leise); }
+.fehl-kasten .fk-stift:hover { background: var(--akzent-weich) !important; color: var(--akzent-text); }
+.fehl-kasten li.fertig > button { border-color: var(--ok-linie, var(--linie)); }
+.plan-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--flaeche2); font-size: 14.5px; }
+.plan-zeile > .ic { width: 17px; height: 17px; color: var(--akzent-text); }
+.plan-zeile.leise { color: var(--leise); }
+.formular.auf-pruefen .form-fuss { margin: 14px 0 22px; padding-top: 0; border-top: 0; }
+.pruef-stift { min-width: 36px; padding: 6px 8px; }
+.pruef-block.einzeln { margin-top: 4px; }
+.pruef-block.einzeln .pruef-kopf { gap: 2px; }
+.pruef-block.einzeln .pruef-kopf h3 { margin-right: auto; }
+.von-pruefen { margin: 0 0 16px; }
+.von-pruefen .link-knopf { margin-left: 4px; font-weight: 600; }
+.sf-hg { position: fixed; inset: 0; z-index: 60; background: rgba(20, 18, 40, .32); animation: einblenden .15s ease-out; }
+.seitenfenster { position: fixed; z-index: 61; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); display: flex; flex-direction: column; background: var(--flaeche); color: var(--text); box-shadow: -12px 0 40px rgba(20, 18, 40, .2); animation: sf-rein .2s ease-out; }
+.sf-kopf { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 12px; border-bottom: 1px solid var(--linie); }
+.sf-kopf > div { flex: 1; }
+.sf-kopf h2 { margin: 0; font-size: 19px; }
+.sf-kopf p { margin: 4px 0 0; color: var(--leise); font-size: 13.5px; }
+.sf-inhalt { flex: 1; overflow-y: auto; padding: 12px 20px 24px; }
+@keyframes sf-rein { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .seitenfenster, .sf-hg { animation: none; } }
+.fehl-kasten.inline ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+.fehl-kasten.inline li:not(.fk-feld) { grid-column: 1 / -1; }

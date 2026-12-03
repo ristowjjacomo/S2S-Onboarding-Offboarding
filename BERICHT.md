@@ -19,7 +19,7 @@ Nach jedem Punkt laufen die Tests, dann wird committet und gepusht. Dieser Plan 
 - [x] **6. Datumsauswahl:** eigene Auswahl für alle Datumsfelder, Tippen mit automatischen Punkten, Geburtsdatum mit Jahr zuerst. Einlesen in `logik.js` mit Tests.
 - [x] **10. Kleinigkeiten:** keine Umbrüche mitten im Wort, Hinweise zu verschobenen Terminen fachlich richtig und dezent.
 - [x] **8. Zeitplan nach Phasen filtern:** Phasen-Karten steuern die Liste, Wahl in der Adresse, offene Schritte aus früheren Phasen bleiben sichtbar.
-- [ ] **7. Prüfen kurz und direkt:** eine Zeile statt langer Liste, Zeitplan im Seitenfenster, fehlende Angaben direkt in „Prüfen“ ausfüllen, Rücksprung nach „Prüfen“. Für Eintritt, Austritt, Wechsel und Fragebogen.
+- [x] **7. Prüfen kurz und direkt:** eine Zeile statt langer Liste, Zeitplan im Seitenfenster, fehlende Angaben direkt in „Prüfen“ ausfüllen, Rücksprung nach „Prüfen“. Für Eintritt, Austritt, Wechsel und Fragebogen.
 - [ ] **4. Ausstattung:** feste Vorlage je Team, Inventar je Büro, Reservieren beim Anlegen, Einkaufsliste, Stand je Teil überall. Logik in `logik.js` mit Tests. Datenmodell in `docs/KONTOR-EINBAU.md`.
 - [ ] **9. Stellen und Bewerbungen:** neuer Bereich „Stellen“, Bewerbungen in Stufen, Zusage führt zum Eintritt, Absage mit Löschfrist, Rollen. Marktvergleich in `docs/MARKT.md`, Rechte in `docs/RECHTE.md`, Datenmodell in `docs/KONTOR-EINBAU.md`.
 - [ ] **14. Entwürfe gehören zu den Vorgängen:** kein eigener Menüpunkt mehr. Entwürfe stehen in „Vorgänge“ mit Status „Entwurf“ und eigenem Filter. Alte Links auf die Entwürfe leiten weiter.

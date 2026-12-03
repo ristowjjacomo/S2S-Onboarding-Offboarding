@@ -111,7 +111,7 @@
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
-      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, f: R.fragebogenLeer(), fVersuch: {}, fbOffen: {}, fZeit: '', beruehrt: {}, dp: null, datumFehler: {}, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
+      e: leerE(), eVersuch: {}, a: leerA(), aVersuch: {}, x: leerX(), xVersuch: {}, f: R.fragebogenLeer(), fVersuch: {}, fbOffen: {}, fZeit: '', beruehrt: {}, dp: null, datumFehler: {}, pruefSnap: {}, vonPruefen: null, planAuf: false, wofuer: '', letztesFeld: {}, zuw: '', gehalten: {}, frisch: '', demo: false, neuV: 0, neuG: '', modal: null, tour: null, clOk: {} };
   }
   var ui = neuUi();
   var route = { seite: 'uebersicht', id: '', q: new URLSearchParams('') };
@@ -451,11 +451,51 @@
     }).join('') + '</ol>';
   }
   /* Die freundliche Liste vor dem Anlegen: was noch fehlt, jede Zeile führt direkt ins Feld. */
-  function fehlKasten(art, satz) {
+  function fehlKasten(art, satz, inline) {
     var liste = fehlListe(art), mehrere = FORM[art].namen.length > 1;
+    if (inline) return fehlKastenInline(art, liste, inline);
     if (!liste.length) return '';
     return '<div class="fehl-kasten" id="fehl-kasten" tabindex="-1" role="group" aria-labelledby="fehl-titel"><h3 id="fehl-titel">' + icon('info') + fehlWort(liste.length) + '</h3><p>' + satz + ' Ein Klick auf eine Zeile bringt dich direkt ins Feld.</p><ul>' +
       liste.map(function (x) { return '<li><button type="button" data-akt="zuFeld" data-art="' + art + '" data-key="' + x.k + '"><strong>' + esc(x.label) + '</strong><span>' + esc(x.text) + '</span>' + (mehrere ? '<small>Schritt ' + x.nr + ', ' + esc(x.schritt) + '</small>' : '') + icon('pfeil') + '</button></li>'; }).join('') + '</ul></div>';
+  }
+  /* Auf „Prüfen“: Was fehlt, füllst du gleich hier aus. Die Zeilen bleiben stehen, bis du den Schritt verlässt,
+     damit ein Feld nicht unter der Hand verschwindet, sobald es gültig ist. Der Zähler oben zählt mit. */
+  function fehlKastenInline(art, liste, inline) {
+    var snap = ui.pruefSnap[art] || (ui.pruefSnap[art] = []);
+    liste.forEach(function (x) { if (snap.indexOf(x.k) < 0) snap.push(x.k); });
+    if (!snap.length) return '';
+    var offen = {}; liste.forEach(function (x) { offen[x.k] = x; });
+    var cfg = FORM[art], zeilen = snap.map(function (k) {
+      var x = offen[k], nr = fStufe(art, k), schritt = cfg.namen[nr - 1], label = cfg.label[k] || k, html = inline(k);
+      var stift = '<button type="button" class="rund klein still fk-stift" data-akt="vonPruefen" data-art="' + art + '" data-nr="' + nr + '" data-key="' + k + '" title="Im Schritt „' + esc(schritt) + '“ ändern">' + icon('stift') + '<span class="unsichtbar">' + esc(label) + ' im Schritt ' + esc(schritt) + ' ändern</span></button>';
+      if (!html) return '<li data-key="fk-' + k + '" class="' + (x ? '' : 'fertig') + '"><button type="button" data-akt="vonPruefen" data-art="' + art + '" data-nr="' + nr + '" data-key="' + k + '" data-fehlt="1"><strong>' + esc(label) + '</strong><span>' + esc(x ? x.text : 'erledigt') + '</span><small>Im Schritt ' + nr + ', ' + esc(schritt) + ' ausfüllen</small>' + icon(x ? 'pfeil' : 'haken') + '</button></li>';
+      return '<li data-key="fk-' + k + '" class="fk-feld' + (x ? '' : ' fertig') + '"><div class="felder">' + html + '</div>' + stift + '</li>';
+    }).join('');
+    var n = liste.length;
+    return '<div class="fehl-kasten inline' + (n ? '' : ' alles-da') + '" id="fehl-kasten" tabindex="-1" role="group" aria-labelledby="fehl-titel"><h3 id="fehl-titel" aria-live="polite">' + icon(n ? 'info' : 'haken') + '<span class="fk-zahl">' + (n ? fehlWort(n) : 'Alles da') + '</span></h3><p>' +
+      (n ? 'Trag es gleich hier ein. Mit dem Stift kommst du in den passenden Schritt.' : 'Du kannst jetzt bestätigen.') + '</p><ul>' + zeilen + '</ul></div>';
+  }
+  /* Eine Zeile statt der langen Liste: wie viele Schritte geplant werden und wann der erste ist. Der Link öffnet den Plan im Seitenfenster. */
+  function planZeile(plan, ohne) {
+    if (!plan.length) return '<p class="plan-zeile leise">' + icon('kalender') + '<span>' + ohne + '</span></p>';
+    return '<p class="plan-zeile" id="plan-zeile">' + icon('kalender') + '<span><strong>' + schritteWort(plan.length) + '</strong> ' + (plan.length === 1 ? 'wird' : 'werden') + ' geplant, der erste am ' + L.kurz(plan[0].faellig).replace(/\.$/, '') + '.</span> ' +
+      '<button type="button" class="link-knopf" data-akt="planAuf" aria-haspopup="dialog">Zeitplan ansehen</button></p>' + planHinweis(plan);
+  }
+  function planFenster(plan) {
+    if (!ui.planAuf) return '';
+    return '<div class="sf-hg" data-akt="planZu"></div><aside class="seitenfenster" id="seitenfenster" role="dialog" aria-modal="true" aria-labelledby="sf-titel"><header class="sf-kopf"><div><h2 id="sf-titel">So geht es weiter</h2><p>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</p></div>' +
+      '<button type="button" class="rund" data-akt="planZu" aria-label="Zeitplan schließen">' + icon('x') + '</button></header><div class="sf-inhalt">' + (plan.length ? miniPlan(plan) : '<p class="hinweis">Noch kein Zeitplan.</p>') + '</div></aside>';
+  }
+  /* Kommst du von „Prüfen“, sagt der Schritt das, und der Hauptknopf bringt dich zurück. */
+  function vonPruefenHinweis(art) {
+    var vp = ui.vonPruefen, f = ui[art], letzte = FORM[art].namen.length;
+    if (!vp || vp.art !== art || f.step === letzte) return '';
+    var fertig = !fStand(art)[f.step - 1].fehl.length;
+    return '<div class="meldung ' + (vp.fehlt && fertig ? 'ok' : 'info') + ' von-pruefen" role="status">' + icon(vp.fehlt && fertig ? 'haken' : 'zurueck') + '<span>' + (vp.fehlt && fertig ? '<strong>Alles da, zurück zur Prüfung.</strong> ' : '<strong>Du kommst von Prüfen.</strong> ') +
+      '<button type="button" class="link-knopf" data-akt="zuPruefen" data-art="' + art + '">Zurück zu Prüfen</button></span></div>';
+  }
+  function pruefStift(art, nr, name) {
+    return '<button type="button" class="btn still klein pruef-stift" data-akt="vonPruefen" data-art="' + art + '" data-nr="' + nr + '" title="' + esc(name) + ' ändern">' + icon('stift') + '<span class="unsichtbar">' + esc(name) + ' ändern</span></button>';
   }
   function fokusFeld(art, k) {
     var id = fPfad(art, k).replace(/[^a-z0-9]/gi, '-'), a = $('ansicht');
@@ -463,7 +503,7 @@
     if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
   function zeigeFehlKasten() { var k = $('fehl-kasten'); if (k) { k.classList.remove('wackel'); void k.offsetWidth; k.classList.add('wackel'); k.focus({ preventScroll: true }); k.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
-  function geheStufe(art, nr) { var f = ui[art]; if (art === 'e') eSauber(); ui[art + 'Versuch'][f.step] = true; f.step = nr; ui.wofuer = ''; neueStufe(); }
+  function geheStufe(art, nr) { var f = ui[art]; if (art === 'e') eSauber(); ui[art + 'Versuch'][f.step] = true; if (f.step !== nr) ui.pruefSnap[art] = null; if (nr === FORM[art].namen.length) ui.vonPruefen = null; f.step = nr; ui.wofuer = ''; ui.planAuf = false; neueStufe(); }
   /* Name eines Entwurfs. Ohne Namen heißt er „Neuer Eintritt ohne Namen“. */
   function entwurfName(art, f) {
     var p;
@@ -1159,7 +1199,7 @@
     return '<div class="form-fuss"><button type="button" class="btn sekundaer" data-akt="' + art + 'Zurueck">' + (step === 1 ? 'Abbrechen' : icon('zurueck') + 'Zurück') + '</button>' +
       (dirty ? '<button type="button" class="btn still" data-akt="spaeter" data-art="' + art + '">' + icon('uhr') + 'Später weitermachen</button>' : '') +
       '<span class="form-stand">' + (dirty && EN.zeit[art] ? '<span class="gespeichert">' + icon('haken') + 'Gespeichert um ' + EN.zeit[art] + '</span>' : (von > 1 ? 'Schritt ' + step + ' von ' + von : '')) + '</span>' +
-      '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + fertigText : 'Weiter' + icon('pfeil')) + '</button></div>';
+      '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + fertigText : (ui.vonPruefen && ui.vonPruefen.art === art ? icon('zurueck') + 'Zurück zu Prüfen' : 'Weiter' + icon('pfeil'))) + '</button></div>';
   }
   function sEintritt() {
     var e = ui.e, F = zeigeFehler('e', eFehler());
@@ -1249,17 +1289,29 @@
         ['Ausstattung', 5, [['Gerät', e.geraet], ['Zubehör', LISTEN.zubehoer.filter(function (z) { return e.zubehoer[z]; }).join(', ') || 'keins'], ['Besondere Programme', e.software || 'keine']]],
         ['Erster Tag', 6, [['Beginn', e.startZeit + ' Uhr'], ['Pate oder Patin', e.buddy ? L.name(d, e.buddy) : 'noch offen'], ['Notiz', e.notiz || 'keine']]]
       ];
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Mit „Ändern“ springst du in den Schritt. Angelegt wird erst, wenn du unten bestätigst.</p>' + fehlKasten('e', 'Den Rest kannst du schon ansehen. Anlegen geht, sobald alles da ist.') +
+      var EIN = {
+        vorname: { label: 'Vorname', mehr: ' autocomplete="off" maxlength="60"' }, nachname: { label: 'Nachname', mehr: ' autocomplete="off" maxlength="60"' },
+        privatMail: { label: 'Private E-Mail-Adresse', typ: 'email', mehr: ' autocomplete="off" maxlength="120"' }, mobil: { label: 'Mobilnummer', typ: 'tel' },
+        geburt: { label: 'Geburtsdatum', typ: 'date', mehr: ' min="1940-01-01"' }, eintritt: { label: 'Erster Arbeitstag', typ: 'date', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN },
+        art: { label: 'Beschäftigungsart', optionen: R.ARTEN.map(function (a) { return { w: a.k, t: a.name }; }) }, beruf: { label: 'Ausbildungsberuf', mehr: ' maxlength="80"' },
+        stunden: { label: 'Wochenstunden', typ: 'number', zahl: true, mehr: ' min="1" max="48" step="0.5" inputmode="decimal"' }, tageZahl: { label: 'Arbeitstage pro Woche', typ: 'number', zahl: true, mehr: ' min="1" max="6" step="1" inputmode="numeric"' },
+        unternehmen: { label: 'Unternehmen', optionen: LISTEN.unternehmen }, team: { label: 'Team', optionen: LISTEN.teams }, position: { label: 'Position', mehr: ' maxlength="80"' },
+        erlaubnis: { label: 'Braucht die Person eine Arbeitserlaubnis?', optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }] },
+        land: { label: 'Land', optionen: LISTEN.laender.map(function (l) { return { w: l, t: landT(l) }; }) }, modell: { label: 'Arbeitsmodell', optionen: LISTEN.modelle }, buero: { label: 'Büro', optionen: bueros }
+      };
+      var eInline = function (k) { var o = EIN[k]; if (!o || (k === 'buero' && !bueros.length)) return ''; return feld({ label: o.label, pfad: 'e.' + k, wert: e[k], typ: o.typ, zahl: o.zahl, optionen: o.optionen, mehr: o.mehr, pflicht: true, fehler: F[k], breit: true }); };
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Mit dem Stift änderst du einen Block. Angelegt wird erst, wenn du bestätigst.</p>' + fehlKasten('e', '', eInline) +
         (frei ? '<div class="meldung warn">' + icon('warn') + '<span>Der erste Tag ist der ' + L.de(e.eintritt) + '. ' + frei + ' Wenn das ein Versehen ist, ändere das Datum im Schritt „Vertrag“.</span></div>' : '') +
+        planZeile(plan, 'Den Zeitplan rechnen wir aus, sobald der erste Arbeitstag feststeht.') + formFuss('e', 'Eintritt anlegen') +
         '<div class="pruefen">' + bloecke.map(function (b) {
-          return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3><button type="button" class="btn still klein" data-akt="eStufe" data-nr="' + b[1] + '" aria-label="' + b[0] + ' ändern">' + icon('stift') + 'Ändern</button></div>' + dl(b[2]) + '</div>';
-        }).join('') + '</div><h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + (plan.length ? miniPlan(plan) : '<p class="hinweis">Der Zeitplan erscheint, sobald der erste Arbeitstag feststeht.</p>');
+          return '<div class="pruef-block"><div class="pruef-kopf"><h3>' + b[0] + '</h3>' + pruefStift('e', b[1], b[0]) + '</div>' + dl(b[2]) + '</div>';
+        }).join('') + '</div>' + planFenster(plan);
     }
     var gruppen = L.zugehoerigkeit(ep), liz = L.lizenzen(e.typ);
     return kopf('Neuer Eintritt', 'Trag ein, was du schon weißt. Die Reihenfolge ist frei, und alles wird sofort gespeichert.', entwurfMarke('e')) +
       schritteLeiste('e') +
-      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="e"><div class="einblenden" data-key="e' + e.step + '">' + inhalt + '</div>' +
-        formFuss('e', 'Eintritt anlegen') + '</form>' +
+      '<div class="raster assistent"><form class="karte polster formular' + (e.step === 7 ? ' auf-pruefen' : '') + '" novalidate data-form="e"><div class="einblenden" data-key="e' + e.step + '">' + vonPruefenHinweis('e') + inhalt + '</div>' +
+        (e.step === 7 ? '' : formFuss('e', 'Eintritt anlegen')) + '</form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Das richtet die IT daraus ein</h2></div>' +
         '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + mailHtml(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
         (fa.vergeben ? '<p class="hinweis achtung">' + esc(fa.basis) + ' ist schon vergeben. Deshalb schlagen wir diese Adresse vor.</p>' : '') +
@@ -1334,14 +1386,22 @@
           : leer('geraet', esc(vor) + ' hat keine Geräte von uns. Hier gibt es nichts zu tun. Mit „Weiter“ geht es zur Zusammenfassung.'));
     } else {
       var zurueck = geraete.filter(function (g) { return a.geraete[g.id]; });
-      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Gemeldet wird erst, wenn du unten bestätigst.</p>' + fehlKasten('a', 'Den Rest kannst du schon ansehen. Melden geht, sobald alles da ist.') + dl([fehltWert('Person', p ? p.vorname + ' ' + p.nachname : ''), fehltWert('Letzter Arbeitstag', L.gueltig(a.datum) ? L.lang(a.datum) : ''), fehltWert('Art', a.austrittArt),
+      var aInline = function (k) {
+        if (k === 'pid') return feld({ label: 'Person', pfad: 'a.pid', wert: a.pid, zahl: true, optionen: personOptionen(function (q) { return L.status(d, q).k === 'aktiv' || q.id === a.pid; }), pflicht: true, fehler: F.pid, breit: true });
+        if (k === 'datum') return feld({ label: 'Letzter Arbeitstag', pfad: 'a.datum', wert: a.datum, typ: 'date', pflicht: true, fehler: F.datum, breit: true, mehr: (p ? ' min="' + p.eintritt + '"' : '') + DATUM_GRENZEN });
+        if (k === 'austrittArt') return feld({ label: 'Art des Austritts', pfad: 'a.austrittArt', wert: a.austrittArt, pflicht: true, fehler: F.austrittArt, breit: true, optionen: LISTEN.austrittArten });
+        if (k === 'zugriff') return feld({ label: 'Wer die Mails weiter liest', pfad: 'a.zugriff', wert: a.zugriff, zahl: true, pflicht: true, fehler: F.zugriff, breit: true, optionen: personOptionen(function (q) { return istIntern(q) && q.id !== a.pid; }) });
+        return '';
+      };
+      inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Gemeldet wird erst, wenn du bestätigst. Mit dem Stift änderst du einen Schritt.</p>' + fehlKasten('a', '', aInline) +
+        planZeile(plan, 'Den Zeitplan rechnen wir aus, sobald Person und letzter Arbeitstag feststehen.') + formFuss('a', 'Austritt melden') +
+        '<div class="pruef-block einzeln"><div class="pruef-kopf"><h3>Angaben</h3>' + pruefStift('a', 1, 'Person') + pruefStift('a', 2, 'Übergabe') + pruefStift('a', 3, 'Geräte') + '</div>' + dl([fehltWert('Person', p ? p.vorname + ' ' + p.nachname : ''), fehltWert('Letzter Arbeitstag', L.gueltig(a.datum) ? L.lang(a.datum) : ''), fehltWert('Art', a.austrittArt),
         a.postfach === 'shared' ? fehltWert('Mails', a.zugriff ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : '') : ['Mails', 'werden nach 30 Tagen gelöscht'], ['Dateien gehen an', a.dateien ? L.name(d, a.dateien) : 'niemanden'], ['Abwesenheitsnotiz', a.notiz ? 'ja' : 'nein'],
-        ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Rückgabe', zurueck.length ? (a.rueckgabe === 'Büro' ? 'Abgabe im Büro' : 'per Versandkarton') : '']]) +
-        '<h3 class="abstand">Das passiert danach <small>' + schritteWort(plan.length) + ', jeder mit Datum und Zuständigkeit</small></h3>' + planHinweis(plan) + (plan.length ? miniPlan(plan) : '<p class="hinweis">Der Zeitplan erscheint, sobald Person und letzter Arbeitstag feststehen.</p>');
+        ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Rückgabe', zurueck.length ? (a.rueckgabe === 'Büro' ? 'Abgabe im Büro' : 'per Versandkarton') : '']]) + '</div>' + planFenster(plan);
     }
     return kopf('Austritt melden', 'Vier kurze Schritte in freier Reihenfolge. Danach weiß jede Stelle, was wann zu tun ist.', entwurfMarke('a')) + schritteLeiste('a') +
-      '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="a"><div class="einblenden" data-key="a' + a.step + '">' + inhalt + '</div>' +
-      formFuss('a', 'Austritt melden') + '</form>' +
+      '<div class="raster assistent"><form class="karte polster formular' + (a.step === 4 ? ' auf-pruefen' : '') + '" novalidate data-form="a"><div class="einblenden" data-key="a' + a.step + '">' + vonPruefenHinweis('a') + inhalt + '</div>' +
+      (a.step === 4 ? '' : formFuss('a', 'Austritt melden')) + '</form>' +
       '<aside class="karte polster vorschau"><div class="vorschau-kopf"><span class="etikett">Gut zu wissen</span><h2>Das passiert danach</h2></div><ul class="ablauf">' +
         '<li>' + icon('personen') + '<span><strong>Vorher:</strong> Übergabe im Team, Zeugnis und der Termin für die Geräte.</span></li>' +
         '<li>' + icon('schloss') + '<span><strong>Am Werktag danach:</strong> Die IT sperrt das Konto und entzieht alle Zugänge.</span></li>' +
@@ -1479,18 +1539,19 @@
         (step === 5 && !R.fbSicht('hochschule', w, c) ? '' : '');
     } else {
       inhalt = '<h2 id="stufe-titel" tabindex="-1">' + (fo.fertig ? 'Alles da. Bitte sieh noch einmal drüber.' : 'Fast geschafft') + '</h2><p class="unter">' + (neu ? 'Mit dem Absenden gehen deine Angaben an die Personalabteilung. Sie trägt sie in Kenjo ein.' : 'Mit dem Absenden gilt der Fragebogen als ausgefüllt. Danach prüfst du ihn und gibst ihn frei.') + '</p>' +
-        fehlKasten('f', 'Absenden geht, sobald alles da ist.') + fbUebersicht(p, w, c, true, 'form') +
+        fehlKasten('f', '', function (k) { return fbFeld(k, F, H, c, false); }) + '%%FUSS%%' + fbUebersicht(p, w, c, true, 'form') +
         '<p class="hinweis fb-legende">' + icon('schloss') + ' Besonders geschützte Angaben sehen später nur Personal und Lohnbuchhaltung. ' + wort('datenort', 'Wo liegt was?') + '</p>';
     }
     var fehlt = letzter ? fehlListe('f').length : 0;
     var fuss = '<div class="form-fuss">' + (step > 1 ? '<button type="button" class="btn sekundaer" data-akt="fZurueck">' + icon('zurueck') + 'Zurück</button>' : '') +
       '<button type="button" class="btn still" data-akt="fSpaeter">' + icon('uhr') + 'Später weitermachen</button>' +
       '<span class="form-stand">' + (ui.fZeit ? '<span class="gespeichert">' + icon('haken') + 'Gespeichert um ' + ui.fZeit + '</span>' : 'Schritt ' + step + ' von ' + schritte.length) + '</span>' +
-      '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + 'Absenden' : 'Weiter' + icon('pfeil')) + '</button></div>';
+      '<button type="submit" class="btn primaer' + (fehlt ? ' gesperrt' : '') + '"' + (fehlt ? ' aria-disabled="true"' : '') + '>' + (letzter ? icon(fehlt ? 'schloss' : 'haken') + 'Absenden' : (ui.vonPruefen && ui.vonPruefen.art === 'f' ? icon('zurueck') + 'Zurück zu Prüfen' : 'Weiter' + icon('pfeil'))) + '</button></div>';
+    if (letzter) { inhalt = inhalt.replace('%%FUSS%%', fuss); fuss = ''; }
     return zurueckLink + kopf(neu ? 'Hallo ' + esc(p.vorname) + ', schön, dass du kommst' : 'Fragebogen für ' + esc(p.vorname + ' ' + p.nachname), neu ? 'Ein paar Angaben für deinen Start am ' + L.lang(p.eintritt) + '. Die Reihenfolge ist frei, und alles wird sofort gespeichert. Du kannst jederzeit aufhören und später weitermachen.' : 'Du trägst die Angaben ein, die du auf Papier bekommen hast. Die Reihenfolge ist frei, und alles wird sofort gespeichert.', pille(R.FB_STAND[stand] === R.FB_STAND.teilweise && fo.fertig ? 'Fertig zum Absenden' : R.FB_STAND[stand], stand === 'zurueck' ? 'bald' : 'akzent')) +
       (rec.zurueck && neu ? '<div class="meldung warn">' + icon('warn') + '<span>Die Personalabteilung hat den Fragebogen am ' + L.de(rec.zurueck) + ' zurückgegeben.' + (rec.zurueckGrund ? ' Ihre Nachricht: „' + esc(rec.zurueckGrund) + '“' : ' Bitte sieh deine Angaben noch einmal durch.') + ' Sende ihn danach wieder ab.</span></div>' : '') +
       fbBalken(fo) + schritteLeiste('f') +
-      '<form class="karte polster formular fb-form" novalidate data-form="f"><div class="einblenden" data-key="f' + step + '">' + inhalt + '</div>' + fuss + '</form>';
+      '<form class="karte polster formular fb-form' + (letzter ? ' auf-pruefen' : '') + '" novalidate data-form="f"><div class="einblenden" data-key="f' + step + '">' + vonPruefenHinweis('f') + inhalt + '</div>' + fuss + '</form>';
   }
   /* Die Karte im Stammdatenblatt: Stand, Prüfung und Freigabe. */
   function fbKarte(p) {
@@ -2038,6 +2099,15 @@
       toast(k === 'vollzeit' ? 'Vollzeit sind jetzt ' + R.zahlText(w) + ' Std. pro Woche. Das gilt für neue Einträge.' : 'Neue Verträge starten jetzt mit ' + R.zahlText(w) + ' Urlaubstagen.', 'ok', zurueckAuf(vorher));
     },
     wofuer: function (el) { ui.wofuer = ui.wofuer === el.dataset.id ? '' : el.dataset.id; zeichne(); var k = $('ansicht').querySelector('.wofuer-knopf[data-id="' + el.dataset.id + '"]'); if (k) k.focus({ preventScroll: true }); },
+    vonPruefen: function (el) {
+      var art = el.dataset.art, k = el.dataset.key;
+      ui.vonPruefen = { art: art, fehlt: !!el.dataset.fehlt };
+      geheStufe(art, Number(el.dataset.nr)); if (art === 'f') speichern();
+      if (k) fokusFeld(art, k);
+    },
+    zuPruefen: function (el) { var art = el.dataset.art; geheStufe(art, FORM[art].namen.length); if (art === 'f') speichern(); },
+    planAuf: function () { ui.planAuf = true; zeichne(); var b = document.querySelector('#seitenfenster .rund'); if (b) b.focus(); },
+    planZu: function () { ui.planAuf = false; zeichne(); var b = document.querySelector('[data-akt=planAuf]'); if (b) b.focus({ preventScroll: true }); },
     zuFeld: function (el) { var art = el.dataset.art, k = el.dataset.key; if (ui[art].step !== undefined) ui[art].step = fStufe(art, k); zeichne(); fokusFeld(art, k); },
     spaeter: function () { speichereEntwurf(); ui.darfWeg = true; geheZu(SEITEN.entwuerfe ? '#/entwuerfe' : '#/uebersicht'); toast('Dein Entwurf ist gespeichert. Du machst weiter, wann es passt.', 'ok'); },
     entwurfAuf: function (el) {
@@ -2420,13 +2490,26 @@
   window.addEventListener('resize', tourLage);
   window.addEventListener('scroll', tourLage, { passive: true });
 
+  /* Kam man von „Prüfen“, um etwas Fehlendes einzutragen, geht es von selbst zurück, sobald der Schritt vollständig ist. */
+  function autoZurueck(formArt) {
+    var vp = ui.vonPruefen; if (!vp || !vp.fehlt || vp.art !== formArt) return;
+    setTimeout(function () {
+      var art = vp.art; if (ui.vonPruefen !== vp || ui.dp || ui.modal || ui[art].step === FORM[art].namen.length) return;
+      if (!fStand(art)[ui[art].step - 1].fehl.length) { AKT.zuPruefen({ dataset: { art: art } }); toast('Alles da, zurück zur Prüfung.', 'ok'); }
+    }, 0);
+  }
   /* ---------- Ereignisse ---------- */
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-akt]');
     if (ui.dp && !ev.target.closest('.datum-feld')) { ui.dp = null; zeichne(); }
     if (ui.wofuer && !ev.target.closest('.wofuer-knopf, .popover')) { ui.wofuer = ''; zeichne(); }
     if (el && el.getAttribute('aria-busy') === 'true') return;
-    if (el && AKT[el.dataset.akt]) { AKT[el.dataset.akt](el, ev); return; }
+    if (el && AKT[el.dataset.akt]) {
+      var fmA = el.closest('form[data-form]');
+      AKT[el.dataset.akt](el, ev);
+      if (fmA && /^(setze|umschalten|tagUm|verteilen)$/.test(el.dataset.akt)) autoZurueck(fmA.dataset.form);
+      return;
+    }
     if (!ev.target.closest('.suche')) $('suchtreffer').hidden = true;
   });
   /* Seriennummern schreiben wir beim Tippen groß, die Schreibmarke bleibt an ihrer Stelle. */
@@ -2458,6 +2541,9 @@
   document.addEventListener('pointercancel', zeigerHoch);
   document.addEventListener('focusout', function (ev) {
     var el = ev.target, pfad = el.dataset && el.dataset.feld;
+    /* Kam man von „Prüfen“, um etwas Fehlendes einzutragen, geht es von selbst zurück, sobald der Schritt vollständig ist. */
+    var fm = el.closest && el.closest('form[data-form]');
+    if (pfad && fm) autoZurueck(fm.dataset.form);
     /* Ein getipptes Datum steht nach dem Verlassen immer als TT.MM.JJJJ da. */
     if (pfad && el.dataset.datum) { var dw = lese(ui, pfad); if (L.gueltig(dw) && el.value !== L.de(dw)) el.value = L.de(dw); }
     if (!pfad || ui.beruehrt[pfad] || !el.closest('form[data-form]')) return;
@@ -2481,6 +2567,7 @@
   document.addEventListener('submit', function (ev) {
     var f = ev.target.dataset.form; if (!f) return;
     ev.preventDefault();
+    if (ui.vonPruefen && ui.vonPruefen.art === f && FORM[f] && ui[f].step !== FORM[f].namen.length) { AKT.zuPruefen({ dataset: { art: f } }); return; }
     ({ e: AKT.eWeiter, a: AKT.aWeiter, x: AKT.xMelden, g: AKT.gNeuSpeichern, f: AKT.fWeiter })[f]();
   });
   function fangeTab(ev, ort) {
@@ -2503,6 +2590,10 @@
       if (ev.key === 'ArrowLeft') { AKT.tourZurueck(); return; }
       if (ev.key === 'Tab') fangeTab(ev, $('tour').querySelector('.tour-karte'));
       return;
+    }
+    if (ui.planAuf && !ui.modal) {
+      if (ev.key === 'Escape') { AKT.planZu(); return; }
+      if (ev.key === 'Tab' && $('seitenfenster')) fangeTab(ev, $('seitenfenster'));
     }
     if (ev.key === 'Escape') {
       if (ui.modal) { modalZu(); return; }
@@ -2553,7 +2644,7 @@
     var h = decodeURI(location.hash).replace(/^#\/?/, ''), teile = h.split('?'), pfad = teile[0].split('/').filter(Boolean);
     route = { seite: SEITEN[pfad[0]] ? pfad[0] : 'uebersicht', id: pfad[1] || '', q: new URLSearchParams(teile[1] || '') };
     var q = route.q, pid = Number(q.get('person'));
-    ui.gehalten = {}; ui.zuw = ''; ui.neuG = ''; ui.hFilter = 'alle';
+    ui.gehalten = {}; ui.zuw = ''; ui.neuG = ''; ui.hFilter = 'alle'; ui.planAuf = false; ui.dp = null;
     ui.neuV = ui.neuVNaechster || 0; ui.neuVNaechster = 0;
     if (route.seite === 'vorgaenge' && q.get('filter')) { ui.vFilter = q.get('filter'); ui.vSuche = ''; }
     if (route.seite === 'vorgang') { ui.vTab = 'zeitplan'; ui.vWer = 'Alle'; ui.vPflicht = false; ui.zu = {}; }
