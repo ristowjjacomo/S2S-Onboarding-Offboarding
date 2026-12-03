@@ -68,19 +68,20 @@ Vier Befunde brauchten eine Entscheidung des Projektleiters. Sie sind entschiede
 | Lohn sah einen Wechsel nicht. | Eigener Schritt für Lohn. | Ändern sich Stunden oder Beschäftigungsart, steht „Abrechnung anpassen“ für Lohn im Zeitplan, und Lohn sieht den Wechsel. |
 | „In die neuen Aufgaben einweisen“ gehörte beiden Teamleitungen. | Nur die neue Teamleitung. | Beim Wechsel in ein anderes Team hakt nur die neue Teamleitung ab. Bleibt das Team gleich, die bisherige. |
 
+Ebenfalls am 03.12.2026 entschieden: Auf dem Stammdatenblatt sieht die IT weder Probezeit und Urlaub noch private Mailadresse und Mobilnummer. Die Teamleitung sieht Probezeit und Urlaub, aber keinen privaten Kontakt.
+
 Auf dem Stammdatenblatt steht für Rollen ohne eigenen Schritt jetzt „Es läuft ein Vorgang, für deine Rolle steht darin kein Schritt“ statt „läuft kein Vorgang“.
 
 ## Offen geblieben
 
 Diese Punkte sind richtig beobachtet, aber nicht behoben.
 
-1. **Was IT und Teamleitung auf dem Stammdatenblatt sehen.** Probezeit-Ende, Urlaubstage, private Mailadresse und Mobilnummer stehen dort offen.
-2. **Die Tour ist für alle Rollen die von Personal.** IT liest „Hier planst du Eintritte“.
-3. **Hinweise an Schritten sprechen immer Personal an**, auch wenn eine andere Rolle sie liest („Nach deiner Freigabe …“).
-4. **Die neue Person kann nach dem Absenden ihre geschützten Angaben nicht mehr im Klartext prüfen** und sieht keinen Kontaktweg zur Personalabteilung.
-5. **Auswahl „Vorgesetzte Person“ und „Pate“ zeigt alle Personen**, auch Werkstudenten und gerade Eingetretene.
-6. **Beim Wechsel auf 40 Stunden** muss man erst oben auf „Vollzeit“ umstellen. Die Meldung sagt es, die Reihenfolge führt aber in den Fehler.
-7. **Kleinigkeiten:** Seriennummer wird ohne Hinweis umgeschrieben. Im Wochenkalender steht bei „Erster Tag“ das Wort „Eintritt“ doppelt. Der Titel eines Pflicht-Dialogs heißt anders als der Schritt. Die Suche findet nur Personen und Geräte, keine Begriffe wie „Urlaub“. Auf der Geräteseite steht am Handy viel vor der Liste. „Gespeichert um“ zeigt die echte Uhrzeit, alles andere das feste Prototyp-Datum. „Development“ und „Development-Free“ stehen ohne Erklärung nebeneinander.
+1. **Die Tour ist für alle Rollen die von Personal.** IT liest „Hier planst du Eintritte“.
+2. **Hinweise an Schritten sprechen immer Personal an**, auch wenn eine andere Rolle sie liest („Nach deiner Freigabe …“).
+3. **Die neue Person kann nach dem Absenden ihre geschützten Angaben nicht mehr im Klartext prüfen** und sieht keinen Kontaktweg zur Personalabteilung.
+4. **Auswahl „Vorgesetzte Person“ und „Pate“ zeigt alle Personen**, auch Werkstudenten und gerade Eingetretene.
+5. **Beim Wechsel auf 40 Stunden** muss man erst oben auf „Vollzeit“ umstellen. Die Meldung sagt es, die Reihenfolge führt aber in den Fehler.
+6. **Kleinigkeiten:** Seriennummer wird ohne Hinweis umgeschrieben. Im Wochenkalender steht bei „Erster Tag“ das Wort „Eintritt“ doppelt. Der Titel eines Pflicht-Dialogs heißt anders als der Schritt. Die Suche findet nur Personen und Geräte, keine Begriffe wie „Urlaub“. Auf der Geräteseite steht am Handy viel vor der Liste. „Gespeichert um“ zeigt die echte Uhrzeit, alles andere das feste Prototyp-Datum. „Development“ und „Development-Free“ stehen ohne Erklärung nebeneinander.
 
 ## Was der Durchgang nicht geprüft hat
 

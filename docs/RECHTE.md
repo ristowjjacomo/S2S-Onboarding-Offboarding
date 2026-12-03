@@ -62,7 +62,7 @@ Die Personalansicht teilt Angaben in drei Stufen.
 | Stufe | Beispiele | Wer sieht sie | Wo sie liegen |
 |---|---|---|---|
 | Offen im Betrieb | Name, Team, Position, vorgesetzte Person, Büro, Arbeitsmodell, Firmenadresse | alle Rollen außer der neuen Person | Microsoft 365 |
-| Personalsache | Erster und letzter Arbeitstag, Beschäftigungsart, Stunden, Arbeitstage, Befristung, Probezeit, private Mailadresse, Mobilnummer, Geburtsdatum | Personal ganz. IT, Hardware und Teamleitung nur, was sie für ihren Schritt brauchen (Datum, Art, Gerät) | Kenjo, einzelne Werte in Microsoft 365 |
+| Personalsache | Erster und letzter Arbeitstag, Beschäftigungsart, Stunden, Arbeitstage, Befristung, Probezeit, Urlaub, private Mailadresse, Mobilnummer, Geburtsdatum | Personal ganz. Die IT sieht weder Probezeit und Urlaub noch private Mailadresse und Mobilnummer. Die Teamleitung sieht Probezeit und Urlaub, aber keine private Mailadresse und Mobilnummer. So entschieden am 03.12.2026 | Kenjo, einzelne Werte in Microsoft 365 |
 | Geschützt | Steuer-ID, Sozialversicherungsnummer, Bankverbindung, Kinder, Schwerbehinderung, weitere Beschäftigung | Personal und Lohn, verdeckt, einzeln aufdeckbar | Kenjo |
 | Für Lohn zusätzlich verdeckt | Private Anschrift, Notfallkontakt mit Telefon | Personal offen. Lohn verdeckt, einzeln aufdeckbar, weil die Abrechnung sie selten braucht | Kenjo |
 
@@ -74,6 +74,7 @@ Regeln für geschützte Angaben, so im Prototyp gebaut und so für Kontor empfoh
 4. Nach einem Seitenwechsel ist alles wieder verdeckt.
 5. Lohn deckt genauso einzeln auf wie Personal. Für Lohn sind zusätzlich Anschrift und Notfallkontakt verdeckt. So entschieden am 03.12.2026.
 6. IT, Hardware und Teamleitung sehen nur den Hinweis, dass es die Angaben gibt.
+7. Schickt die IT Zugangsdaten an die private Adresse oder per SMS, braucht sie Mailadresse und Mobilnummer. Dafür gibt es in `js/app.js` einen Schalter: `IT_KONTAKT_ZEIGEN = true` blendet beides für die IT wieder ein. Probezeit und Urlaub bleiben verborgen.
 
 Welche Angabe auf welcher Rechtsgrundlage erhoben wird und wie lange sie aufzubewahren ist, steht im Datenkatalog in [`MARKT.md`](MARKT.md), Kapitel 4, und in [`RECHERCHE.md`](RECHERCHE.md), Kapitel 11.
 

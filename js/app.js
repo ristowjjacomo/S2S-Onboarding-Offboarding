@@ -199,6 +199,14 @@
   function fbPid() { var si = rolle(); return si.rolle === 'Neu' ? si.pid : Number(route.id) || 0; }
   function fbVorgang(pid) { return d.vorgaenge.filter(function (v) { return v.pid === pid && v.art === 'Eintritt'; })[0]; }
   function fbNotiz(pid, text, wer) { var v = fbVorgang(pid); if (v) v.verlauf.push([HEUTE, text, wer || ROLLE_NAME[rolle().rolle]]); }
+  /* Welche Personalangaben eine Rolle auf dem Stammdatenblatt und im Vorgang nicht sieht. So entschieden am 03.12.2026:
+     Die IT sieht weder Kontakt noch Probezeit und Urlaub, die Teamleitung sieht Probezeit und Urlaub, aber keinen privaten Kontakt. */
+  var IT_KONTAKT_ZEIGEN = false; // Auf true setzen, wenn die IT Zugangsdaten an die private Adresse oder per SMS schickt.
+  var AUSGEBLENDET = {
+    IT: (IT_KONTAKT_ZEIGEN ? [] : ['privatMail', 'mobil']).concat(['probezeit', 'urlaub']),
+    Teamleitung: ['privatMail', 'mobil']
+  };
+  function zeigtAngabe(k) { return (AUSGEBLENDET[rolle().rolle] || []).indexOf(k) < 0; }
   function darfSeite(seite) { var r = rolle().rolle; return r === 'Personal' || (ROLLE_SEITEN[r] || '').split(' ').indexOf(seite) >= 0; }
   /* „Du“ steht dort, wo die eigene Rolle dran ist. */
   function werKurz(wer, eigen) { var r = rolle().rolle; return (r === 'Teamleitung' ? wer === 'Team' && eigen !== false : wer === r) ? 'Du' : WER[wer]; }
@@ -782,7 +790,7 @@
         z.push(['Beschäftigungsart', artText(p)], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std. an ' + tageVon(p) + (tageVon(p) === 1 ? ' Tag' : ' Tagen')], ['Unternehmen', p.unternehmen], ['Team', p.team], ['Position', p.position], ['Vorgesetzte Person', p.chef ? L.name(d, p.chef) : 'keine'], ['Arbeitsmodell', p.modell + (p.buero ? ', Büro ' + p.buero : '')]);
         if (v.art === 'Eintritt') {
           z.push(['Gerät', v.d.geraet], ['Zubehör', (v.d.zubehoer || []).join(', ') || 'keins'], ['Programme und Zugänge', v.d.software || 'das Übliche'], ['Beginn am ersten Tag', v.d.startZeit ? v.d.startZeit + ' Uhr' : ''], ['Pate oder Patin', v.d.buddy ? L.name(d, v.d.buddy) : 'noch offen'],
-            ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine'], ['Arbeitserlaubnis', ERLAUBNIS[v.d.erlaubnis] || ''], ['Vertrag', L.VERTRAG_STUFEN[L.vertragStand(v)]]);
+            zeigtAngabe('probezeit') ? ['Probezeit', p.probezeit ? p.probezeit + ' Monate, bis ' + L.de(L.probezeitEnde(v.datum, p.probezeit)) : 'keine'] : null, ['Arbeitserlaubnis', ERLAUBNIS[v.d.erlaubnis] || ''], ['Vertrag', L.VERTRAG_STUFEN[L.vertragStand(v)]]);
           if (fbRec(p.id)) z.push(['Fragebogen', darfSensibel() ? '<a href="#/person/' + p.id + '">' + esc(R.FB_STAND[R.fragebogenStand(fbRec(p.id))]) + '</a>' : esc(R.FB_STAND[R.fragebogenStand(fbRec(p.id))]), true]);
           if (p.typ === 'Werkstudent') z.push(['Arbeitsplan', p.stunden + ' Std. pro Woche, gilt bis ' + L.de(p.planBis)]);
           z.push(['Notiz für IT und Team', v.d.notiz || '']);
@@ -862,10 +870,10 @@
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
       (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel eingetragen hat. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
       '<div class="raster blatt">' + fbKarte(p) +
-        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.adresse(p)], ['Beschäftigungsart', artText(p) + ' (Kontor-Typ ' + p.typ + ')'], ['Mobilnummer', p.mobil || 'nicht angegeben'], ['Private E-Mail', p.privatMail || '']]) + '</section>' +
+        '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.adresse(p)], ['Beschäftigungsart', artText(p) + ' (Kontor-Typ ' + p.typ + ')'], zeigtAngabe('mobil') ? ['Mobilnummer', p.mobil || 'nicht angegeben'] : null, zeigtAngabe('privatMail') ? ['Private E-Mail', p.privatMail || ''] : null]) + (zeigtAngabe('mobil') && zeigtAngabe('privatMail') ? '' : '<p class="hinweis">Private Kontaktdaten sind für deine Rolle nicht sichtbar.</p>') + '</section>' +
         '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', p.austritt ? L.de(p.austritt) : ''],
-          ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std.' + (R.artVon(p, vollzeit()) === 'teilzeit' ? ', ' + R.prozent(p.stunden, vollzeit()) + ' % von Vollzeit' : '')], ['Arbeitstage', R.verteilungText({ tageZahl: tageVon(p), verteilung: p.verteilung, tage: p.tage })],
-          R.angestellt(R.artVon(p, vollzeit())) ? ['Urlaub im Jahr', R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + ', in ' + urlaubsJahr(p) + ': ' + R.urlaubText(R.urlaubImJahr({ jahr: urlaubsJahr(p), eintritt: p.eintritt, austritt: p.austritt || '', vertrag5: p.urlaub || urlaubStandard(), tageZahl: tageVon(p), geburt: p.geburt }).tage)] : null,
+          !zeigtAngabe('probezeit') ? null : ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std.' + (R.artVon(p, vollzeit()) === 'teilzeit' ? ', ' + R.prozent(p.stunden, vollzeit()) + ' % von Vollzeit' : '')], ['Arbeitstage', R.verteilungText({ tageZahl: tageVon(p), verteilung: p.verteilung, tage: p.tage })],
+          R.angestellt(R.artVon(p, vollzeit())) && zeigtAngabe('urlaub') ? ['Urlaub im Jahr', R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + ', in ' + urlaubsJahr(p) + ': ' + R.urlaubText(R.urlaubImJahr({ jahr: urlaubsJahr(p), eintritt: p.eintritt, austritt: p.austritt || '', vertrag5: p.urlaub || urlaubStandard(), tageZahl: tageVon(p), geburt: p.geburt }).tage)] : null,
           p.beruf ? ['Ausbildung', p.beruf + (p.ausbildungBis ? ', bis ' + L.de(p.ausbildungBis) : '')] : null, p.schultage && p.schultage.length ? ['Berufsschule', R.tageText(p.schultage)] : null,
           R.unter18(p.geburt, HEUTE) ? ['Jugendarbeitsschutz', 'unter 18 bis ' + L.de(L.plusTage(R.achtzehnAm(p.geburt), -1))] : null,
           ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gilt bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard'], ['Immatrikulation', p.typ === 'Werkstudent' ? 'Bescheinigung ' + immaText(p) : '']]) + '</section>' +
