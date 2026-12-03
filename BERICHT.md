@@ -18,7 +18,7 @@ Drei von zehn Etappen sind fertig, getestet und gepusht. Alle Formulare stehen a
 - [x] **Etappe 2 Beschäftigungsarten und Arbeitszeit:** Arten, Stunden, Verteilung, Urlaub, Azubis, Jugendarbeitsschutz, Wechsel der Art.
 - [x] **Etappe 3 Stammdaten:** Fragebogen aus Sicht der neuen Person, Prüfziffern, Speicherort je Feld, verdeckte Anzeige, Prüfen und Freigeben.
 - [x] **Etappe 4 Entwürfe:** Seite „Entwürfe“, mehrere Entwürfe, genau an der Stelle weitermachen (03.12.2026, Test 41 von 41)
-- [ ] **Etappe 5 Marktrecherche:** `docs/MARKT.md`. Die Rohfassung der Recherche liegt lokal vor, das Dokument ist noch nicht geschrieben.
+- [x] **Etappe 5 Marktrecherche:** `docs/MARKT.md` mit sieben Produkten, Vergleichstabelle, Datenkatalog und Abgleich mit dem Prototyp (03.12.2026)
 - [ ] **Etappe 6 Gestaltung im S2S-Look**
 - [ ] **Etappe 7 Rechte und Kontor:** `docs/RECHTE.md`, `docs/KONTOR-EINBAU.md`, `js/speicher.js`
 - [ ] **Etappe 8 Durchgang mit Testpersonen:** `docs/DURCHGANG.md`
