@@ -335,7 +335,7 @@ a.zeile:hover { text-decoration: none; border-color: var(--akzent-linie); transf
 .held-zeile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .held-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .held-knoepfe.rechts { margin-top: 0; }
-.mono-zeile { display: flex; align-items: center; gap: 6px; color: var(--leise); font-size: 13px; margin-top: 6px; overflow-wrap: anywhere; }
+.mono-zeile { display: flex; align-items: center; gap: 6px; color: var(--leise); font-size: 13px; margin-top: 6px; overflow-wrap: break-word; }
 .mono-zeile .ic { width: 15px; height: 15px; }
 .ring { position: relative; width: 84px; height: 84px; flex: 0 0 84px; }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -351,7 +351,7 @@ a.zeile:hover { text-decoration: none; border-color: var(--akzent-linie); transf
 .reiter-knopf.an { color: var(--akzent-text); border-bottom-color: var(--akzent); }
 .angaben { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px 24px; margin-top: 16px; }
 .angaben dt { font-size: 12px; color: var(--leise); font-weight: 500; }
-.angaben dd { font-weight: 550; overflow-wrap: anywhere; }
+.angaben dd { font-weight: 550; overflow-wrap: break-word; }
 .raster.blatt .angaben { grid-template-columns: 1fr 1fr; }
 .verlauf { margin-top: 18px; position: relative; }
 .verlauf li { display: flex; gap: 14px; padding-bottom: 18px; position: relative; }
@@ -431,7 +431,7 @@ a.zeile:hover { text-decoration: none; border-color: var(--akzent-linie); transf
 .etikett { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--akzent-text); background: var(--akzent-weich); padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
 .vorschau-person { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--flaeche2); min-width: 0; }
 .vorschau-person div { min-width: 0; display: flex; flex-direction: column; }
-.vorschau-person .mono { color: var(--leise); overflow-wrap: anywhere; }
+.vorschau-person .mono { color: var(--leise); overflow-wrap: break-word; }
 .vorschau-fuss { display: flex; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linie2); color: var(--leise); font-size: 12.5px; }
 .vorschau-fuss strong { color: var(--text); }
 .ablauf { display: flex; flex-direction: column; gap: 14px; }
@@ -672,9 +672,9 @@ body.mit-formfuss .fusszeile { padding-bottom: 96px; }
 .meldung.warn { background: var(--warn-weich); border-color: var(--warn-linie); color: var(--warn-text); }
 .meldung a { color: inherit; font-weight: 700; text-decoration: underline; }
 .feld.doppelt .meldung { margin-bottom: 10px; }
-.verlegt { display: inline-flex; align-items: center; gap: 4px; color: var(--info-text); font-weight: 500; }
+.verlegt { display: inline-flex; align-items: center; gap: 4px; color: var(--leise); font-weight: 400; font-size: .95em; }
 .verlegt .ic { width: 13px; height: 13px; }
-.mp-marke.ruhig { color: var(--info-text); font-weight: 500; white-space: normal; }
+.mp-marke.ruhig { color: var(--leise); font-weight: 400; white-space: normal; }
 .liste-zahl { color: var(--leise); font-size: 12.5px; margin: 0 2px 10px; }
 .modal .angaben { grid-template-columns: 1fr; gap: 10px; margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--linie); border-radius: 12px; background: var(--bg); }
 .modal .angaben div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: baseline; }
@@ -722,7 +722,7 @@ body.mit-formfuss .fusszeile { padding-bottom: 96px; }
 .vorlage-warum { display: block; margin-top: 5px; font-size: 12.5px; color: var(--leise); max-width: 70ch; }
 .vorlage-warum b { font-weight: 600; color: var(--text); }
 .plan.imma { margin-top: -4px; }
-.modal .angaben a { word-break: break-word; }
+.modal .angaben a { overflow-wrap: break-word; }
 @media (max-width: 700px) {
   .phasen-box { padding: 4px 16px 16px; }
   .phasen { flex-direction: column; gap: 6px; }
@@ -1307,7 +1307,7 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
 .fb-tabelle td .btn { margin: -7px 0 -7px 10px; vertical-align: middle; }
 .fb-tabelle td { vertical-align: middle; }
 .fb-tabelle .fb-ort { width: 1%; text-align: right; font-weight: 400; }
-.fb-wert { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fb-wert { font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
 .fb-wert.verdeckt { letter-spacing: .04em; color: var(--leise); }
 .fehlt-wert { color: var(--warn-text); font-weight: 600; }
 .fb-tabelle .leise { color: var(--leise); font-weight: 400; }
@@ -1421,7 +1421,7 @@ input { text-overflow: ellipsis; }
   /* Der Name des offenen Schritts bricht um, statt abgeschnitten zu werden. Wie viel fehlt, steht im Schritt selbst. */
   .stufe.jetzt { flex: 1 1 0; min-width: 0; }
   .stufe.jetzt .stufe-text { overflow: visible; }
-  .stufe.jetzt .stufe-text > :not(small) { white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.2; text-align: left; }
+  .stufe.jetzt .stufe-text > :not(small) { white-space: normal; overflow-wrap: break-word; font-size: 12.5px; line-height: 1.2; text-align: left; }
   .stufe.jetzt .stufe-text small { display: none; }
 }
 
@@ -1472,3 +1472,6 @@ input { text-overflow: ellipsis; }
   .dp-jahre { grid-template-columns: repeat(4, 1fr); max-height: 300px; }
   .dp-fuss .btn { min-height: 44px; }
 }
+
+/* Feedback 03.12.2026: kein Umbruch mitten im Wort. Lange Wörter brechen nur, wenn sie allein nicht in die Zeile passen. */
+body { hyphens: manual; -webkit-hyphens: manual; word-break: normal; }

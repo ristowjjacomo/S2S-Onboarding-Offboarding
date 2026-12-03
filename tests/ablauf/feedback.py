@@ -121,5 +121,33 @@ c.size(390, 844, mobile=True); w(0.4); klick('[data-akt=dpAuf][data-pfad="e.eint
 pruef('6: Am Handy ragt nichts aus dem Bild, große Tippflächen', breit() and ev("(function(){var r=document.querySelector('.datum-pop').getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight})()") and ev("document.querySelector('.dp-tag').getBoundingClientRect().height") >= 44)
 klick('[data-akt=dpZu]'); c.size(1440, 900); w(0.3)
 
+# 10. Keine Umbrüche mitten im Wort, Hinweis zu verschobenen Terminen
+WORTBRUCH = r'''(function(){
+  var raus = [], w = document.createTreeWalker(document.querySelector('#ansicht'), NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    var n = w.currentNode, el = n.parentElement; if (!el || !el.getClientRects().length || el.closest('textarea, select, option, .unsichtbar, [hidden]')) continue;
+    var re = /[A-Za-zÄÖÜäöüß0-9]{3,}/g, m;
+    while ((m = re.exec(n.nodeValue))) { var r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      var tops = {}; [].forEach.call(r.getClientRects(), function (q) { if (q.width > 0) tops[Math.round(q.top)] = 1; });
+      if (Object.keys(tops).length > 1) raus.push(m[0]); }
+  }
+  return raus.slice(0, 8);
+})()'''
+for breite in (360, 390, 1024, 1440):
+    c.size(breite, 900, mobile=breite < 700); w(0.3)
+    funde = []
+    for ziel in ('#/uebersicht', '#/vorgaenge', '#/vorgang/1', '#/person/1', '#/personen', '#/geraete', '#/checklisten', '#/eintritt'):
+        go(ziel); w(0.3); funde += [ziel + ': ' + x for x in ev(WORTBRUCH)]
+    pruef('10: Bei %d Pixel bricht kein Wort mitten durch' % breite, not funde, funde[:6])
+c.size(1440, 900); w(0.3)
+go('#/eintritt'); stufe(1); tippe('#f-e-vorname', 'Maximiliane'); tippe('#f-e-nachname', 'Wittelsbacher-Hohenstaufen'); w(0.3)
+pruef('10: Lange Mailadresse bricht nur vor @ oder Punkt', da('#vorschau-adresse wbr') and not ev(WORTBRUCH), ev(WORTBRUCH))
+c.size(360, 800, mobile=True); w(0.3)
+pruef('10: Lange Mailadresse auch am Handy ohne Wortbruch', not ev(WORTBRUCH), ev(WORTBRUCH))
+c.size(1440, 900); w(0.3)
+tippe('#f-e-vorname', ''); tippe('#f-e-nachname', '')
+pruef('10: Hinweis zu Weihnachten nennt den 26.12. mit', 'und 27.12. (Sonntag) frei sind' in ev("KP.logik.verlegtSatz({soll:'2026-12-25',faellig:'2026-12-28',frei:KP.logik.freieTage('2026-12-25','2026-12-28','BY')})") and '26.12. (2. Weihnachtstag)' in ev("KP.logik.verlegtSatz({soll:'2026-12-25',faellig:'2026-12-28',frei:KP.logik.freieTage('2026-12-25','2026-12-28','BY')})"))
+verl = ev("(function(){var e=document.querySelector('.verlegt');return e?[getComputedStyle(e).fontWeight,getComputedStyle(e).fontSize]:null})()")
+
 pruef('Keine Fehler in der Konsole', not fehler_konsole(), fehler_konsole()[:3])
 ende('Feedback')

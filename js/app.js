@@ -395,8 +395,10 @@
     return '<div class="feld f3 breit' + (o.fehler ? (sanft ? ' hat-fehlt' : ' hat-fehler') : '') + '"><div class="feld-kopf"><span class="feld-label" id="' + id + '">' + esc(o.label) + (o.pflicht ? ' <span class="stern" aria-hidden="true">*</span>' : ' <span class="freiwillig">freiwillig</span>') + '</span></div>' +
       '<div class="feld-mitte"><div class="wahl wochentage" role="group" aria-labelledby="' + id + '">' + R.WOCHENTAGE.map(function (t) { var an = liste.indexOf(t.k) >= 0; return '<button type="button" class="wahl-knopf tag' + (an ? ' an' : '') + '" aria-pressed="' + an + '" aria-label="' + t.name + '" data-akt="tagUm" data-pfad="' + o.pfad + '" data-wert="' + t.k + '"><span class="wahl-titel">' + t.kurz + '</span></button>'; }).join('') + '</div></div>' + meldungen(id, o, sanft) + '</div>';
   }
+  /* Mailadressen brechen nur vor dem @ und vor einem Punkt um, nie mitten im Wort. */
+  function mailHtml(s) { return esc(s).replace(/([@.])/g, '<wbr>$1'); }
   function dl(zeilen) {
-    return '<dl class="angaben">' + zeilen.filter(function (z) { return z && z[1] !== undefined && z[1] !== ''; }).map(function (z) { return '<div><dt>' + esc(z[0]) + '</dt><dd>' + (z[2] ? z[1] : esc(z[1])) + '</dd></div>'; }).join('') + '</dl>';
+    return '<dl class="angaben">' + zeilen.filter(function (z) { return z && z[1] !== undefined && z[1] !== ''; }).map(function (z) { return '<div><dt>' + esc(z[0]) + '</dt><dd>' + (z[2] ? z[1] : (/^[^\s@]+@[^\s@]+$/.test(String(z[1])) ? mailHtml(z[1]) : esc(z[1]))) + '</dd></div>'; }).join('') + '</dl>';
   }
   function personOptionen(filter) {
     return d.personen.filter(filter).sort(nachName).map(function (p) { return { w: p.id, t: p.vorname + ' ' + p.nachname + ' · ' + p.team }; });
@@ -478,10 +480,7 @@
   }
   function fehltWert(label, wert) { return wert ? [label, wert] : [label, '<span class="fehlt-wert">fehlt noch</span>', true]; }
   /* Sagt kurz, warum ein Termin nicht auf dem rechnerischen Tag liegt. */
-  function verlegtText(t) {
-    var tag = L.de(t.soll).slice(0, 6), we = t.grund === 'Samstag' || t.grund === 'Sonntag';
-    return (t.faellig < t.soll ? 'vorgezogen' : 'verschoben') + ', weil der ' + tag + ' ein ' + (we ? t.grund : 'Feiertag') + ' ist' + (we ? '' : ' (' + t.grund + ')');
-  }
+  function verlegtText(t) { return L.verlegtSatz(t); }
   function miniPlan(aufg) {
     return '<ol class="miniplan">' + aufg.map(function (t) {
       return '<li' + (t.faellig < HEUTE ? ' class="vorbei"' : '') + '><span class="mp-datum">' + L.kurz(t.faellig) + '</span><span class="mp-text">' + esc(t.text) + (t.faellig < HEUTE ? ' <span class="mp-marke">schon fällig</span>' : '') + (t.verlegt ? ' <span class="mp-marke ruhig">' + esc(verlegtText(t)) + '</span>' : '') + '</span>' + pille(werKurz(t.wer), t.wer) + '</li>';
@@ -968,7 +967,7 @@
     else if (st.k === 'wechselt') knoepfe = '<a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     return '<a class="zurueck" href="#/personen">' + icon('zurueck') + 'Alle Personen</a>' +
       '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(name) + '</h1>' + pille(st.t, st.k) + '</div>' +
-        '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + esc(L.adresse(p)) + '</p></div></div>' +
+        '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + '<span>' + mailHtml(L.adresse(p)) + '</span></p></div></div>' +
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
       (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel eingetragen hat. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
       '<div class="raster blatt">' + fbKarte(p) +
@@ -1256,7 +1255,7 @@
       '<div class="raster assistent"><form class="karte polster formular" novalidate data-form="e"><div class="einblenden" data-key="e' + e.step + '">' + inhalt + '</div>' +
         formFuss('e', 'Eintritt anlegen') + '</form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Das richtet die IT daraus ein</h2></div>' +
-        '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + esc(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
+        '<div class="vorschau-person">' + avatar(e.vorname || e.nachname ? ep : { vorname: '?', nachname: '' }, true) + '<div><strong>' + esc((e.vorname + ' ' + e.nachname).trim() || 'Vorname Nachname') + '</strong><span class="mono" id="vorschau-adresse">' + mailHtml(fa.adresse) + '</span><small>E-Mail-Adresse und Anmeldung</small></div></div>' +
         (fa.vergeben ? '<p class="hinweis achtung">' + esc(fa.basis) + ' ist schon vergeben. Deshalb schlagen wir diese Adresse vor.</p>' : '') +
         '<h3>Gehört automatisch zu</h3>' + (gruppen.length ? gruppenMarken(gruppen) : '<p class="hinweis">Erscheint, sobald du im Schritt „Zuordnung“ Unternehmen und Team gewählt hast.</p>') +
         '<h3>Programme <small>Lizenz, vergibt die IT</small> ' + wort('lizenz') + '</h3>' + (liz.length ? lizenzMarken(liz) : '<p class="hinweis">Erscheint, sobald du im Schritt „Vertrag“ die Beschäftigungsart gewählt hast.</p>') +
@@ -2202,7 +2201,7 @@
       var v = findeV(el.dataset.vid), p = v && L.person(d, v.pid); if (!v || !p) return;
       var vorlage = d.mailVorlage || KP.MAIL_VORLAGE;
       frage({ titel: 'Willkommensmail an ' + p.vorname, text: 'So geht die Mail raus. Du kannst den Text vorher anpassen.', okLabel: 'Senden',
-        inhalt: '<div class="mail-kopf"><span><b>An:</b> ' + esc(p.privatMail || 'private Adresse aus Kenjo') + '</span><span><b>Betreff:</b> Willkommen bei uns, ' + esc(p.vorname) + '</span></div>' +
+        inhalt: '<div class="mail-kopf"><span><b>An:</b> ' + (p.privatMail ? mailHtml(p.privatMail) : 'private Adresse aus Kenjo') + '</span><span><b>Betreff:</b> Willkommen bei uns, ' + esc(p.vorname) + '</span></div>' +
           '<label class="unsichtbar" for="mail-text">Text der Mail</label><textarea id="mail-text" class="mail-text" rows="12" data-vid="' + v.id + '">' + esc(L.mailText(vorlage, d, v, p)) + '</textarea>' +
           '<details class="mail-vorlage"><summary>Vorlage für alle künftigen Mails ändern</summary><p>Die Wörter in Klammern füllt Kontor für jede Person: ' + KP.MAIL_PLATZHALTER.map(function (k) { return '<code>{' + k + '}</code>'; }).join(' ') + '</p>' +
           '<label class="unsichtbar" for="mail-vorlage">Vorlage</label><textarea id="mail-vorlage" class="mail-text" rows="9">' + esc(vorlage) + '</textarea>' +

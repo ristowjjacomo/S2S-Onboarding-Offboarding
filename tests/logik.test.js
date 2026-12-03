@@ -92,11 +92,12 @@
   gleich('In 7 Tagen fällig ist diese Woche', L.lage('', '2026-12-09', H), 'bald');
   gleich('In 8 Tagen fällig ist geplant', L.lage('', '2026-12-10', H), 'geplant');
   gleich('Erledigt bleibt erledigt, auch wenn das Datum vorbei ist', L.lage('2026-11-20', '2026-11-01', H), 'erledigt');
-  gleich('Werktag bleibt', L.faelligkeit(-28, '2027-01-05', BY), { datum: '2026-12-08', soll: '2026-12-08', grund: '' });
-  gleich('Feiertag vor dem Stichtag: Werktag davor', L.faelligkeit(-3, '2026-12-28', BY), { datum: '2026-12-24', soll: '2026-12-25', grund: '1. Weihnachtstag' });
-  gleich('Samstag nach dem Stichtag: Werktag danach', L.faelligkeit(1, '2026-12-18', BY), { datum: '2026-12-21', soll: '2026-12-19', grund: 'Samstag' });
-  gleich('Am Stichtag selbst wird nichts verlegt', L.faelligkeit(0, '2026-12-12', BY), { datum: '2026-12-12', soll: '2026-12-12', grund: '' });
-  gleich('Neujahr in Wismar: zurück auf den 31.12.', L.faelligkeit(-7, '2027-01-08', MV), { datum: '2026-12-31', soll: '2027-01-01', grund: 'Neujahr' });
+  function ohneFrei(o) { var k = {}; for (var x in o) if (x !== 'frei') k[x] = o[x]; return k; }
+  gleich('Werktag bleibt', ohneFrei(L.faelligkeit(-28, '2027-01-05', BY)), { datum: '2026-12-08', soll: '2026-12-08', grund: '' });
+  gleich('Feiertag vor dem Stichtag: Werktag davor', ohneFrei(L.faelligkeit(-3, '2026-12-28', BY)), { datum: '2026-12-24', soll: '2026-12-25', grund: '1. Weihnachtstag' });
+  gleich('Samstag nach dem Stichtag: Werktag danach', ohneFrei(L.faelligkeit(1, '2026-12-18', BY)), { datum: '2026-12-21', soll: '2026-12-19', grund: 'Samstag' });
+  gleich('Am Stichtag selbst wird nichts verlegt', ohneFrei(L.faelligkeit(0, '2026-12-12', BY)), { datum: '2026-12-12', soll: '2026-12-12', grund: '' });
+  gleich('Neujahr in Wismar: zurück auf den 31.12.', ohneFrei(L.faelligkeit(-7, '2027-01-08', MV)), { datum: '2026-12-31', soll: '2027-01-01', grund: 'Neujahr' });
   gleich('Rückmeldung zur Probezeit 14 Tage vor dem Ende', L.faelligkeit('probezeit', '2027-01-01', { land: 'Germany', modell: 'Hybrid', buero: 'Fürth', probezeit: 6 }).datum, '2027-06-16');
   gleich('Text „3 Tage vorher“', L.wannText(-3), '3 Tage vorher');
   gleich('Text „1 Tag danach“', L.wannText(1), '1 Tag danach');
@@ -916,6 +917,14 @@
     wahr('Bei jeder Woche keine solche Erinnerung', plan('woche').indexOf('schulForm') < 0);
     wahr('Die Erinnerung zur Anmeldung bleibt immer', plan('block').indexOf('berufsschule') >= 0);
   })();
+
+  gruppe('Feedback 10: Verschobene Termine richtig begründen');
+  var fr = L.freieTage('2026-12-25', '2026-12-28', 'BY');
+  gleich('Vom 25.12. auf Montag: drei freie Tage', fr.map(function (x) { return x.tag; }).join(' '), '2026-12-25 2026-12-26 2026-12-27');
+  gleich('Satz nennt auch den 26.12.', L.verlegtSatz({ soll: '2026-12-25', faellig: '2026-12-28', grund: '1. Weihnachtstag', frei: fr }), 'verschoben, weil 25.12. (1. Weihnachtstag), 26.12. (2. Weihnachtstag) und 27.12. (Sonntag) frei sind');
+  gleich('Ein einzelner Feiertag', L.verlegtSatz({ soll: '2027-01-06', faellig: '2027-01-07', grund: 'Heilige Drei Könige', frei: L.freieTage('2027-01-06', '2027-01-07', 'BY') }), 'verschoben, weil der 06.01. ein Feiertag (Heilige Drei Könige) ist');
+  gleich('Vorgezogen über das Wochenende', L.verlegtSatz({ soll: '2026-12-13', faellig: '2026-12-11', grund: 'Sonntag', frei: L.freieTage('2026-12-13', '2026-12-11', 'BY') }), 'vorgezogen, weil 12.12. (Samstag) und 13.12. (Sonntag) frei sind');
+  gleich('Ältere Daten ohne Liste gehen weiter', L.verlegtSatz({ soll: '2026-12-12', faellig: '2026-12-11', grund: 'Samstag' }), 'vorgezogen, weil der 12.12. ein Samstag ist');
 
   gruppe('Speicher');
   (function () {

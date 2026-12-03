@@ -312,8 +312,23 @@ KP.logik = (function () {
      (ein Konto darf nicht gesperrt werden, bevor der letzte Arbeitstag vorbei ist). Schritte am Bezugstag selbst bleiben.
      Bezugstag ist der Stichtag des Vorgangs. Mit ab = 'probezeit' ist es das Ende der Probezeit, mit ab = 'meldung' der Tag der Meldung. */
   function verlegt(soll, davor, reg) {
-    var grund = freierTag(soll, reg);
-    return { datum: grund ? (davor ? werktagDavor(soll, reg) : werktagDanach(soll, reg)) : soll, soll: soll, grund: grund };
+    var grund = freierTag(soll, reg), datum = grund ? (davor ? werktagDavor(soll, reg) : werktagDanach(soll, reg)) : soll;
+    return { datum: datum, soll: soll, grund: grund, frei: freieTage(soll, datum, reg) };
+  }
+  /* Alle freien Tage zwischen dem rechnerischen und dem verlegten Termin, damit der Hinweis stimmt:
+     Fällt ein Schritt auf den 25.12., ist auch der 26.12. frei, und das gehört in den Satz. */
+  function freieTage(soll, datum, reg) {
+    var r = [], t = soll, schritt = datum < soll ? -1 : 1;
+    while (t !== datum && r.length < 10) { r.push({ tag: t, grund: feiertag(t, reg) || wochenende(t) }); t = plusTage(t, schritt); }
+    return schritt < 0 ? r.reverse() : r;
+  }
+  /* Kurzer Satz für den Zeitplan: „verschoben, weil der 25.12. (1. Weihnachtstag) und der 26.12. (2. Weihnachtstag) frei sind“. */
+  function verlegtSatz(t) {
+    var frei = t.frei && t.frei.length ? t.frei : [{ tag: t.soll, grund: t.grund }], wort = t.faellig < t.soll ? 'vorgezogen' : 'verschoben';
+    var tag = function (x) { return x.tag.slice(8) + '.' + x.tag.slice(5, 7) + '.'; };
+    if (frei.length === 1) { var w = frei[0].grund === 'Samstag' || frei[0].grund === 'Sonntag'; return wort + ', weil der ' + tag(frei[0]) + ' ein ' + (w ? frei[0].grund : 'Feiertag (' + frei[0].grund + ')') + ' ist'; }
+    var teile = frei.map(function (x) { return tag(x) + ' (' + x.grund + ')'; });
+    return wort + ', weil ' + teile.slice(0, -1).join(', ') + ' und ' + teile[teile.length - 1] + ' frei sind';
   }
   function faelligkeit(tageOffset, stichtag, p) {
     var reg = region(p);
@@ -401,7 +416,7 @@ KP.logik = (function () {
       if (t.key === 'kuendigung' && v.d.austrittArt === 'Aufhebungsvertrag') text = 'Aufhebungsvertrag von beiden Seiten auf Papier unterschreiben';
       var erledigt = (v.done || {})[t.key] || '';
       return { key: t.key, text: text, wer: t.wer, wo: t.wo, hilfe: t.hilfe || '', pflicht: t.pflicht || '', phase: keys.indexOf(t.phase) >= 0 ? t.phase : letzte,
-        faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll && !f.gekappt, grund: f.grund, frist: f.frist || '',
+        faellig: f.datum, soll: f.soll, verlegt: f.datum !== f.soll && !f.gekappt, grund: f.grund, frei: f.frei || [], frist: f.frist || '',
         erledigt: erledigt, lage: lage(erledigt, f.datum, heute), eigen: eigenFuer(d, t.wer, v, p, t.key), nr: i };
     }).sort(function (a, b) { return a.faellig < b.faellig ? -1 : a.faellig > b.faellig ? 1 : a.nr - b.nr; });
   }
@@ -636,7 +651,7 @@ KP.logik = (function () {
     return t.slice(0, 2) + '.' + t.slice(2, 4) + '.' + t.slice(4);
   }
 
-  return { gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
+  return { freieTage: freieTage, verlegtSatz: verlegtSatz, gueltig: gueltig, plusTage: plusTage, plusMonate: plusMonate, abstand: abstand, tage: tage, de: de, kurz: kurz, lang: lang, wochenende: wochenende, tagZahl: tagZahl, monat: monat, relativ: relativ,
     ostern: ostern, feiertag: feiertag, feiertagOrte: feiertagOrte, freierTag: freierTag, werktag: werktag, werktagDavor: werktagDavor, werktagDanach: werktagDanach, region: region,
     probezeitEnde: probezeitEnde, planEnde: planEnde, planVerlaengert: planVerlaengert,
     fristen: fristen, fristFuer: fristFuer, semester: semester, imma: imma, immaVerlaengert: immaVerlaengert, PHASEN: PHASEN, gemeldet: gemeldet, phasen: phasen, phaseJetzt: phaseJetzt, termin: termin, passt: passt, DOMAIN: DOMAIN,
