@@ -23,7 +23,7 @@ Der Prototyp ist die Vorlage für Abläufe, Texte, Regeln und Aussehen. Er ist k
 | `js/speicher.js` | Die eine Stelle, an der gelesen und geschrieben wird. Vier Einträge, tauschbarer Adapter. | Zeigt, welche Daten es gibt. Wird durch die Anbindung ersetzt, siehe Kapitel 4. |
 | `js/app.js` | Oberfläche: Seiten, Formulare, Klicks, Seitenwechsel über die Adresse. | Wird in der Technik von Kontor neu gebaut. Texte, Reihenfolge und Verhalten sind die Vorgabe. |
 | `css/style.css` | Gestaltung, hell und dunkel über Farbvariablen. | Farben und Abstände als Vorgabe. Kontor hat eigene Bausteine. |
-| `tests/logik.test.html` | 614 Tests für Logik, Regeln und Speicher, laufen im Browser. | Sind die Abnahmeprüfung für die übernommene Logik. |
+| `tests/logik.test.html` | 620 Tests für Logik, Regeln und Speicher, laufen im Browser. | Sind die Abnahmeprüfung für die übernommene Logik. |
 | `tests/ablauf/` | Ablauf-Tests, steuern Chrome von außen. | Beschreiben das erwartete Verhalten der Oberfläche Schritt für Schritt. |
 
 ## 3. Die Daten und woher sie in Kontor kommen

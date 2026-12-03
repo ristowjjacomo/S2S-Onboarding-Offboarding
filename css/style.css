@@ -1398,3 +1398,29 @@ button, input, select, textarea, optgroup, option { font-family: inherit; }
 
 /* Feiertage, die nur an einzelnen Standorten gelten, brauchen zwei Zeilen. */
 .kal-frei { white-space: normal; line-height: 1.3; }
+
+/* Feld in einer Rückfrage, zum Beispiel der Grund beim Zurückgeben. */
+.modal-feld { margin-top: 14px; text-align: left; }
+.modal-feld .feld-hinweis { margin-top: 6px; font-size: 13px; color: var(--leise); }
+
+/* ---------- Nach dem Durchgang mit Testpersonen am Handy ---------- */
+input { text-overflow: ellipsis; }
+.reiter { scrollbar-width: none; }
+.reiter::-webkit-scrollbar { display: none; }
+.stufen { scroll-margin-top: 76px; }
+@media (max-width: 640px) {
+  /* Der Prototyp-Kasten bleibt klein: Marke und Auswahl, die Erklärung steht hinter „Mehr dazu“ am Rechner. */
+  .sicht-innen { padding: 6px 10px; gap: 6px 8px; }
+  .sicht-text { display: none; }
+  .sicht select { flex: 1 1 130px; min-width: 0; }
+  /* Fuß des Formulars: zwei Zeilen statt drei. */
+  .formular .form-fuss { padding: 8px 16px 10px; gap: 6px 10px; }
+  .form-fuss .btn.still { flex: 1 1 auto; order: -2; min-height: 36px; padding: 4px 0; justify-content: flex-start; }
+  .form-fuss .form-stand { order: -1; flex: 0 1 auto; text-align: right; font-size: 13px; }
+  body.mit-formfuss .toast-ort { bottom: 124px; }
+  /* Der Name des offenen Schritts bricht um, statt abgeschnitten zu werden. Wie viel fehlt, steht im Schritt selbst. */
+  .stufe.jetzt { flex: 1 1 0; min-width: 0; }
+  .stufe.jetzt .stufe-text { overflow: visible; }
+  .stufe.jetzt .stufe-text > :not(small) { white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.2; text-align: left; }
+  .stufe.jetzt .stufe-text small { display: none; }
+}

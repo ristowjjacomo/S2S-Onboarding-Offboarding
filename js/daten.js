@@ -278,7 +278,7 @@ KP.vorlagenStandard = function () {
       T('teams', 'pre', 'Teams und Kanäle freigeben', 'IT', -5, 'Kontor', '', 'Die Person sieht ab dem ersten Tag die richtigen Teams-Kanäle.'),
       T('einrichten', 'pre', 'Gerät einrichten', 'Hardware', -5, 'Geräte', 'geraet', 'Programme aufspielen und alles startklar machen. Der Schritt wird grün, sobald das Gerät unter „Geräte“ als eingerichtet markiert ist.'),
       T('versand', 'pre', 'Gerät nach Hause schicken', 'Hardware', -5, 'Geräte', 'homeoffice', 'Im Homeoffice muss das Gerät vor dem ersten Tag ankommen. Die Adresse steht in Kenjo. In der Geräteliste steht es dann als „Unterwegs“.'),
-      T('plan', 'pre', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student', 'Der Plan zeigt, dass die 20 Stunden pro Woche eingehalten werden. Er gilt drei Monate.'),
+      T('plan', 'pre', 'Arbeitsplan im Time Tracking hinterlegen', 'Personal', -3, 'Time Tracking', 'student', 'Der Plan zeigt, dass es in der Vorlesungszeit bei höchstens 20 Stunden pro Woche bleibt. Er gilt drei Monate.'),
       T('willkommen', 'pre', 'Willkommensmail an die private Adresse', 'Personal', -3, 'Outlook', '', 'Wann, wo, bei wem: Das nimmt die Aufregung vor dem ersten Tag. Mit „Mail ansehen“ passt du den Text an.'),
       T('ersterTag', 'tag1', 'Begrüßung am ersten Tag', 'Team', 0, 'Im Team', '', 'Arbeitsplatz zeigen, Team vorstellen, Gerät übergeben.'),
       T('mfa', 'tag1', 'Sichere Anmeldung einrichten', 'IT', 0, 'Kontor', '', 'Anmelden mit Passwort und einer Bestätigung am Handy.'),
@@ -327,7 +327,7 @@ KP.vorlagenStandard = function () {
     ],
     Wechsel: [
       T('vertrag', 'vor', 'Änderung schriftlich festhalten', 'Personal', -14, 'Kenjo', '', 'Ein kurzer Zusatz zum Vertrag, von beiden unterschrieben. Reicht eine Anweisung, genügt eine Mitteilung.', { pflicht: 'aenderung', frist: 'aenderung' }),
-      T('info', 'vor', 'Person und beide Teams informieren', 'Personal', -7, 'Outlook', '', 'Damit niemand vom Wechsel überrascht wird und die Übergabe geplant werden kann.'),
+      T('info', 'vor', 'Person und betroffene Teams informieren', 'Personal', -7, 'Outlook', '', 'Damit niemand vom Wechsel überrascht wird und die Übergabe geplant werden kann.'),
       T('lohn', 'vor', 'Lohn und Buchhaltung Bescheid geben', 'Personal', -7, 'Outlook', '', 'Nötig, wenn sich Unternehmen, Kostenstelle, Beschäftigungsart, Stunden oder Gehalt ändern.'),
       T('uebernahme', 'vor', 'Arbeitsvertrag für die Zeit nach der Ausbildung schließen', 'Personal', -14, 'Kenjo', 'xUebernahme', 'Arbeitet die Person nach der bestandenen Prüfung einfach weiter, gilt sie als unbefristet angestellt. Besser ist ein Vertrag, der vorher steht.', { pflicht: 'uebernahme' }),
       T('kammerEnde', 'vor', 'Ende der Ausbildung an die Kammer melden', 'Personal', -7, 'Outlook', 'xUebernahme', 'Die Ausbildung endet mit dem Bestehen der Abschlussprüfung, auch wenn im Vertrag ein späteres Datum steht.'),

@@ -163,7 +163,10 @@ pruef('Karte zeigt „Geprüft und freigegeben“', 'Geprüft und freigegeben' i
 klick('#toast button', 'Rückgängig'); w(0.5)
 pruef('Rückgängig nimmt die Freigabe zurück', not daten("d.fragebogen[2].geprueft") and not daten("!!d.vorgaenge.filter(function(v){return v.pid===2})[0].done.fbPruefen") and da('[data-akt=fbFreigeben]'), toast())
 # Zurückgeben
-klick('[data-akt=fbZurueck]'); klick('.modal .primaer'); w(0.5)
+klick('[data-akt=fbZurueck]'); klick('.modal .primaer'); w(0.3)
+pruef('Zurückgeben ohne Grund geht nicht, die Rückfrage sagt warum', da('.modal') and 'was nicht stimmt' in modal() and bool(daten("d.fragebogen[2].eingereicht")), modal())
+tippe('#fb-grund', 'Bitte prüfe die Hausnummer.'); klick('.modal .primaer'); w(0.5)
+pruef('Zurückgeben mit Grund: Der Grund ist gespeichert', daten("d.fragebogen[2].zurueckGrund") == 'Bitte prüfe die Hausnummer.', daten("d.fragebogen[2].zurueckGrund"))
 pruef('Zurückgegeben: Stand und Verlauf', 'Zur Korrektur zurückgegeben' in text('#fragebogen') and not daten("d.fragebogen[2].eingereicht"), text('#fragebogen')[:200])
 als('Neu', 2)
 pruef('Die neue Person sieht den Hinweis und kann wieder bearbeiten', 'zurückgegeben' in text('.meldung.warn') and da('.fb-form'), text('.meldung.warn'))
