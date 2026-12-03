@@ -88,7 +88,7 @@
   function hole(key) { return SP.holen(key); }
   function lege(key, wert) { SP.legen(key, wert); }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 9 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; if (!x.stellen) { var bsp = KP.beispieldaten(); x.stellen = bsp.stellen; x.bewerbungen = bsp.bewerbungen; } return x; } } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 10 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; if (!x.stellen) { var bsp = KP.beispieldaten(); x.stellen = bsp.stellen; x.bewerbungen = bsp.bewerbungen; } return x; } } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -108,10 +108,10 @@
       tageZahl: 5, verteilung: 'frei', tage: [], jeTagAn: false, jeTag: {}, urlaub: 30, beruf: '', dauer: 36, schultage: [], schulForm: '', schulTageZahl: 0, blockWochen: '', blockStart: '', jeTagEigen: false, praktikumArt: '', schule: '', schulKontakt: '',
       unternehmen: '', team: '', position: '', chef: 0, land: 'Germany', modell: '', buero: '', bueroGrund: '', bueroEigen: false,
       geraet: 'Laptop Windows', zubehoer: { 'Monitor': true, 'Headset': true, 'Dockingstation': false, 'Maus und Tastatur': true }, software: '',
-      buddy: 0, startZeit: '09:00', notiz: '', doppeltOk: false };
+      buddy: 0, startZeit: '09:00', notiz: '', doppeltOk: false, vertraulich: false };
   }
-  function leerA() { return { step: 1, pid: 0, datum: '', austrittArt: '', postfach: 'shared', zugriff: 0, dateien: 0, notiz: true, rueckgabe: 'Büro', geraete: {} }; }
-  function leerX() { return { pid: 0, datum: '', neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '', bueroGrund: '', art: '', stunden: 0, tageZahl: 0 } }; }
+  function leerA() { return { step: 1, pid: 0, datum: '', austrittArt: '', bekannt: 'vertraulich', bekanntAm: '', geplant: '', tl: false, admin: false, postfach: 'shared', zugriff: 0, dateien: 0, notiz: true, rueckgabe: 'Büro', geraete: {} }; }
+  function leerX() { return { pid: 0, datum: '', gehalt: false, vertraulich: false, neu: { unternehmen: '', team: '', position: '', chef: 0, modell: '', buero: '', bueroGrund: '', art: '', stunden: 0, tageZahl: 0 } }; }
   function leerG() { return { id: '', art: 'Laptop', modell: '', sn: '', pid: 0, versuch: false }; }
   function neuUi() {
     return { vFilter: 'Offen', vSuche: '', vTab: 'zeitplan', vWer: 'Alle', pFilter: 'Alle', pSuche: '', gFilter: 'Alle', gSuche: '', gNeu: null, clTab: 'Eintritt', hFilter: 'alle', vPflicht: false, zu: {}, druck: false, kSicht: (window.innerWidth || 1200) < 760 ? 'woche' : 'monat', kTag: HEUTE, kNur: 'alle', kErledigt: false, jFilter: 'alle', jSpaeter: false,
@@ -188,7 +188,7 @@
     Personal: 'Du planst und behältst den Überblick. Konten, Programme und Zugänge richtet die IT ein.',
     Geschaeftsfuehrung: 'Du siehst alle Vorgänge und den Stand. Abhaken und Melden macht die Personalabteilung.',
     Admin: 'Du machst die Personalarbeit für ein Unternehmen und siehst nur dessen Personen, Vorgänge und Geräte.',
-    Mitarbeitende: 'Du siehst dein eigenes Stammdatenblatt. Fragen beantwortet die Personalabteilung.',
+    Mitarbeitende: 'Du siehst dein eigenes Stammdatenblatt und wer neu anfängt oder geht, sobald es bekannt ist. Fragen beantwortet die Personalabteilung.',
     IT: 'Du richtest Konten, Programme und Zugänge ein. Geplant und gemeldet wird in der Personalabteilung.',
     Hardware: 'Du bestellst Geräte, richtest sie ein und nimmst sie am Ende zurück.',
     Lohn: 'Du meldest an und ab und stellst die Papiere aus.',
@@ -689,7 +689,7 @@
     if (r === 'Teamleitung' && !le.some(function (p) { return p.id === pid; })) {
       /* Vorschlag: die Leitung, in deren Team gerade am meisten läuft. */
       var beste = le.map(function (p) {
-        var n = 0; d.vorgaenge.forEach(function (v) { var vp = L.person(d, v.pid); if (!L.imTeam(v, vp, p.id)) return; n += L.stand(d, v).offen > 0 ? 1 : 0; L.aufgaben(d, v).forEach(function (t) { if (t.wer === 'Team' && !t.erledigt && L.tage(t.faellig) <= 14) n += 10; }); });
+        var n = 0; d.vorgaenge.forEach(function (v) { var vp = L.person(d, v.pid); if (L.vertraulich(v) || !L.imTeam(v, vp, p.id)) return; n += L.stand(d, v).offen > 0 ? 1 : 0; L.aufgaben(d, v).forEach(function (t) { if (t.wer === 'Team' && !t.erledigt && L.tage(t.faellig) <= 14) n += 10; }); });
         return [n, p.id];
       }).sort(function (a, b) { return b[0] - a[0]; })[0];
       pid = beste ? beste[1] : 0;
@@ -734,7 +734,7 @@
     var treffer = [];
     d.personen.forEach(function (p) {
       if (L.darfPerson(d, p) && (p.vorname + ' ' + p.nachname + ' ' + p.team + ' ' + p.position + ' ' + p.unternehmen).toLowerCase().indexOf(q) >= 0)
-        treffer.push('<a href="#/person/' + p.id + '">' + avatar(p) + '<span class="tr-text"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span><span class="tr-art">Person</span></a>');
+        treffer.push('<a href="#/person/' + p.id + '">' + avatar(p) + '<span class="tr-text"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span>' + personGeheim(p) + '<span class="tr-art">Person</span></a>');
     });
     sichtbareEntwuerfe().forEach(function (n) {
       var st = entwurfStand(n);
@@ -754,7 +754,7 @@
     }
     d.geraete.forEach(function (g) {
       if (darfSeite('geraete') && L.darfGeraet(d, g) && (g.art + ' ' + g.modell + ' ' + g.sn).toLowerCase().indexOf(q) >= 0)
-        treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn === 'wird vergeben' ? L.name(d, g.pid) : g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.name(d, g.pid) : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
+        treffer.push('<a href="#/geraete?suche=' + encodeURIComponent(g.sn === 'wird vergeben' ? L.personName(d, g.pid) : g.sn) + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span><span class="tr-text"><strong>' + esc(g.art + ' ' + g.modell) + '</strong><span>' + esc(g.sn + ' · ' + (g.pid ? L.personName(d, g.pid) || 'für einen Eintritt reserviert' : 'Lager')) + '</span></span><span class="tr-art">Gerät</span></a>');
     });
     box.innerHTML = treffer.length ? treffer.slice(0, 8).join('') : '<p class="tr-leer">Nichts gefunden. Versuche es mit einem Namen, einem Team oder einer Seriennummer.</p>';
     box.hidden = false;
@@ -801,7 +801,7 @@
     var zz = L.zahlen(d), ueberAlle = zz.mitUeber;
     var si = rolle(), pers = si.rolle === 'Personal', tl = si.rolle === 'Teamleitung';
     var kommend = d.vorgaenge.filter(function (v) { return L.darfSehen(d, v) && L.stand(d, v).offen > 0; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
-    var plaene = d.personen.filter(function (p) { return p.typ === 'Werkstudent' && p.planBis && !p.austritt; }).sort(function (a, b) { return a.planBis < b.planBis ? -1 : 1; });
+    var plaene = d.personen.filter(function (p) { return p.typ === 'Werkstudent' && p.planBis && !L.austrittVon(d, p) && L.darfPerson(d, p); }).sort(function (a, b) { return a.planBis < b.planBis ? -1 : 1; });
 
     /* Der Satz, der in 5 Sekunden sagt, was heute los ist. */
     var titel, unter;
@@ -830,7 +830,7 @@
         : (tage > 0 ? 'wechselt ' + L.relativ(v.datum) : (tage === 0 ? 'wechselt heute' : 'hat am ' + L.de(v.datum) + ' gewechselt'));
       var art = v.art === 'Eintritt' ? (v.datum > HEUTE ? ['Kommt bald', 'akzent'] : ['Neu im Team', 'ok']) : (v.art === 'Austritt' ? ['Geht', 'warn'] : ['Wechselt', 'info']);
       return '<li data-key="k' + v.id + '"><a class="mensch" href="#/vorgang/' + v.id + '">' + avatar(p, 'mittel') +
-        '<span class="mensch-text"><span class="mensch-art m-' + art[1] + '">' + art[0] + '</span><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span class="mensch-wann">' + wann + (tage > 0 ? ' · ' + L.kurz(v.datum) : '') + '</span>' +
+        '<span class="mensch-text"><span class="mensch-art m-' + art[1] + '">' + art[0] + '</span>' + geheimMarke(v, true) + '<strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span class="mensch-wann">' + wann + (tage > 0 ? ' · ' + L.kurz(v.datum) : '') + '</span>' +
         '<span class="mensch-unter">' + esc(p.position) + '</span>' + phaseMarke(v, p, true) +
         '<span class="termin-stand">' + balken(st) + '<span>' + st.fertig + ' von ' + st.gesamt + '</span>' + (st.ueber ? '<span class="rot">' + st.ueber + ' überfällig</span>' : '') + '</span></span></a></li>';
     }
@@ -839,7 +839,7 @@
     var ents = sichtbareEntwuerfe();
     if (ents.length) kpis.push([ents.length === 1 ? 'Entwurf' : 'Entwürfe', ents.length, '#/vorgaenge?filter=Entw%C3%BCrfe', 'entwurf']);
 
-    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? fbHinweis() + einkaufHinweis() : '') +
+    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? geheimHinweise() + fbHinweis() + einkaufHinweis() : '') +
       '<div class="ueb-raster"><div class="ueb-links">' +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
@@ -916,7 +916,7 @@
         var p = L.person(d, v.pid), st = L.stand(d, v), n = st.naechste;
         return '<li data-key="v' + v.id + '"><a class="zeile vorgang-zeile" href="#/vorgang/' + v.id + '">' + avatar(p) +
           '<span class="z-haupt"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position + ' · ' + p.team) + '</span></span>' +
-          '<span class="z-art">' + pille(v.art) + '<span class="z-datum">' + L.de(v.datum) + ' · ' + L.relativ(v.datum) + '</span>' + (st.offen ? phaseMarke(v, p) : '') + '</span>' +
+          '<span class="z-art">' + pille(v.art) + geheimMarke(v, true) + '<span class="z-datum">' + L.de(v.datum) + ' · ' + L.relativ(v.datum) + '</span>' + (st.offen ? phaseMarke(v, p) : '') + '</span>' +
           '<span class="z-naechste"><span class="z-klein">Als Nächstes</span>' + (n ? '<span>' + esc(n.text) + '</span><span class="z-klein">' + werKurz(n.wer, n.eigen) + ' · ' + L.relativ(n.faellig) + '</span>' : '<span class="gruen">' + icon('haken') + 'Alles erledigt</span>') + '</span>' +
           '<span class="z-stand">' + balken(st) + '<span>' + st.fertig + ' von ' + st.gesamt + '</span>' + (st.ueber ? '<span class="rot">' + st.ueber + ' überfällig</span>' : '') + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
       }).join('') + '</ul>' : '<div class="karte">' + leer('liste', leerSatz, leerKnopf) + '</div>');
@@ -934,9 +934,11 @@
     var kurzText = x.art === 'tag' ? x.vorname + ': ' + (x.text === 'Wechsel' ? x.text : x.text.charAt(0).toLowerCase() + x.text.slice(1)) : x.vorname + ' · ' + x.text;
     var voll = x.name + ', ' + x.vorgang + ': ' + x.text + (x.art !== 'tag' ? ' (' + (x.erledigt ? 'erledigt' : LAGE[x.lage].toLowerCase()) + ', ' + WER_LANG[x.wer] + ')' : '');
     var ziel = x.art === 'jahr' ? '#/wiederkehrend' : '#/vorgang/' + x.vid;
-    if (!lang) return '<a class="kal-eintrag ' + ton + '" href="' + ziel + '" title="' + esc(voll) + '"><span class="unsichtbar">' + L.de(x.datum) + ': </span>' + esc(kurzText) + '</a>';
+    var gv = x.vid ? findeV(x.vid) : null, geheim = !!gv && L.vertraulich(gv);
+    if (geheim) voll = 'Vertraulich. ' + voll;
+    if (!lang) return '<a class="kal-eintrag ' + ton + (geheim ? ' geheim' : '') + '" href="' + ziel + '" title="' + esc(voll) + '"><span class="unsichtbar">' + L.de(x.datum) + ': ' + (geheim ? 'Vertraulich. ' : '') + '</span>' + (geheim ? icon('schloss') : '') + esc(kurzText) + '</a>';
     return '<a class="kal-zeile ' + ton + '" href="' + ziel + '">' + avatar(L.person(d, x.pid)) + '<span class="kal-zeile-text"><strong>' + esc(x.art === 'tag' ? x.text + ' von ' + x.name : x.text) + '</strong>' +
-      '<span>' + (x.art === 'tag' ? x.vorgang : esc(x.name) + ' · ' + x.vorgang + ' · ' + (x.eigen ? 'bei dir' : WER_LANG[x.wer])) + '</span></span>' + (x.art !== 'tag' ? pille(x.erledigt ? 'Erledigt' : LAGE[x.lage], x.erledigt ? 'erledigt' : x.lage) : pille(x.vorgang)) + icon('pfeil', 'weiter') + '</a>';
+      '<span>' + (x.art === 'tag' ? x.vorgang : esc(x.name) + ' · ' + x.vorgang + ' · ' + (x.eigen ? 'bei dir' : WER_LANG[x.wer])) + '</span></span>' + geheimMarke(gv, true) + (x.art !== 'tag' ? pille(x.erledigt ? 'Erledigt' : LAGE[x.lage], x.erledigt ? 'erledigt' : x.lage) : pille(x.vorgang)) + icon('pfeil', 'weiter') + '</a>';
   }
   /* ---------- Kalender: Schalter, Zeitraster, kompakt auf der Übersicht (Feedback 17) ---------- */
   /* Welche Arten abgeschaltet sind, merkt sich der Browser. */
@@ -1051,6 +1053,8 @@
   /* ---------- Seite: Vorgang ---------- */
   function sVorgang() {
     var v = findeV(route.id);
+    /* Ein vertraulicher Vorgang existiert für alle, die ihn nicht sehen dürfen, nicht. Auch nicht über den Link. */
+    if (v && !L.geheimOffen(d, v)) v = null;
     if (!v) return kopf('Diesen Vorgang gibt es nicht', 'Vielleicht hat ihn jemand zurückgenommen, oder der Link ist alt.') + '<div class="karte">' + leer('liste', 'In der Liste findest du alle Vorgänge.', '<a class="btn primaer" href="#/vorgaenge">Zu den Vorgängen</a>') + '</div>';
     if (!L.darfSehen(d, v)) return sGesperrt('Dieser Vorgang gehört zu einem anderen Team');
     var p = L.person(d, v.pid) || {}, st = L.stand(d, v), aufgAlle = L.aufgaben(d, v), aufg = aufgAlle.filter(function (t) { return L.schrittSichtbar(d, v, t); }), pers = istPersonal();
@@ -1090,6 +1094,7 @@
         (!pers ? '' : '<div class="karte-hinweis vorfuehren"><button type="button" class="schalter' + (ui.demo ? ' an' : '') + '" role="switch" aria-checked="' + ui.demo + '" aria-labelledby="demo-text" data-akt="umschalten" data-pfad="demo"><span></span></button><span id="demo-text"><strong>Zum Ausprobieren:</strong> Schritte von IT, Hardware und Lohn selbst erledigen. Im echten Kontor haken sie ihre Schritte selbst ab.</span></div>') + '</section>';
     } else if (ui.vTab === 'angaben') {
       var z = [[tagWort.replace(' zum', ' am'), L.de(v.datum) + ' (' + L.relativ(v.datum) + ')']];
+      if (v.vertraulich && (istPersonal() || rolle().rolle === 'Geschaeftsfuehrung')) z.push(['Bekannt', L.vertraulich(v) ? 'noch vertraulich' + (v.vertraulich.geplant ? ', Bekanntgabe geplant am ' + L.de(v.vertraulich.geplant) : '') : 'seit ' + L.de(v.vertraulich.bekannt) + (v.vertraulich.freigabe ? ', freigegeben von ' + v.vertraulich.freigabe.name : '')]);
       if (v.art === 'Wechsel') {
         innen = '<section class="karte polster"><h2>Was sich ändert</h2>' + aenderungsListe((v.d.aenderungen || []).map(function (a) { return { feld: a[0], alt: a[1], neu: a[2] }; })) + dl(z) + '</section>';
       } else {
@@ -1116,10 +1121,11 @@
     var phW = route.q.get('phase'), auswahl = (ui.vWer === 'Alle' ? 'alle Schritte' : 'Schritte für ' + WER_LANG[ui.vWer]) + (ui.vPflicht ? ', nur Pflichtschritte' : '') + (phW && phW !== 'alle' && ui.vTab === 'zeitplan' && typeof phName === 'string' && phName ? ', Phase ' + phName : '');
     return '<a class="zurueck" href="#/vorgaenge">' + icon('zurueck') + 'Alle Vorgänge</a>' +
       '<div class="druck-kopf nur-druck"><strong>Checkliste: ' + v.art + ' von ' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + tagWort + ' ' + L.de(v.datum) + ' · ' + esc(p.position + ' · ' + p.team) + '</span><span>Stand ' + L.de(HEUTE) + ' · ' + st.fertig + ' von ' + st.gesamt + ' erledigt · Auswahl: ' + auswahl + '</span></div>' +
-      '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(p.vorname + ' ' + p.nachname) + '</h1>' + pille(v.art) + '</div>' +
+      '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(p.vorname + ' ' + p.nachname) + '</h1>' + pille(v.art) + geheimMarke(v) + '</div>' +
         '<p class="unter">' + tagWort + ' ' + L.kurz(v.datum) + ' (' + L.relativ(v.datum) + ') · ' + esc(p.position + ' · ' + p.team) + '</p>' + (st.offen ? '<p class="held-phase">' + phaseMarke(v, p) + '</p>' : '') +
         '<div class="held-knoepfe">' + (v.art === 'Eintritt' && pers && !v.abgesagt && v.datum > HEUTE ? '<button type="button" class="btn still klein" data-akt="absagen" data-vid="' + v.id + '">' + icon('x') + 'Eintritt absagen</button>' : '') + (L.darfPerson(d, p) ? '<a class="btn sekundaer klein" href="#/person/' + p.id + '">' + icon('personen') + 'Stammdatenblatt</a>' : '') + '<button type="button" class="btn sekundaer klein" data-akt="drucken" title="Im Druckfenster kannst du auch „Als PDF speichern“ wählen.">' + icon('drucker') + 'Drucken oder als PDF speichern</button></div></div></div>' +
         '<div class="ring" id="ring" role="img" aria-label="' + st.fertig + ' von ' + st.gesamt + ' Schritten erledigt"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="ring-bahn"/><circle cx="32" cy="32" r="26" class="ring-wert' + (st.offen === 0 ? ' voll' : '') + '" stroke-dasharray="' + umfang.toFixed(1) + '" stroke-dashoffset="' + (umfang * (1 - st.prozent / 100)).toFixed(1) + '"/></svg><span class="ring-text"><b>' + st.fertig + '</b>von ' + st.gesamt + '</span></div></section>' +
+      geheimKasten(v, p) +
       (ui.neuV === v.id ? '<div class="meldung ok einblenden">' + icon('haken') + '<span><strong>' + (v.art === 'Eintritt' ? 'Angelegt' : 'Gemeldet') + '.</strong> Der Zeitplan läuft, und alle Beteiligten sehen ihre Schritte.' + (eigene ? ' Als Nächstes bist du dran: „' + esc(eigene.text) + '“ (fällig ' + L.de(eigene.faellig) + ').' : '') + '</span></div>' : '') +
       (st.offen === 0 ? '<div class="meldung ok">' + icon('haken') + '<span>Alles erledigt. Dieser Vorgang ist abgeschlossen.</span></div>' : '') +
       (st.ueber ? '<div class="meldung err">' + icon('warn') + '<span>' + (st.ueber === 1 ? '1 Schritt ist' : st.ueber + ' Schritte sind') + ' überfällig. Du findest ' + (st.ueber === 1 ? 'ihn' : 'sie') + ' rot markiert im Zeitplan.</span></div>' : '') +
@@ -1152,13 +1158,26 @@
           '<span class="z-haupt"><strong>' + esc(p.vorname + ' ' + p.nachname) + '</strong><span>' + esc(p.position) + '</span></span>' +
           '<span class="z-zwei"><span>' + esc(p.team) + '</span><span class="z-klein">' + esc(p.unternehmen) + '</span></span>' +
           '<span class="z-zwei"><span>' + esc(artText(p)) + '</span><span class="z-klein">' + esc(p.modell + ' · ' + L.bueroVon(d, p)) + '</span></span>' +
-          '<span class="z-status">' + pille(st.t, st.k) + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
+          '<span class="z-status">' + pille(st.t, st.k) + personGeheim(p) + '</span>' + icon('pfeil', 'weiter') + '</a></li>';
       }).join('') + '</ul>' : '<div class="karte">' + leer('personen', q ? 'Zu „' + esc(ui.pSuche) + '“ gibt es hier niemanden.' : 'Niemand passt zu dieser Auswahl.', q ? '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pSuche" data-wert="">Suche leeren</button>' : '<button type="button" class="btn sekundaer" data-akt="setze" data-pfad="pFilter" data-wert="Alle">Alle Personen zeigen</button>') + '</div>');
+  }
+
+  /* Was alle Mitarbeitenden sehen: wer neu anfängt und wer geht, sobald es bekannt ist (Feedback 12). */
+  function oeffentlichKarte() {
+    var l = L.oeffentlich(d), neu = l.filter(function (x) { return x.art === 'Eintritt'; }), weg = l.filter(function (x) { return x.art === 'Austritt'; });
+    var zeile = function (x) {
+      return '<li data-key="oe' + x.pid + x.art + '">' + avatar(L.person(d, x.pid)) + '<span class="z-haupt"><strong>' + esc(x.name) + '</strong><span>' + esc(x.position + ' · ' + x.team) + '</span></span><span class="z-klein">' +
+        (x.art === 'Eintritt' ? (x.datum > HEUTE ? 'fängt am ' + L.de(x.datum) + ' an' : 'ist seit ' + L.de(x.datum) + ' da') : (x.datum >= HEUTE ? 'letzter Tag am ' + L.de(x.datum) : 'seit ' + L.de(x.datum) + ' nicht mehr da')) + '</span></li>';
+    };
+    return '<section class="karte polster" id="oeffentlich"><h2>Wer kommt, wer geht</h2><p class="unter">Was alle bei uns wissen dürfen. Ein Abschied steht hier erst, wenn er bekannt gegeben ist.</p><div class="oe-spalten">' +
+      '<div><h3>Neu bei uns</h3>' + (neu.length ? '<ul class="oe-liste">' + neu.map(zeile).join('') + '</ul>' : '<p class="hinweis">Gerade fängt niemand neu an.</p>') + '</div>' +
+      '<div><h3>Abschied</h3>' + (weg.length ? '<ul class="oe-liste">' + weg.map(zeile).join('') + '</ul>' : '<p class="hinweis">Gerade verlässt uns niemand.</p>') + '</div></div></section>';
   }
 
   /* ---------- Seite: Stammdatenblatt ---------- */
   function sPerson() {
     var p = L.person(d, route.id);
+    if (p && L.verborgen(d, p, 'Eintritt')) p = null;
     if (!p) return kopf('Diese Person gibt es hier nicht', 'Vielleicht ist der Link alt.') + '<div class="karte">' + leer('personen', 'In der Liste findest du alle Personen.', '<a class="btn primaer" href="#/personen">Zu den Personen</a>') + '</div>';
     if (!L.darfPerson(d, p)) return sGesperrt('Diese Person gehört zu einem anderen Team');
     var st = L.status(d, p), name = p.vorname + ' ' + p.nachname;
@@ -1173,15 +1192,16 @@
     else if (st.k === 'aktiv') knoepfe = '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a><a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     else if (st.k === 'wechselt') knoepfe = '<a class="btn sekundaer" href="#/austritt?person=' + p.id + '">' + icon('austritt') + 'Austritt melden</a>';
     return '<a class="zurueck" href="#/personen">' + icon('zurueck') + 'Alle Personen</a>' +
-      '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(name) + '</h1>' + pille(st.t, st.k) + '</div>' +
+      '<section class="held"><div class="held-links">' + avatar(p, true) + '<div><div class="held-zeile"><h1>' + esc(name) + '</h1>' + pille(st.t, st.k) + personGeheim(p) + '</div>' +
         '<p class="unter">' + esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen) + '</p><p class="mono-zeile">' + icon('mail') + '<span>' + mailHtml(L.adresse(p)) + '</span></p></div></div>' +
         (knoepfe ? '<div class="held-knoepfe rechts">' + knoepfe + '</div>' : '') + '</section>' +
       (wechsel ? '<div class="meldung info">' + icon('wechsel') + '<span>Wechsel zum ' + L.de(wechsel.datum) + ' ist gemeldet: ' + esc((wechsel.d.aenderungen || []).map(function (a) { return a[0] + ' ' + a[1] + ' → ' + a[2]; }).join(', ')) + '. Die Angaben unten ändern sich, sobald die IT den Wechsel eingetragen hat. <a href="#/vorgang/' + wechsel.id + '">Zum Vorgang</a></span></div>' : '') +
+      (rolle().rolle === 'Mitarbeitende' ? oeffentlichKarte() : '') +
       '<div class="raster blatt">' + fbKarte(p) +
         '<section class="karte polster"><h2>Stammdaten</h2>' + dl([['Vorname', p.vorname], ['Nachname', p.nachname], ['E-Mail und Anmeldung', L.adresse(p)], ['Beschäftigungsart', artText(p) + ' (Kontor-Typ ' + p.typ + ')'], zeigtAngabe('mobil') ? ['Mobilnummer', p.mobil || 'nicht angegeben'] : null, zeigtAngabe('privatMail') ? ['Private E-Mail', p.privatMail || ''] : null]) + (zeigtAngabe('mobil') && zeigtAngabe('privatMail') ? '' : '<p class="hinweis">Private Kontaktdaten sind für deine Rolle nicht sichtbar.</p>') + '</section>' +
-        '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', p.austritt ? L.de(p.austritt) : ''],
+        '<section class="karte polster"><h2>Vertrag und Arbeitszeit</h2>' + dl([['Eintritt', L.de(p.eintritt)], ['Befristung', p.befristetBis ? 'befristet bis ' + L.de(p.befristetBis) : 'unbefristet'], ['Austritt', L.austrittVon(d, p) ? L.de(L.austrittVon(d, p)) : ''],
           !zeigtAngabe('probezeit') ? null : ['Probezeit', probeEnde ? (L.tage(probeEnde) >= 0 ? p.probezeit + ' Monate, bis ' + L.de(probeEnde) : 'vorbei seit ' + L.de(probeEnde)) : 'keine oder schon vorbei'], ['Wochenstunden', R.zahlText(Number(p.stunden)) + ' Std.' + (R.artVon(p, vollzeit()) === 'teilzeit' ? ', ' + R.prozent(p.stunden, vollzeit()) + ' % von Vollzeit' : '')], ['Arbeitstage', R.verteilungText({ tageZahl: tageVon(p), verteilung: p.verteilung, tage: p.tage })],
-          R.angestellt(R.artVon(p, vollzeit())) && zeigtAngabe('urlaub') ? ['Urlaub im Jahr', R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + ', in ' + urlaubsJahr(p) + ': ' + R.urlaubText(R.urlaubImJahr({ jahr: urlaubsJahr(p), eintritt: p.eintritt, austritt: p.austritt || '', vertrag5: p.urlaub || urlaubStandard(), tageZahl: tageVon(p), geburt: p.geburt }).tage)] : null,
+          R.angestellt(R.artVon(p, vollzeit())) && zeigtAngabe('urlaub') ? ['Urlaub im Jahr', R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + ', in ' + urlaubsJahr(p) + ': ' + R.urlaubText(R.urlaubImJahr({ jahr: urlaubsJahr(p), eintritt: p.eintritt, austritt: L.austrittVon(d, p), vertrag5: p.urlaub || urlaubStandard(), tageZahl: tageVon(p), geburt: p.geburt }).tage)] : null,
           p.beruf ? ['Ausbildung', p.beruf + (p.ausbildungBis ? ', bis ' + L.de(p.ausbildungBis) : '')] : null, p.schulForm || (p.schultage && p.schultage.length) ? ['Berufsschule', schulText({ schulForm: p.schulForm || 'woche', schultage: p.schultage || [], blockWochen: p.blockWochen, blockStart: p.blockStart, schulTageZahl: (p.schultage || []).length })] : null,
           R.unter18(p.geburt, HEUTE) ? ['Jugendarbeitsschutz', 'unter 18 bis ' + L.de(L.plusTage(R.achtzehnAm(p.geburt), -1))] : null,
           ['Arbeitsplan', p.typ === 'Werkstudent' ? (p.planBis ? 'gilt bis ' + L.de(p.planBis) : 'noch keiner') : 'Standard'], ['Immatrikulation', p.typ === 'Werkstudent' ? 'Bescheinigung ' + immaText(p) : '']]) + '</section>' +
@@ -1198,7 +1218,7 @@
             '<button type="button" class="btn primaer" data-akt="zuweisen" data-pid="' + p.id + '">Ausgeben</button></div>' : '<p class="hinweis">Im Lager liegt gerade kein freies Gerät.</p><a class="btn sekundaer klein" href="#/geraete">' + icon('plus') + 'Gerät eintragen</a>') : '') + '</section>' +
         '<section class="karte polster breit"><h2>Vorgänge von ' + esc(p.vorname) + '</h2>' +
           (vorg.length ? '<ul class="liste eng">' + vorg.map(function (v) { var s = L.stand(d, v); return '<li data-key="pv' + v.id + '"><a class="zeile mini-zeile" href="#/vorgang/' + v.id + '">' + pille(v.art) + '<span class="z-datum">' + L.de(v.datum) + '</span><span class="z-stand">' + balken(s) + '<span>' + s.fertig + ' von ' + s.gesamt + ' erledigt</span></span>' + icon('pfeil', 'weiter') + '</a></li>'; }).join('') + '</ul>'
-            : leer('liste', d.vorgaenge.some(function (v) { return v.pid === p.id && L.stand(d, v).offen > 0; }) ? 'Zu ' + esc(p.vorname) + ' läuft ein Vorgang. Für deine Rolle steht darin kein Schritt.' : 'Zu ' + esc(p.vorname) + ' läuft kein Vorgang.', st.k === 'aktiv' && istPersonal() ? '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a>' : '')) + '</section>' +
+            : leer('liste', d.vorgaenge.some(function (v) { return v.pid === p.id && L.geheimOffen(d, v, p) && L.stand(d, v).offen > 0; }) ? 'Zu ' + esc(p.vorname) + ' läuft ein Vorgang. Für deine Rolle steht darin kein Schritt.' : 'Zu ' + esc(p.vorname) + ' läuft kein Vorgang.', st.k === 'aktiv' && istPersonal() ? '<a class="btn sekundaer" href="#/wechsel?person=' + p.id + '">' + icon('wechsel') + 'Wechsel melden</a>' : '')) + '</section>' +
       '</div>';
   }
 
@@ -1417,6 +1437,7 @@
         (e.befristet && e.art !== 'azubi' ? feld({ label: e.art === 'praktikum' || e.art === 'schuelerpraktikum' ? 'Letzter Tag des Praktikums' : 'Befristet bis', pfad: 'e.befristetBis', wert: e.befristetBis, typ: 'date', pflicht: true, fehler: F.befristetBis, breit: true, mehr: L.gueltig(e.eintritt) ? ' min="' + L.plusTage(e.eintritt, 1) + '"' : '', hinweis: !F.befristetBis && L.gueltig(e.befristetBis) ? 'Letzter Tag des Vertrags: ' + L.lang(e.befristetBis) + '.' : '' }) : '') +
         (!e.art || e.art === 'freelancer' || e.art === 'eor' || e.art === 'schuelerpraktikum' ? '' : wahl({ label: 'Probezeit', pfad: 'e.probezeit', wert: e.probezeit, fehler: F.probezeit, optionen: R.probezeitWahl(e.art).map(function (m) { return { w: m, t: m ? m + (m === 1 ? ' Monat' : ' Monate') : 'Keine' }; }), hinweis: (probeEnde ? 'Die Probezeit endet am ' + probeEnde + '. Drei Wochen vorher steht die Entscheidung in deinen Aufgaben.' : (e.art === 'azubi' ? 'In der Ausbildung sind 1 bis 4 Monate vorgeschrieben.' : 'Länger als 6 Monate geht nicht.')) + ' ' + wort('probezeit', 'Was bedeutet das?') })) +
         (R.angestellt(e.art) ? wahl({ label: 'Braucht die Person eine Arbeitserlaubnis?', pfad: 'e.erlaubnis', wert: e.erlaubnis, pflicht: true, fehler: F.erlaubnis, optionen: [{ w: 'nein', t: 'Nein' }, { w: 'ja', t: 'Ja' }, { w: 'offen', t: 'Weiß ich noch nicht' }], hinweis: 'Bei „Ja“ oder „Weiß ich noch nicht“ kommt ein Schritt zum Prüfen in den Zeitplan.' }) : '') +
+        '<div class="feld breit geheim-schalter-feld">' + schalterZeile('e.vertraulich', e.vertraulich, 'Vertraulich bis zur Unterschrift', 'Zum Beispiel bei Führungspositionen. Dann sehen den Eintritt nur Personal und Geschäftsführung. Die anderen bekommen ihre Schritte, sobald du ihn als bekannt markierst.') + '</div>' +
         '</div>' + (e.art === 'werkstudent' ? '<div class="meldung info">' + icon('uhr') + '<span>Der erste Arbeitsplan gilt ' + (L.gueltig(e.eintritt) ? 'bis ' + L.de(L.planEnde(e.eintritt)) : 'drei Monate ab dem Start') + '. 14 Tage vor dem Ende erinnert dich die Übersicht an den nächsten. Die Immatrikulationsbescheinigung brauchen wir zu jedem Semester.</span></div>' : '') +
         (e.art === 'minijob' ? '<div class="meldung info">' + icon('info') + '<span>' + esc(R.stundenHinweis('minijob', e.stunden, { jahr: L.gueltig(e.eintritt) ? Number(e.eintritt.slice(0, 4)) : 2026 })) + ' Die Anmeldung läuft über die Minijob-Zentrale.</span></div>' : '') +
         (e.art === 'schuelerpraktikum' ? '<div class="felder">' + feld({ label: 'Schule', pfad: 'e.schule', wert: e.schule, platz: 'z. B. Regionale Schule am Hafen', mehr: ' maxlength="100"' }) + feld({ label: 'Ansprechperson der Schule', pfad: 'e.schulKontakt', wert: e.schulKontakt, platz: 'Name und Telefon', mehr: ' maxlength="100"' }) + '</div>' +
@@ -1511,9 +1532,40 @@
         '<div class="vorschau-fuss">' + icon('schloss') + '<span><strong>Was du nicht ausfüllen musst:</strong> Anschrift, Steuer- und Bankdaten kommen über den Fragebogen und liegen in Kenjo.</span></div></aside></div>';
   }
 
+  /* ---------- Vertraulichkeit (Feedback 12) ---------- */
+  function schalterZeile(pfad, an, titel, text, akt, extra) {
+    return '<button type="button" class="auswahl-zeile geheim-schalter' + (an ? ' an' : '') + '" aria-pressed="' + !!an + '" data-akt="' + (akt || 'umschalten') + '" data-pfad="' + pfad + '"' + (extra || '') + '><span class="haken klein' + (an ? ' an' : '') + '">' + icon('haken') + '</span><span class="z-haupt"><strong>' + esc(titel) + '</strong>' + (text ? '<span>' + esc(text) + '</span>' : '') + '</span></button>';
+  }
+  var GEHEIM_DEN = { Eintritt: 'den Eintritt', Austritt: 'den Austritt', Wechsel: 'den Wechsel' };
+  /* Schloss und „Vertraulich“, überall wo ein vertraulicher Vorgang für Eingeweihte auftaucht. */
+  function geheimMarke(v, klein) { return v && L.vertraulich(v) && L.darfSehen(d, v) ? '<span class="geheim-marke' + (klein ? ' klein' : '') + '" title="Noch nicht bekannt gegeben. Nur Eingeweihte sehen es.">' + icon('schloss') + 'Vertraulich</span>' : ''; }
+  function personGeheim(p) { return geheimMarke(d.vorgaenge.filter(function (v) { return v.pid === p.id && L.vertraulich(v) && L.darfSehen(d, v); })[0], true); }
+  function und(w) { return w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' und ' + w[w.length - 1]; }
+  function geheimLeser(v, p) { var c = v.vertraulich || {}, w = ['Personal', 'die Geschäftsführung']; if (c.teamleitung && p && p.chef) w.push('die Teamleitung ' + L.name(d, p.chef)); if (c.admin && p) w.push('der Admin von ' + p.unternehmen); return w; }
+  function geheimKasten(v, p) {
+    if (!L.vertraulich(v)) return '';
+    var c = v.vertraulich, w = L.geheimWarnung(d, v), darf = istPersonal(), was = GEHEIM_DEN[v.art];
+    var gp = ui.gpVid === v.id ? ui.gp : (c.geplant || ''), gpF = gp && !L.gueltig(gp) ? 'Bitte prüfe das Datum oder lass das Feld leer.' : (gp && gp < HEUTE ? 'Dieser Tag ist schon vorbei.' : '');
+    return '<section class="geheim-kasten" id="geheim" aria-labelledby="geheim-titel"><div class="geheim-kopf"><span class="geheim-bild">' + icon('schloss') + '</span><div><h2 id="geheim-titel">Vertraulich</h2><p>' + esc(was.charAt(0).toUpperCase() + was.slice(1)) + ' sehen nur ' + esc(und(geheimLeser(v, p))) + '. Für alle anderen gibt es ihn noch nicht, auch nicht in Listen, Zählern, Suche oder Kalender. ' +
+        (v.art === 'Eintritt' ? 'Sobald der Vertrag unterschrieben ist, markierst du ihn als bekannt.' : 'IT, Hardware und Lohn bekommen ihre Schritte erst nach der Bekanntgabe.') + '</p></div></div>' +
+      (w ? '<div class="meldung warn" id="geheim-warnung">' + icon('warn') + '<span><strong>Bald wird es knapp.</strong> ' + esc(w.text) + '</span></div>' : '') +
+      (darf ? '<div class="geheim-wahl">' + (p.chef ? schalterZeile('teamleitung', !!c.teamleitung, 'Teamleitung ist eingeweiht', L.name(d, p.chef) + ' sieht ' + was + ' und die Schritte fürs Team.', 'geheimSchalter', ' data-vid="' + v.id + '"') : '') +
+          (rolle().anzeige === 'Admin' ? '' : schalterZeile('admin', !!c.admin, 'Admin von ' + p.unternehmen + ' darf ihn sehen', 'Gilt nur für dieses Unternehmen.', 'geheimSchalter', ' data-vid="' + v.id + '"')) +
+          '<div class="felder">' + feld({ label: 'Bekanntgabe geplant am', pfad: 'gp', wert: gp, typ: 'date', fehler: gpF, breit: true, hinweis: gpF ? '' : 'Nur zur Erinnerung. Bekannt wird es erst mit dem Knopf unten.', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN }) + '</div></div>' +
+          '<div class="geheim-fuss"><button type="button" class="btn primaer" data-akt="bekanntGeben" data-vid="' + v.id + '">' + icon('personen') + 'Jetzt als bekannt markieren</button></div>'
+        : (c.geplant ? '<p class="geheim-plan">Bekanntgabe geplant am ' + L.lang(c.geplant) + '.</p>' : '')) + '</section>';
+  }
+  /* Auf der Übersicht: Wird es für die IT knapp, steht das oben. */
+  function geheimHinweise() {
+    return d.vorgaenge.filter(function (v) { return L.darfSehen(d, v) && L.geheimWarnung(d, v); }).map(function (v) {
+      var w = L.geheimWarnung(d, v), p = L.person(d, v.pid);
+      return '<div class="meldung warn geheim-hinweis" data-key="gh' + v.id + '">' + icon('schloss') + '<span><strong>Vertraulich: ' + esc(p.vorname + ' ' + p.nachname) + '.</strong> ' + esc(w.text) + ' <a href="#/vorgang/' + v.id + '">Zum ' + v.art + '</a></span></div>';
+    }).join('');
+  }
+
   /* ---------- Seite: Austritt ---------- */
   var A_NAMEN = ['Person', 'Übergabe', 'Geräte', 'Prüfen'];
-  var A_FELDER = { 1: ['pid', 'datum', 'austrittArt'], 2: ['zugriff', 'dateien'], 3: [], 4: [] };
+  var A_FELDER = { 1: ['pid', 'datum', 'austrittArt', 'bekanntAm', 'geplant'], 2: ['zugriff', 'dateien'], 3: [], 4: [] };
   /* Darf für diese Person ein Austritt oder Wechsel gemeldet werden? Gibt Text und Link zurück, wenn nicht. */
   function sperre(p, art) {
     if (!p) return null;
@@ -1532,9 +1584,11 @@
   function aFehler() {
     var a = ui.a, p = L.person(d, a.pid), sp = sperre(p, 'Austritt');
     return {
-      pid: !p ? 'Bitte wähle die Person.' : (sp ? sp.text : ''),
+      pid: !p ? 'Bitte wähle die Person.' : (sp ? sp.text : (L.verborgen(d, p, 'Austritt') ? 'Für ' + p.vorname + ' ' + p.nachname + ' kannst du gerade keinen Austritt melden. Bitte sprich mit der Personalabteilung.' : '')),
       datum: !L.gueltig(a.datum) ? 'Bitte wähle den letzten Arbeitstag.' : (p && a.datum < p.eintritt ? 'Der letzte Tag liegt vor dem Eintritt von ' + p.vorname + ' (' + L.de(p.eintritt) + '). Bitte wähle ein späteres Datum.' : (zuWeit(a.datum) ? 'Der letzte Tag liegt mehr als zwei Jahre in der Zukunft. Bitte prüfe das Jahr.' : '')),
       austrittArt: !a.austrittArt ? 'Bitte wähle die Art des Austritts.' : '',
+      bekanntAm: a.bekannt !== 'bekannt' ? '' : (!L.gueltig(a.bekanntAm) ? 'Bitte wähle den Tag, an dem der Austritt bekannt gegeben wurde.' : (a.bekanntAm > HEUTE ? 'Dieser Tag liegt in der Zukunft. Dann ist der Austritt noch vertraulich: Wähle „Noch vertraulich“ und trag den Tag bei „Bekanntgabe geplant am“ ein.' : '')),
+      geplant: a.bekannt === 'bekannt' || !a.geplant ? '' : (!L.gueltig(a.geplant) ? 'Bitte prüfe das Datum oder lass das Feld leer.' : (a.geplant < HEUTE ? 'Dieser Tag ist schon vorbei. Wähle einen späteren Tag oder lass das Feld leer.' : (L.gueltig(a.datum) && a.geplant > a.datum ? 'Die Bekanntgabe liegt nach dem letzten Tag. Bitte wähle einen Tag davor.' : ''))),
       zugriff: a.postfach !== 'shared' ? '' : (!a.zugriff ? 'Bitte wähle, wer die Mails weiter lesen darf.' : werFehler(a.zugriff, a.pid)),
       dateien: werFehler(a.dateien, a.pid)
     };
@@ -1558,7 +1612,14 @@
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Wer geht?</h2><p class="unter">Daraus planen wir Übergabe, Kontosperre, Postfach und die Rückgabe der Geräte.</p><div class="felder">' +
         feld({ label: 'Person', pfad: 'a.pid', wert: a.pid, zahl: true, optionen: personOptionen(function (q) { return istIntern(q) || q.id === a.pid; }), pflicht: true, fehler: sp ? sp.text : F.pid, breit: true, hinweis: sp ? sp.link : (p ? esc(p.position + ' · ' + p.team + ' · ' + p.unternehmen + ' · dabei seit ' + L.de(p.eintritt)) + (wx ? '<br>Für ' + esc(p.vorname) + ' läuft noch ein Wechsel zum ' + L.de(wx.datum) + '. <a href="#/vorgang/' + wx.id + '">Ansehen</a>' : '') : 'In der Liste stehen alle, die gerade bei uns arbeiten.') }) +
         feld({ label: 'Letzter Arbeitstag', pfad: 'a.datum', wert: a.datum, typ: 'date', pflicht: true, fehler: F.datum, achtung: dh.achtung, hinweis: dh.hinweis, mehr: (p ? ' min="' + p.eintritt + '"' : '') + DATUM_GRENZEN }) +
-        wahl({ label: 'Art des Austritts', pfad: 'a.austrittArt', wert: a.austrittArt, pflicht: true, fehler: F.austrittArt, optionen: LISTEN.austrittArten }) + '</div>';
+        wahl({ label: 'Art des Austritts', pfad: 'a.austrittArt', wert: a.austrittArt, pflicht: true, fehler: F.austrittArt, optionen: LISTEN.austrittArten }) +
+        wahl({ label: 'Ist der Austritt schon bekannt?', pfad: 'a.bekannt', wert: a.bekannt, karten: true, optionen: [
+          { w: 'vertraulich', t: 'Noch vertraulich', text: 'Nur Personal und Geschäftsführung sehen ihn. IT, Hardware und Lohn bekommen ihre Schritte erst nach der Bekanntgabe.' },
+          { w: 'bekannt', t: 'Intern bekannt gegeben', text: 'Alle Stellen sehen ihre Schritte sofort.' }] }) +
+        (a.bekannt === 'bekannt' ? feld({ label: 'Bekannt gegeben am', pfad: 'a.bekanntAm', wert: a.bekanntAm, typ: 'date', pflicht: true, fehler: F.bekanntAm, breit: true, mehr: ' max="' + HEUTE + '"' + DATUM_GRENZEN })
+          : feld({ label: 'Bekanntgabe geplant am', pfad: 'a.geplant', wert: a.geplant, typ: 'date', fehler: F.geplant, breit: true, hinweis: F.geplant ? '' : 'Freiwillig. Wird es knapp für die IT, warnt dich Kontor.', mehr: ' min="' + HEUTE + '"' + DATUM_GRENZEN }) +
+            '<div class="feld breit geheim-schalter-feld">' + (p && p.chef ? schalterZeile('a.tl', a.tl, 'Teamleitung ist eingeweiht', L.name(d, p.chef) + ' sieht den Austritt und die Schritte fürs Team.') : '') +
+            (rolle().anzeige === 'Admin' ? '' : schalterZeile('a.admin', a.admin, 'Admin ' + (p ? 'von ' + p.unternehmen + ' ' : '') + 'darf ihn sehen', 'Sonst sieht ihn dort niemand.')) + '</div>') + '</div>';
     } else if (a.step === 2) {
       var notizText = 'Vielen Dank für Ihre Nachricht. Ich bin nicht mehr im Unternehmen tätig. Bitte wenden Sie sich an ' + (a.zugriff ? L.name(d, a.zugriff) : 'meine Kolleginnen und Kollegen') + '.';
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Übergabe</h2><p class="unter">Was passiert mit den Mails und Dateien von ' + esc(vor) + '?</p><div class="felder">' +
@@ -1586,7 +1647,7 @@
       };
       inhalt = '<h2 id="stufe-titel" tabindex="-1">Stimmt alles?</h2><p class="unter">Gemeldet wird erst, wenn du bestätigst. Mit dem Stift änderst du einen Schritt.</p>' + fehlKasten('a', '', aInline) +
         planZeile(plan, 'Den Zeitplan rechnen wir aus, sobald Person und letzter Arbeitstag feststehen.') + formFuss('a', 'Austritt melden') +
-        '<div class="pruef-block einzeln"><div class="pruef-kopf"><h3>Angaben</h3>' + pruefStift('a', 1, 'Person') + pruefStift('a', 2, 'Übergabe') + pruefStift('a', 3, 'Geräte') + '</div>' + dl([fehltWert('Person', p ? p.vorname + ' ' + p.nachname : ''), fehltWert('Letzter Arbeitstag', L.gueltig(a.datum) ? L.lang(a.datum) : ''), fehltWert('Art', a.austrittArt),
+        '<div class="pruef-block einzeln"><div class="pruef-kopf"><h3>Angaben</h3>' + pruefStift('a', 1, 'Person') + pruefStift('a', 2, 'Übergabe') + pruefStift('a', 3, 'Geräte') + '</div>' + dl([fehltWert('Person', p ? p.vorname + ' ' + p.nachname : ''), fehltWert('Letzter Arbeitstag', L.gueltig(a.datum) ? L.lang(a.datum) : ''), fehltWert('Art', a.austrittArt), ['Bekannt', a.bekannt === 'bekannt' ? (L.gueltig(a.bekanntAm) ? 'seit ' + L.de(a.bekanntAm) : 'ja') : 'noch vertraulich' + (L.gueltig(a.geplant) ? ', Bekanntgabe geplant am ' + L.de(a.geplant) : '')],
         a.postfach === 'shared' ? fehltWert('Mails', a.zugriff ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : '') : ['Mails', 'werden nach 30 Tagen gelöscht'], ['Dateien gehen an', a.dateien ? L.name(d, a.dateien) : 'niemanden'], ['Abwesenheitsnotiz', a.notiz ? 'ja' : 'nein'],
         ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Rückgabe', zurueck.length ? (a.rueckgabe === 'Büro' ? 'Abgabe im Büro' : 'per Versandkarton') : '']]) + '</div>' + planFenster(plan);
     }
@@ -1606,7 +1667,7 @@
   /* Der heutige Wert einer Person. Art und Arbeitstage leiten wir ab, wenn sie noch nicht gespeichert sind. */
   function xHeute(p, k) { if (k === 'buero') return L.bueroVon(d, p); return k === 'art' ? R.artVon(p, vollzeit()) : (k === 'tageZahl' ? tageVon(p) : (k === 'stunden' ? Number(p.stunden) || 0 : (p[k] || (k === 'chef' ? 0 : '')))); }
   var E_LABEL = { schulForm: 'Berufsschule', blockWochen: 'Wochen je Block', blockStart: 'Beginn des ersten Blocks', schultage: 'Schultage', vorname: 'Vorname', nachname: 'Nachname', doppelt: 'Gleicher Name', privatMail: 'Private E-Mail-Adresse', mobil: 'Mobilnummer', geburt: 'Geburtsdatum', art: 'Beschäftigungsart', beruf: 'Ausbildungsberuf', dauer: 'Dauer der Ausbildung', praktikumArt: 'Art des Praktikums', probezeit: 'Probezeit', tageZahl: 'Arbeitstage pro Woche', tage: 'Feste Arbeitstage', jeTag: 'Stunden je Tag', urlaub: 'Urlaubstage', eintritt: 'Erster Arbeitstag', stunden: 'Wochenstunden', befristetBis: 'Befristet bis', erlaubnis: 'Arbeitserlaubnis', unternehmen: 'Unternehmen', team: 'Team', position: 'Position', chef: 'Vorgesetzte Person', land: 'Land', modell: 'Arbeitsmodell', buero: 'Büro', software: 'Besondere Programme', buddy: 'Pate oder Patin', notiz: 'Notiz' };
-  var A_LABEL = { pid: 'Person', datum: 'Letzter Arbeitstag', austrittArt: 'Art des Austritts', zugriff: 'Wer die Mails weiter liest', dateien: 'Wer die Dateien bekommt' };
+  var A_LABEL = { pid: 'Person', datum: 'Letzter Arbeitstag', austrittArt: 'Art des Austritts', bekanntAm: 'Bekannt gegeben am', geplant: 'Bekanntgabe geplant am', zugriff: 'Wer die Mails weiter liest', dateien: 'Wer die Dateien bekommt' };
   var X_LABEL = { pid: 'Person', datum: 'Gilt ab', position: 'Position', chef: 'Vorgesetzte Person', modell: 'Arbeitsmodell', buero: 'Zuständiges Büro', bueroGrund: 'Warum dieses Büro', stunden: 'Wochenstunden', tageZahl: 'Arbeitstage pro Woche', nichts: 'Neue Werte' };
   /* ---------- Stellen und Bewerbungen (Feedback 9 und 20) ----------
      Eine Stelle ist von Anfang an gespeichert, als Entwurf. Ausgeschrieben wird sie erst nach dem Prüfen. */
@@ -1905,6 +1966,7 @@
       nichts: p && !sp && xAenderungen().length === 0 ? 'Du hast noch nichts geändert. Wähle unter „Neue Werte“ mindestens einen neuen Wert.' : ''
     };
   }
+  function xGeheimMoeglich() { return !!ui.x.gehalt || xAenderungen().some(function (a) { return a.k === 'position'; }); }
   function xFolgenText(p) {
     var x = ui.x, fo = R.wechselFolgen({ art: xHeute(p, 'art'), stunden: xHeute(p, 'stunden'), tageZahl: xHeute(p, 'tageZahl') }, { art: x.neu.art, stunden: Number(x.neu.stunden), tageZahl: Number(x.neu.tageZahl) }), z = [];
     if (fo.uebernahme) z.push('Übernahme nach der Ausbildung: Im Zeitplan stehen Erinnerungen an den neuen Arbeitsvertrag und an die Meldung bei der Kammer. Beides erledigst du selbst.');
@@ -1949,6 +2011,9 @@
           feld({ label: 'Arbeitstage pro Woche', pfad: 'x.neu.tageZahl', wert: x.neu.tageZahl || '', typ: 'number', zahl: true, pflicht: true, fehler: F.tageZahl, mehr: ' min="1" max="6" step="1" inputmode="numeric"', schnell: schnell('x.neu.tageZahl', [1, 2, 3, 4, 5, 6], x.neu.tageZahl, '', 'Arbeitstage schnell wählen'),
             hinweis: F.tageZahl ? '' : (R.angestellt(x.neu.art) && x.neu.tageZahl >= 1 ? 'Urlaub im vollen Jahr: ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), x.neu.tageZahl)) + (Number(x.neu.tageZahl) !== tageVon(p) ? ', bisher ' + R.urlaubText(R.urlaubJahr(p.urlaub || urlaubStandard(), tageVon(p))) + '.' : '.') : '') }) + '</div>'
           : '<div class="leer klein">' + icon('wechsel') + '<p>' + (sp ? 'Für diese Person kannst du gerade keinen Wechsel melden. Wähle oben jemand anderen.' : 'Wähle zuerst oben die Person. Dann erscheinen hier ihre heutigen Werte zum Ändern.') + '</p></div>') +
+        (p && !sp ? '<h2 class="abstand">Wer darf es wissen?</h2><p class="unter">Neue Position oder neues Gehalt sollen manchmal erst nach einem Gespräch bekannt werden.</p><div class="felder"><div class="feld breit geheim-schalter-feld">' +
+          schalterZeile('x.gehalt', x.gehalt, 'Das Gehalt ändert sich auch', 'Den Betrag trägst du in Kenjo ein. Hier geht es nur darum, wer davon weiß.') +
+          (xGeheimMoeglich() ? schalterZeile('x.vertraulich', x.vertraulich, 'Vertraulich bis zur Bekanntgabe', 'Dann sehen den Wechsel nur Personal und Geschäftsführung. Die anderen bekommen ihre Schritte, sobald du ihn als bekannt markierst.') : '<p class="hinweis">Vertraulich geht nur bei neuer Position oder neuem Gehalt.</p>') + '</div></div>' : '') +
         formFuss('x', 'Wechsel melden') + '</form>' +
       '<aside class="karte polster vorschau" aria-label="Vorschau"><div class="vorschau-kopf"><span class="etikett">Vorschau</span><h2>Was sich ändert</h2></div>' +
         (aend.length ? aenderungsListe(aend) : '<p class="hinweis">' + (p && !sp ? 'Noch nichts geändert. Sobald du links einen Wert änderst, siehst du hier alt und neu.' : 'Hier siehst du alt und neu nebeneinander, sobald du eine Person gewählt hast.') + '</p>') +
@@ -2167,14 +2232,14 @@
       liste;
   }
   function gZeile(g) {
-    var st = L.geraetStatus(d, g), w = st === 'Unterwegs zwischen Büros' ? [g.pid ? 'Reserviert' : 'Frei', 'Ist angekommen'] : G_WEITER[st], ohneSn = g.sn === 'wird vergeben', p = g.pid ? L.person(d, g.pid) : null;
+    var st = L.geraetStatus(d, g), w = st === 'Unterwegs zwischen Büros' ? [g.pid ? 'Reserviert' : 'Frei', 'Ist angekommen'] : G_WEITER[st], ohneSn = g.sn === 'wird vergeben', p = g.pid && L.personName(d, g.pid) ? L.person(d, g.pid) : null;
     var akt = st === 'Frei' ? '<button type="button" class="btn sekundaer klein" data-akt="gAusgeben" data-id="' + g.id + '">Ausgeben</button>'
       : (st === 'Vorbereitet' && versandFuer(g) ? '<button type="button" class="btn sekundaer klein" data-akt="gVersand" data-id="' + g.id + '">Ist verschickt</button>' : (w ? '<button type="button" class="btn ' + (st === 'Ausgegeben' ? 'still' : 'sekundaer') + ' klein" data-akt="gWeiter" data-id="' + g.id + '">' + w[1] + '</button>' : ''));
     var wo = L.geraetOrt(d, g);
     return '<li data-key="' + g.id + '"><div class="zeile geraet-zeile' + (ui.neuG === g.id ? ' neu' : '') + '"><span class="avatar eckig" aria-hidden="true">' + icon(GERAET_ICON[g.art] || 'geraet') + '</span>' +
       '<span class="z-haupt"><strong>' + esc(g.modell) + '</strong><span>' + esc(g.art) + ' · ' + esc(wo === 'Homeoffice' ? 'Homeoffice' : wo) + '</span></span>' +
       '<span class="z-zwei"><span class="z-klein">Seriennummer</span>' + (ohneSn ? '<button type="button" class="link-knopf" data-akt="gSn" data-id="' + g.id + '">' + icon('stift') + 'Eintragen</button>' : '<span class="mono">' + esc(g.sn) + '</span>') + '</span>' +
-      '<span class="z-zwei"><span class="z-klein">Bei</span>' + (g.pid ? (L.darfPerson(d, p) ? '<a href="#/person/' + g.pid + '">' + esc(L.name(d, g.pid)) + '</a>' : '<span>' + esc(L.name(d, g.pid)) + '</span>') : '<span>Lager ' + esc(g.buero || '') + '</span>') + '</span>' +
+      '<span class="z-zwei"><span class="z-klein">Bei</span>' + (g.pid && !L.personName(d, g.pid) ? '<span>für einen Eintritt reserviert</span>' : g.pid ? (L.darfPerson(d, p) ? '<a href="#/person/' + g.pid + '">' + esc(L.name(d, g.pid)) + '</a>' : '<span>' + esc(L.name(d, g.pid)) + '</span>') : '<span>Lager ' + esc(g.buero || '') + '</span>') + '</span>' +
       '<span class="z-status">' + pille(STAND_TEXT[st] && p ? STAND_TEXT[st](p, g) : (G_TEXT[st] || st), st) + '</span><span class="z-aktion">' + akt + '<button type="button" class="rund klein" data-akt="gBearbeiten" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' bearbeiten" title="Bearbeiten">' + icon('stift') + '</button><button type="button" class="rund klein" data-akt="gLoeschen" data-id="' + g.id + '" aria-label="' + esc(g.art + ' ' + g.modell) + ' löschen" title="Löschen">' + icon('muell') + '</button></span></div></li>';
   }
 
@@ -2483,6 +2548,13 @@
   /* ---------- Was nach einer Eingabe mitgezogen wird ---------- */
   function nachSetzen(pfad, wert) {
     var e = ui.e, a = ui.a, x = ui.x, p;
+    if (pfad === 'gp') {
+      var gv = route.seite === 'vorgang' ? findeV(route.id) : null; ui.gpVid = gv ? gv.id : 0;
+      if (gv && L.vertraulich(gv) && istPersonal() && (wert === '' || (L.gueltig(wert) && wert >= HEUTE)) && gv.vertraulich.geplant !== wert) {
+        gv.vertraulich.geplant = wert; gv.verlauf.push([HEUTE, wert ? 'Bekanntgabe geplant am ' + L.de(wert) : 'Geplante Bekanntgabe entfernt', rolleWer()]); speichern();
+      }
+      return;
+    }
     if (pfad.indexOf('s.') === 0) {
       if (pfad === 's.unternehmen' && wert && !ui.s.buero) ui.s.buero = L.stammbuero(d, wert);
       if (pfad === 's.art' && wert) ui.s.stunden = R.standardStunden(wert, vollzeit());
@@ -2971,13 +3043,39 @@
       var zurueck = d.geraete.filter(function (g) { return g.pid === p.id && a.geraete[g.id]; });
       frage({ titel: 'Austritt melden?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Austritt melden',
         inhalt: dl([['Person', p.vorname + ' ' + p.nachname + ', ' + p.team], ['Letzter Arbeitstag', L.lang(a.datum)], ['Konto', sperrTag ? 'wird am ' + L.de(sperrTag.faellig) + ' gesperrt' : ''], ['Mails', a.postfach === 'shared' ? 'bleiben lesbar für ' + L.name(d, a.zugriff) : 'werden nach 30 Tagen gelöscht'], ['Geräte zurück', zurueck.map(function (g) { return g.art + ' ' + g.modell; }).join(', ') || 'keine'], ['Zeitplan', plan.length + ' Schritte']]) +
-          '<p class="modal-danach">' + esc(p.vorname) + ' steht danach als „Geht am ' + L.de(a.datum) + '“ in der Liste. IT, Hardware und Team sehen ihre Schritte.</p>',
+          (a.bekannt === 'bekannt' ? '<p class="modal-danach">' + esc(p.vorname) + ' steht danach als „Geht am ' + L.de(a.datum) + '“ in der Liste. IT, Hardware und Team sehen ihre Schritte.</p>'
+            : '<p class="modal-danach">' + icon('schloss') + ' Der Austritt bleibt vertraulich. Ihn sehen nur ' + esc(und(geheimLeser({ vertraulich: { teamleitung: a.tl, admin: a.admin } }, p))) + '. IT, Hardware und Lohn bekommen ihre Schritte erst, wenn du ihn als bekannt markierst.</p>'),
         ok: function () {
           var vorher = merke(), vid = d.naechste.v++;
-          d.vorgaenge.push({ id: vid, art: 'Austritt', pid: p.id, datum: a.datum, d: { postfach: a.postfach, zugriff: a.postfach === 'shared' ? a.zugriff : 0, dateien: a.dateien, notiz: a.notiz, austrittArt: a.austrittArt, geraete: zurueck.length > 0, rueckgabe: a.rueckgabe }, done: {}, verlauf: [[HEUTE, 'Austritt gemeldet und an die IT übergeben', 'Personal']] });
+          var bek = a.bekannt === 'bekannt', ich = demoFuer(rolle()).name;
+          d.vorgaenge.push({ id: vid, art: 'Austritt', pid: p.id, datum: a.datum, d: { postfach: a.postfach, zugriff: a.postfach === 'shared' ? a.zugriff : 0, dateien: a.dateien, notiz: a.notiz, austrittArt: a.austrittArt, geraete: zurueck.length > 0, rueckgabe: a.rueckgabe },
+            vertraulich: { bekannt: bek ? a.bekanntAm : '', geplant: bek ? '' : (L.gueltig(a.geplant) ? a.geplant : ''), teamleitung: !bek && !!a.tl, admin: !bek && !!a.admin, freigabe: bek ? { name: ich, am: a.bekanntAm } : null },
+            done: {}, verlauf: [[HEUTE, bek ? 'Austritt gemeldet und an die IT übergeben' : 'Austritt gemeldet, noch vertraulich', rolleWer()]].concat(!bek && a.tl ? [[HEUTE, 'Teamleitung eingeweiht', rolleWer()]] : []) });
           p.austritt = a.datum; zurueck.forEach(function (g) { g.status = 'Rückgabe offen'; });
           ui.a = leerA(); ui.aVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
-          toast('Der Austritt von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
+          toast('Der Austritt von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet' + (bek ? '' : ' und bleibt vertraulich') + '. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
+        } });
+    },
+    /* Vertraulich: Teamleitung einweihen, Admin freigeben, bekannt geben (Feedback 12) */
+    geheimSchalter: function (el) {
+      var v = findeV(el.dataset.vid); if (!v || !L.vertraulich(v) || !istPersonal()) return;
+      var k = el.dataset.pfad, p = L.person(d, v.pid) || {}, vorher = merke(), an = !v.vertraulich[k];
+      v.vertraulich[k] = an;
+      var satz = k === 'teamleitung' ? (an ? 'Teamleitung eingeweiht' : 'Teamleitung nicht mehr eingeweiht') : (an ? 'Freigegeben für den Admin von ' + p.unternehmen : 'Freigabe für den Admin von ' + p.unternehmen + ' zurückgenommen');
+      v.verlauf.push([HEUTE, satz, rolleWer()]); speichern(); zeichne();
+      toast(k === 'teamleitung' ? (an ? L.name(d, p.chef) + ' sieht ' + GEHEIM_DEN[v.art] + ' jetzt.' : L.name(d, p.chef) + ' sieht ' + GEHEIM_DEN[v.art] + ' nicht mehr.') : (an ? 'Der Admin von ' + p.unternehmen + ' sieht ' + GEHEIM_DEN[v.art] + ' jetzt.' : 'Der Admin von ' + p.unternehmen + ' sieht ' + GEHEIM_DEN[v.art] + ' nicht mehr.'), 'ok', zurueckAuf(vorher));
+    },
+    bekanntGeben: function (el) {
+      var v = findeV(el.dataset.vid); if (!v || !L.vertraulich(v) || !istPersonal()) return;
+      var p = L.person(d, v.pid) || {}, wer = L.nachBekanntgabe(d, v);
+      frage({ titel: GEHEIM_DEN[v.art].charAt(0).toUpperCase() + GEHEIM_DEN[v.art].slice(1) + ' von ' + p.vorname + ' als bekannt markieren?', text: 'Danach ist er nicht mehr vertraulich. Zusätzlich sehen ihn dann:', okLabel: 'Jetzt als bekannt markieren',
+        inhalt: '<ul class="modal-liste">' + wer.map(function (w) { return '<li>' + icon('personen') + '<span>' + esc(w.charAt(0).toUpperCase() + w.slice(1)) + '</span></li>'; }).join('') + '</ul>' +
+          '<p class="modal-danach">Ab dann verhält sich alles wie bei jedem anderen Vorgang. Im Verlauf steht, wer ihn wann freigegeben hat.</p>',
+        ok: function () {
+          var vorher = merke(), ich = demoFuer(rolle()).name;
+          v.vertraulich.bekannt = HEUTE; v.vertraulich.freigabe = { name: ich, am: HEUTE };
+          v.verlauf.push([HEUTE, 'Als bekannt markiert von ' + ich, rolleWer()]); speichern(); zeichne();
+          toast(GEHEIM_DEN[v.art].charAt(0).toUpperCase() + GEHEIM_DEN[v.art].slice(1) + ' von ' + p.vorname + ' ' + p.nachname + ' ist jetzt bekannt. Alle Stellen sehen ihre Schritte.', 'ok', zurueckAuf(vorher));
         } });
     },
     /* Wechsel */
@@ -2993,14 +3091,17 @@
       var p = L.person(d, x.pid), aend = xAenderungen();
       frage({ titel: 'Wechsel melden?', text: 'Das passiert, wenn du bestätigst:', okLabel: 'Wechsel melden',
         inhalt: dl([['Person', p.vorname + ' ' + p.nachname], ['Gilt ab', L.lang(x.datum)]].concat(aend.map(function (a) { return [a.feld, a.alt + ' → ' + a.neu]; }))) +
-          '<p class="modal-danach">Das Stammdatenblatt ändert sich erst, wenn die IT den Wechsel eingetragen hat. Teams-Kanäle und Verteiler stellen sich dann mit um.</p>',
+          (xGeheimMoeglich() && x.vertraulich ? '<p class="modal-danach">' + icon('schloss') + ' Der Wechsel bleibt vertraulich. Ihn sehen nur Personal und die Geschäftsführung, bis du ihn als bekannt markierst.</p>'
+            : '<p class="modal-danach">Das Stammdatenblatt ändert sich erst, wenn die IT den Wechsel eingetragen hat. Teams-Kanäle und Verteiler stellen sich dann mit um.</p>'),
         ok: function () {
           var vorher = merke(), vid = d.naechste.v++, alt = {}, neu = {};
           aend.forEach(function (a) { alt[a.k] = a.k === 'art' ? (p.art || '') : (a.k === 'tageZahl' ? (p.tageZahl || 0) : (p[a.k] || (a.k === 'chef' || a.k === 'stunden' ? 0 : ''))); neu[a.k] = a.k === 'chef' || a.k === 'stunden' || a.k === 'tageZahl' ? Number(x.neu[a.k]) : x.neu[a.k]; });
           var folgen = R.wechselFolgen({ art: xHeute(p, 'art'), stunden: xHeute(p, 'stunden'), tageZahl: xHeute(p, 'tageZahl') }, { art: x.neu.art, stunden: Number(x.neu.stunden), tageZahl: Number(x.neu.tageZahl) });
           if (folgen.art) { alt.typ = p.typ; neu.typ = R.kontorTyp(x.neu.art); if (folgen.studentNeu) { alt.planBis = p.planBis || ''; neu.planBis = L.planEnde(x.datum); } }
           if (folgen.tage && p.verteilung === 'fest') { alt.verteilung = 'fest'; alt.tage = p.tage || []; neu.verteilung = 'frei'; neu.tage = []; }
-          d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu, folgen: folgen }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet: ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', '), 'Personal']] });
+          var geheimW = xGeheimMoeglich() && x.vertraulich;
+          d.vorgaenge.push({ id: vid, art: 'Wechsel', pid: p.id, datum: x.datum, d: { aenderungen: aend.map(function (a) { return [a.feld, a.alt, a.neu]; }), alt: alt, neu: neu, folgen: folgen, gehalt: !!x.gehalt }, done: {}, verlauf: [[HEUTE, 'Wechsel gemeldet' + (geheimW ? ', noch vertraulich' : '') + ': ' + aend.map(function (a) { return a.feld + ' ' + a.alt + ' → ' + a.neu; }).join(', ') + (x.gehalt ? ', neues Gehalt' : ''), rolleWer()]] });
+          if (geheimW) d.vorgaenge[d.vorgaenge.length - 1].vertraulich = { bekannt: '', geplant: '', teamleitung: false, admin: false, freigabe: null };
           ui.x = leerX(); ui.xVersuch = {}; speichereEntwurf(); speichern(); ui.neuVNaechster = vid; ui.darfWeg = true; geheZu('#/vorgang/' + vid);
           toast('Der Wechsel von ' + p.vorname + ' ' + p.nachname + ' ist gemeldet. Dein nächster Schritt steht oben im Zeitplan.', 'ok', zurueckAuf(vorher, '#/vorgaenge'));
         } });

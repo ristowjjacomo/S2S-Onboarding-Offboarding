@@ -29,7 +29,8 @@
         'Du legst Eintritte, Austritte und Wechsel an und schreibst Stellen aus.',
         'Du prüfst die Fragebögen der neuen Leute und gibst sie frei.',
         'Du hakst deine Schritte ab und erinnerst die anderen Rollen, wenn etwas liegen bleibt.',
-        'Du pflegst die [Checklisten](#/checklisten) und die [Einstellungen](#/einstellungen).'
+        'Du pflegst die [Checklisten](#/checklisten) und die [Einstellungen](#/einstellungen).',
+        'Du entscheidest, wann ein vertraulicher Austritt bekannt wird.'
       ] },
       { t: 'rolle', rolle: 'Teamleitung', titel: 'Teamleitung', x: [
         'Du siehst dein Team: wer kommt, wer geht, wer wechselt.',
@@ -39,7 +40,8 @@
       { t: 'rolle', rolle: 'IT', titel: 'IT', x: [
         'Du siehst einen Vorgang erst, wenn ein Schritt für dich darin steht.',
         'Du richtest Konten, Programme und Zugänge ein und sperrst sie am letzten Tag.',
-        'Private Mailadresse, Mobilnummer, Probezeit, Gespräche und Bewerbungen siehst du nicht.'
+        'Private Mailadresse, Mobilnummer, Probezeit, Gespräche und Bewerbungen siehst du nicht.',
+        'Einen vertraulichen Austritt siehst du erst, wenn Personal ihn bekannt gibt. Dann stehen deine Schritte da.'
       ] },
       { t: 'rolle', rolle: 'Hardware', titel: 'Hardware', x: [
         'Du bestellst Geräte, richtest sie ein, gibst sie aus und nimmst sie zurück.',
@@ -56,7 +58,12 @@
       { t: 'rolle', rolle: 'Admin', titel: 'Admin eines Unternehmens', x: [
         'Du machst die Personalarbeit für ein einzelnes Unternehmen der Gruppe.',
         'Du darfst alles wie Personal, siehst aber nur dein Unternehmen.',
-        'Checklisten und Einstellungen gelten für alle Unternehmen. Die ändert nur Personal.'
+        'Checklisten und Einstellungen gelten für alle Unternehmen. Die ändert nur Personal.',
+        'Einen vertraulichen Austritt siehst du nur, wenn Personal ihn für dich freigibt.'
+      ] },
+      { t: 'rolle', rolle: 'Mitarbeitende', titel: 'Mitarbeitende', x: [
+        'Du siehst dein eigenes Stammdatenblatt.',
+        'Unter „Wer kommt, wer geht“ siehst du, wer neu anfängt und wer uns verlässt, sobald es bekannt gegeben ist.'
       ] }
     ] },
     { id: 'stelle', titel: 'Eine Stelle ausschreiben', teile: [
@@ -116,7 +123,18 @@
         'Prüf alles und melde den Austritt.'
       ] },
       { t: 'bild', name: '06-austritt-melden', alt: 'Das Formular für einen Austritt' },
-      { t: 'p', x: '**Vertraulich:** Ein angefangener Austritt ist nur für Personal und Geschäftsführung sichtbar. Warum jemand geht, sehen nur Personal, Admin und Geschäftsführung. IT, Hardware und Lohn sehen den Austritt erst, wenn ein Schritt für sie darin steht, und dann nur ihre Schritte. Im Kalender gilt dasselbe.' }
+      { t: 'p', x: 'Warum jemand geht, sehen nur Personal, Admin und Geschäftsführung. Ein angefangener Austritt, der noch nicht gemeldet ist, liegt als Entwurf nur bei dir.' }
+    ] },
+    { id: 'vertraulich', titel: 'Vertrauliche Austritte', teile: [
+      { t: 'p', x: 'Oft darf noch niemand wissen, dass jemand geht. Deshalb ist ein neuer Austritt zuerst **noch vertraulich**. Dann sehen ihn nur Personal und die Geschäftsführung, mit einem Schloss und „Vertraulich“. Für alle anderen gibt es ihn nicht: nicht in Listen, Zählern, Suche, Kalender oder bei den Geräten.' },
+      { t: 'schritte', x: [
+        'Beim Melden wählst du bei „Ist der Austritt schon bekannt?“ entweder „Noch vertraulich“ oder „Intern bekannt gegeben“ mit dem Tag.',
+        'Soll die Teamleitung es schon wissen, setzt du „Teamleitung ist eingeweiht“. Den Admin des Unternehmens kannst du auch freigeben.',
+        'Wird es für die IT knapp, warnt dich Kontor auf der Übersicht und im Vorgang.',
+        'Ist das Gespräch geführt, klickst du im Vorgang auf „Jetzt als bekannt markieren“. Kontor sagt dir vorher, wer ihn danach sieht. Im Verlauf steht, wer ihn wann freigegeben hat.'
+      ] },
+      { t: 'bild', name: '45-vertraulich', alt: 'Ein vertraulicher Austritt mit Schloss, Warnung und dem Knopf zum Bekanntgeben' },
+      { t: 'p', x: 'Dasselbe geht bei einem Wechsel mit neuer Position oder neuem Gehalt und bei einem Eintritt vor der Unterschrift, zum Beispiel für eine Führungsposition.' }
     ] },
     { id: 'wechsel', titel: 'Einen Wechsel melden', teile: [
       { t: 'p', x: 'Ein Wechsel ist alles, was sich für eine Person ändert, ohne dass sie geht: neues Team, neue Stunden, eine andere Beschäftigungsart oder das Ende des Studiums.' },
@@ -156,6 +174,7 @@
     ] },
     { id: 'fragen', titel: 'Häufige Fragen', teile: [
       { t: 'frage', f: 'Ich sehe eine Seite nicht, die meine Kollegin sieht. Warum?', a: 'Jede Rolle sieht nur ihre Seiten. Im Prototyp wechselst du die Rolle oben in der Leiste.' },
+      { t: 'frage', f: 'Warum fehlt ein Austritt, von dem ich schon gehört habe?', a: 'Er ist vielleicht noch vertraulich. Dann siehst du ihn erst, wenn Personal ihn bekannt gibt.' },
       { t: 'frage', f: 'Was heißt „Pflicht“ bei einem Schritt?', a: 'Das Gesetz schreibt den Schritt vor. Ein Klick auf die Marke zeigt den Grund und die Quelle.' },
       { t: 'frage', f: 'Ich habe aus Versehen etwas abgehakt.', a: 'Unten erscheint eine Meldung mit „Rückgängig“. Später klickst du einfach noch einmal auf den Haken.' },
       { t: 'frage', f: 'Wo ist mein angefangener Eintritt?', a: 'Unter [Vorgänge](#/vorgaenge) bei den Entwürfen. Kontor speichert beim Tippen.' },

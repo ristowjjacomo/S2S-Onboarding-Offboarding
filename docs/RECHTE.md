@@ -17,7 +17,7 @@ Diese Datei beschreibt die Rollen der Personalansicht, was jede Rolle sieht und 
 | Hardware | Wer Geräte bestellt, einrichtet und zurücknimmt | Sieht die eigenen Schritte und die Geräteliste. |
 | Lohn und Buchhaltung | Wer an- und abmeldet und abrechnet | Sieht die eigenen Schritte und die Angaben aus dem Fragebogen, verdeckt. |
 | Teamleitung | Vorgesetzte Person | Sieht die Vorgänge des eigenen Teams und hakt Team-Schritte ab. |
-| Mitarbeitende | Alle anderen im Unternehmen | Sehen nur das eigene Stammdatenblatt. |
+| Mitarbeitende | Alle anderen im Unternehmen | Sehen das eigene Stammdatenblatt und „Wer kommt, wer geht“: wer neu anfängt und wer geht, sobald es bekannt gegeben ist. |
 | Neue Person | Wer bald anfängt | Sieht nur den eigenen Fragebogen. |
 
 Im Prototyp gibt es für jede Rolle eine Demo-Person (`KP.DEMO` in `js/daten.js`). Der Admin gehört zu Pixelwerk, einem kleinen Unternehmen mit drei Personen. In der Leiste oben steht „Angemeldet als“, daneben „Abmelden“ und „Als andere Demo-Person anmelden“.
@@ -92,6 +92,34 @@ Die private Mailadresse einer Bewerbung sieht nur Personal, weil nur Personal Zu
 
 Eine abgesagte Bewerbung wird 6 Monate nach der Absage gelöscht. Mit Einwilligung bleibt sie 24 Monate im Talentpool. Die Regeln stehen in `js/logik.js` (`darfStelle`, `darfEntscheiden`, `darfEinschaetzen`, `loeschAm`).
 
+## 3a. Vertrauliche Vorgänge
+
+Ein Austritt ist oft erst bekannt, wenn das Gespräch geführt ist. Bis dahin darf ihn kaum jemand sehen. Dasselbe gilt für einen Wechsel mit neuer Position oder neuem Gehalt und für einen Eintritt vor der Unterschrift, zum Beispiel bei einer Führungsposition. Deshalb hat jeder Vorgang eine von drei Stufen.
+
+| Stufe | Wann | Wer sieht den Vorgang |
+|---|---|---|
+| Vertraulich | Austritt: Standard beim Melden („Noch vertraulich“). Wechsel und Eintritt: nur wenn Personal es einschaltet | Personal und Geschäftsführung. Die direkte Teamleitung nur, wenn „Teamleitung ist eingeweiht“ gesetzt ist. Der Admin des Unternehmens nur mit Freigabe. Sonst niemand |
+| Intern bekannt | Nach „Jetzt als bekannt markieren“ oder beim Melden „Intern bekannt gegeben am …“ | Alle Rollen nach den normalen Regeln aus Kapitel 2. Mitarbeitende sehen Name und Datum |
+| Öffentlich | Was jede Person im Unternehmen sieht | Name, Team, Position und der Tag, an dem jemand anfängt oder geht. Keine Art des Austritts, kein Grund, kein Zeitplan |
+
+Was „sieht nicht“ heißt: Für alle anderen gibt es den Vorgang nicht. Er fehlt in der Liste, im Kalender, in der Suche, auf der Übersicht, bei „Rückgabe offen“, in der Einkaufsliste, in jedem Zähler und jeder Filterzahl. Die Person steht ohne „Geht“ und ohne Datum in der Personenliste. Ein direkter Link sieht aus wie ein Link auf einen Vorgang, den es nicht gibt. Eine vertraulich eintretende Person gibt es für die anderen noch gar nicht. Ihre reservierten Geräte stehen ohne Namen als „für einen Eintritt reserviert“ da.
+
+| Rolle | Vertraulicher Austritt | Nach der Bekanntgabe |
+|---|---|---|
+| Personal | sieht alles, mit Schloss und „Vertraulich“, darf einweihen, freigeben und bekannt geben | wie bisher |
+| Geschäftsführung | sieht alles, mit Schloss, ändert nichts | wie bisher |
+| Admin | nur mit Freigabe für sein Unternehmen. Ohne Freigabe kann er auch keinen zweiten Austritt melden, die Meldung verweist an die Personalabteilung | wie bisher |
+| Teamleitung | nur wenn eingeweiht | eigenes Team |
+| IT, Hardware, Lohn | nichts, auch keine Schritte | ihre Schritte erscheinen |
+| Mitarbeitende | nichts | Name und letzter Tag unter „Wer kommt, wer geht“ |
+| Neue Person | nichts | nichts |
+
+Damit die IT nicht zu spät erfährt, dass sie ein Konto sperren muss, warnt Kontor Personal: Liegt ein Schritt von IT, Hardware oder Lohn weniger als 5 Werktage entfernt, steht auf der Übersicht und im Vorgang „Die IT braucht diese Info bis …, gib den Austritt frei oder sprich die IT direkt an.“
+
+„Jetzt als bekannt markieren“ fragt vorher nach und nennt, wer den Vorgang danach zusätzlich sieht. Im Verlauf steht, wer ihn wann freigegeben hat. Auch Einweihen und Freigeben stehen im Verlauf. Die Regel steht in `js/logik.js` (`vertraulich`, `geheimOffen`, `verborgen`, `austrittVon`, `personName`, `geheimWarnung`, `nachBekanntgabe`, `oeffentlich`) und ist getestet: im Logiktest (Gruppe „Feedback 12“) und in `tests/ablauf/vertraulich.py`. Der Ablauftest vergleicht für jede Demo-Person jede Seite, jeden Zähler, den Kalender und die Suche mit einer Welt, in der es die vertraulichen Vorgänge gar nicht gibt. Sie müssen gleich aussehen.
+
+Stellen und Bewerbungen bleiben wie in Kapitel 3: Personal, Geschäftsführung und die zuständige Teamleitung.
+
 ## 4. Angaben und ihr Schutz
 
 Die Personalansicht teilt Angaben in drei Stufen.
@@ -138,7 +166,7 @@ Kontor meldet Personen über Entra an und kennt App-Rollen. Für die Personalans
 | Personal | neue App-Rolle `Personal.Nutzen` | Sieht nur den Bereich „Personal“, keine Technikbereiche. |
 | Geschäftsführung | neue App-Rolle `Personal.Lesen` | Nur lesen, alle Unternehmen. |
 | Admin | neue App-Rolle `Personal.Admin` plus Unternehmen | Das Unternehmen kommt aus einer Gruppe in Entra oder dem Attribut „Firmenname“. Ohne Unternehmen sieht der Admin nichts. |
-| Mitarbeitende | keine eigene Rolle | Wer angemeldet ist und keine andere Rolle hat, sieht nur das eigene Stammdatenblatt. |
+| Mitarbeitende | keine eigene Rolle | Wer angemeldet ist und keine andere Rolle hat, sieht das eigene Stammdatenblatt und „Wer kommt, wer geht“. |
 | IT | vorhandene Rollen der IT | Die IT arbeitet weiter in ihren Bereichen. Die Personalansicht braucht sie nicht, ihre Schritte melden sich von selbst zurück. |
 | Hardware | eigene App-Rolle oder Teil der IT | Zu klären: Gibt es das Hardware-Team als eigene Gruppe? |
 | Lohn und Buchhaltung | eigene App-Rolle, nur lesend | Nur nötig, wenn Lohn in Kontor arbeiten soll. Sonst bleibt Lohn in Kenjo. |
@@ -162,6 +190,8 @@ An die Personalabteilung:
 3. Wer außer Personal darf sehen, warum jemand geht (Art des Austritts)? Im Prototyp sehen das nur Personal, Admin und Geschäftsführung. Teamleitung, IT, Hardware und Lohn sehen es nicht.
 4. Welche Unternehmen bekommen einen eigenen Admin, und wer ist das?
 5. Soll die Geschäftsführung geschützte Angaben sehen? Im Prototyp sieht sie sie nicht.
+6. Reichen 5 Werktage Vorlauf für die Warnung bei vertraulichen Austritten, oder braucht die IT mehr?
+7. Soll „Wer kommt, wer geht“ für alle Mitarbeitenden auch das Team und die Position zeigen oder nur den Namen?
 
 An die Kontor-Entwicklung und die IT:
 

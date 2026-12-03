@@ -70,6 +70,7 @@ BILDER = [
     ('42-anleitung', '#/anleitung', B, None, False),
     ('43-handy-checklisten', '#/checklisten', H, None, False),
     ('44-ausstattung-je-team', '#/checklisten?tab=Ausstattung&team=Sales', B, None, False),
+    ('45-vertraulich', '#/vorgang/11', B, None, False),
     ('37-handy-fragebogen', '#/uebersicht', H, lambda: (rolle('Neu', 2), stufe(4)), False),
 ]
 for name, adresse, breite, vor, ganz in BILDER:

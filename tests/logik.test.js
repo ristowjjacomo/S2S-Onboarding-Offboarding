@@ -169,7 +169,7 @@
   }); });
   gleich('Zähler für eigene Aufgaben passen zum Status der Schritte', [z.ueber, z.heute, z.woche], [eigen.ueber, eigen.heute, eigen.woche]);
   gleich('Zähler „wartet auf andere“ passt', z.wartet, wartet);
-  gleich('8 offene Vorgänge in den Beispieldaten', z.offen, 8);
+  gleich('11 offene Vorgänge in den Beispieldaten, drei davon vertraulich', z.offen, 11);
   gleich('Eintritte, Austritte und Wechsel ergeben zusammen die offenen Vorgänge', z.laufend.Eintritt + z.laufend.Austritt + z.laufend.Wechsel, z.offen);
   gleich('Heute ist in den Beispielen etwas fällig und etwas überfällig', z.heute > 0 && z.ueber > 0, true);
 
@@ -306,7 +306,7 @@
   gleich('Die Teamleitung hakt Team-Schritte im eigenen Team ab', [L.eigenFuer(dR('Teamleitung', 8), 'Team', vE, pT), L.eigenFuer(dR('Teamleitung', 8), 'Team', vE, pA), L.eigenFuer(dR('Teamleitung', 8), 'Personal', vE, pT)], [true, false, false]);
   gleich('Die Teamleitung sieht nur Vorgänge aus ihrem Team', [L.darfSehen(dR('Teamleitung', 8), vE, pT), L.darfSehen(dR('Teamleitung', 8), vE, pA), L.darfSehen(dR('IT', 0), d.vorgaenge.filter(function (v) { return v.art === 'Eintritt'; })[0])], [true, false, true]);
   ['IT', 'Hardware', 'Lohn'].forEach(function (r) {
-    var dr = dR(r, 0), soll = d.vorgaenge.filter(function (v) { return L.aufgaben(d, v).some(function (t) { return t.wer === r; }); }).map(function (v) { return v.id; });
+    var dr = dR(r, 0), soll = d.vorgaenge.filter(function (v) { return !L.vertraulich(v) && L.aufgaben(d, v).some(function (t) { return t.wer === r; }); }).map(function (v) { return v.id; });
     gleich(r + ' sieht genau die Vorgänge mit eigenem Schritt', d.vorgaenge.filter(function (v) { return L.darfSehen(dr, v); }).map(function (v) { return v.id; }), soll);
     gleich(r + ' sieht mindestens einen Vorgang', soll.length > 0, true);
   });
@@ -390,7 +390,7 @@
   gleich('Erklärungen sind kurz (höchstens 260 Zeichen)', worte.filter(function (k) { return KP.WORTE[k].text.length > 260; }), []);
   gleich('Erklärungen ohne Gedankenstriche', worte.filter(function (k) { return /[–—]/.test(KP.WORTE[k].titel + KP.WORTE[k].text + (KP.WORTE[k].mehr || '')); }), []);
   gleich('Die wichtigsten Begriffe sind erklärt', ['kenjo', 'phase', 'pflicht', 'vorgang', 'eor', 'probezeit', 'befristung', 'arbeitsplan', 'imma', 'lizenz', 'postfach', 'pate', 'rolle'].filter(function (k) { return !KP.WORTE[k]; }), []);
-  gleich('Version der Beispieldaten', d.version, 9);
+  gleich('Version der Beispieldaten', d.version, 10);
 
   /* ================= Regeln aus regeln.js ================= */
   var R = KP.regeln;
@@ -1171,6 +1171,47 @@
     wahr('Schülerpraktikum: die Nummern zeigen in die Eintritts-Liste', sp.every(function (x) { return D.vorlagen.Eintritt[x.i] === x.t; }));
     gleich('Wahl: leer = erste Phase, „alle“ bleibt, Unsinn = erste', [L.clWahl(ph, ''), L.clWahl(ph, 'alle'), L.clWahl(ph, 'quatsch'), L.clWahl(ph, 'woche1')], ['pre', 'alle', 'pre', 'woche1']);
     gleich('Wahl ohne Phasen: alle', L.clWahl([], ''), 'alle');
+  })();
+
+  gruppe('Feedback 12: Vertraulichkeit');
+  (function () {
+    var D = KP.beispieldaten();
+    function als(rolle, pid, firma) { var k = {}; Object.keys(D).forEach(function (x) { k[x] = D[x]; }); k.sicht = { rolle: rolle, pid: pid || 0, unternehmen: firma || '' }; return k; }
+    function v(id) { return D.vorgaenge.filter(function (x) { return x.id === id; })[0]; }
+    var stefan = L.person(D, 18), martin = L.person(D, 19), ulrike = L.person(D, 20);
+    gleich('Vertraulich: zwei Austritte und ein Eintritt, die anderen sind bekannt', D.vorgaenge.filter(L.vertraulich).map(function (x) { return x.id; }), [10, 11, 12]);
+    gleich('Ein Datum in „bekannt“ hebt die Vertraulichkeit auf', [L.vertraulich(v(3)), L.vertraulich(v(9)), L.vertraulich({}), L.vertraulich(null)], [false, false, false, false]);
+    var rollen = [['Personal', 0], ['Geschaeftsfuehrung', 0], ['Teamleitung', 13], ['Teamleitung', 8], ['IT', 0], ['Hardware', 0], ['Lohn', 0], ['Mitarbeitende', 4], ['Neu', 2]];
+    gleich('Wer den vertraulichen Austritt von Stefan sieht', rollen.map(function (r) { return L.darfSehen(als(r[0], r[1]), v(10)); }), [true, true, false, false, false, false, false, false, false]);
+    gleich('Wer den Austritt mit eingeweihter Teamleitung sieht', rollen.map(function (r) { return L.darfSehen(als(r[0], r[1]), v(11)); }), [true, true, false, true, false, false, false, false, false]);
+    gleich('Wer den vertraulichen Eintritt der Führungskraft sieht', rollen.map(function (r) { return L.darfSehen(als(r[0], r[1]), v(12)); }), [true, true, false, false, false, false, false, false, false]);
+    gleich('Admin: nur mit Freigabe und nur im eigenen Unternehmen', [L.darfSehen(als('Admin', 0, 'Nordlicht Software'), v(10)), L.darfSehen(als('Admin', 0, 'Pixelwerk'), v(10))], [false, false]);
+    v(10).vertraulich.admin = true; v(10).vertraulich.teamleitung = true;
+    gleich('Nach Freigabe und Einweihen: Admin und direkte Teamleitung sehen ihn, andere nicht', [L.darfSehen(als('Admin', 0, 'Nordlicht Software'), v(10)), L.darfSehen(als('Admin', 0, 'Pixelwerk'), v(10)), L.darfSehen(als('Teamleitung', 13), v(10)), L.darfSehen(als('Teamleitung', 8), v(10)), L.darfSehen(als('IT'), v(10))], [true, false, true, false, false]);
+    v(10).vertraulich.admin = false; v(10).vertraulich.teamleitung = false;
+    gleich('Status: Personal sieht „geht“, IT und Teamleitung sehen „aktiv“', [L.status(als('Personal'), stefan).k, L.status(als('IT'), stefan).k, L.status(als('Teamleitung', 13), stefan).k], ['geht', 'aktiv', 'aktiv']);
+    gleich('Letzter Tag nur für die, die ihn sehen dürfen', [L.austrittVon(als('Personal'), stefan), L.austrittVon(als('Lohn'), stefan), L.austrittVon(als('Lohn'), L.person(D, 3))], ['2027-03-31', '', '2026-12-31']);
+    gleich('Vertraulicher Eintritt: die Person gibt es für andere noch nicht', [L.darfPerson(als('Personal'), ulrike), L.darfPerson(als('Geschaeftsfuehrung'), ulrike), L.darfPerson(als('IT'), ulrike), L.darfPerson(als('Hardware'), ulrike), L.darfPerson(als('Admin', 0, 'Nordlicht Software'), ulrike)], [true, true, false, false, false]);
+    gleich('Wer vertraulich geht, bleibt als Person sichtbar', [L.darfPerson(als('IT'), stefan), L.darfPerson(als('Teamleitung', 13), stefan)], [true, true]);
+    var g33 = D.geraete.filter(function (g) { return g.id === 'g33'; })[0];
+    gleich('Gerät: „Rückgabe offen“ verrät den Austritt nicht', [L.geraetStatus(als('Personal'), g33), L.geraetStatus(als('Hardware'), g33), L.geraetStatus(als('IT'), g33)], ['Rückgabe offen', 'Ausgegeben', 'Ausgegeben']);
+    function idsIm(dd) { return L.termine(dd, '2026-11-01', '2027-06-30').map(function (t) { return t.vid; }); }
+    wahr('Kalender: IT, Hardware, Lohn und Teamleitung sehen keinen vertraulichen Vorgang', ['IT', 'Hardware', 'Lohn'].every(function (r) { var ids = idsIm(als(r)); return ids.indexOf(10) < 0 && ids.indexOf(11) < 0 && ids.indexOf(12) < 0; }) && idsIm(als('Teamleitung', 13)).indexOf(10) < 0);
+    wahr('Kalender: Personal sieht alle drei', [10, 11, 12].every(function (id) { return idsIm(als('Personal')).indexOf(id) >= 0; }));
+    var zP = L.zahlen(als('Personal')), zI = L.zahlen(als('IT'));
+    gleich('Zähler: Personal zählt die vertraulichen mit (4 Austritte, 6 Eintritte)', [zP.laufend.Austritt, zP.laufend.Eintritt], [4, 6]);
+    wahr('Zähler der IT verraten nichts: gleich wie ohne die vertraulichen Vorgänge', (function () { var D2 = KP.beispieldaten(); D2.vorgaenge = D2.vorgaenge.filter(function (x) { return !L.vertraulich(x); }); D2.sicht = { rolle: 'IT' }; return JSON.stringify(L.zahlen(D2)) === JSON.stringify(zI); })());
+    gleich('Werktage bis: morgen 1, über das Wochenende zählt nur Mo bis Fr', [L.werktageBis('2026-12-03', 'BY', '2026-12-02'), L.werktageBis('2026-12-07', 'BY', '2026-12-02'), L.werktageBis('2026-12-02', 'BY', '2026-12-02'), L.werktageBis('2026-11-20', 'BY', '2026-12-02')], [1, 3, 0, 0]);
+    var w = L.geheimWarnung(D, v(11));
+    wahr('Warnung: IT-Schritt in weniger als 5 Werktagen bei vertraulichem Austritt', !!w && w.wer === 'IT' && /braucht diese Info bis/.test(w.text) && /Gib den Austritt frei/.test(w.text));
+    gleich('Keine Warnung bei Zeit genug, bei bekanntem Austritt und bei bekannt gegebenem', [L.geheimWarnung(D, v(10)), L.geheimWarnung(D, v(3)), L.geheimWarnung(D, v(12))], [null, null, null]);
+    var nb = L.nachBekanntgabe(D, v(10)).join(' | ');
+    wahr('Rückfrage nennt Teamleitung, IT, Hardware, Lohn und alle Mitarbeitenden', /Carla Vogt/.test(nb) && /die IT/.test(nb) && /Hardware/.test(nb) && /Lohn/.test(nb) && /alle Mitarbeitenden/.test(nb));
+    var oe = L.oeffentlich(D).map(function (x) { return x.pid; });
+    wahr('Öffentlich: wer bald anfängt und wer bekannt geht, ohne Vertrauliches', oe.indexOf(1) >= 0 && oe.indexOf(3) >= 0 && oe.indexOf(18) < 0 && oe.indexOf(19) < 0 && oe.indexOf(20) < 0);
+    v(11).vertraulich.bekannt = '2026-12-02';
+    gleich('Nach der Bekanntgabe: IT sieht den Austritt, Status „geht“, keine Warnung', [L.darfSehen(als('IT'), v(11)), L.status(als('IT'), martin).k, L.geheimWarnung(D, v(11)), L.oeffentlich(D).some(function (x) { return x.pid === 19; })], [true, 'geht', null, true]);
+    wahr('Nach der Bekanntgabe: Hardware sieht „Rückgabe offen“', L.geraetStatus(als('Hardware'), D.geraete.filter(function (g) { return g.id === 'g33'; })[0]) === 'Rückgabe offen');
   })();
 
   /* Ausgabe */

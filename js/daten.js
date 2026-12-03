@@ -237,7 +237,7 @@ KP.DEMO = [
   { rolle: 'IT', name: 'Selin Arslan', titel: 'IT', text: 'Richtet Konten, Programme und Zugänge ein.' },
   { rolle: 'Hardware', name: 'Ben Kraus', titel: 'Hardware', text: 'Bestellt Geräte und nimmt sie zurück.' },
   { rolle: 'Lohn', name: 'Ute Lorenz', titel: 'Lohn und Buchhaltung', text: 'Meldet an und ab und stellt Papiere aus.' },
-  { rolle: 'Mitarbeitende', pid: 4, titel: 'Mitarbeiter', text: 'Sieht nur das eigene Stammdatenblatt.' },
+  { rolle: 'Mitarbeitende', pid: 4, titel: 'Mitarbeiter', text: 'Sieht das eigene Stammdatenblatt und wer kommt oder geht, sobald es bekannt ist.' },
   { rolle: 'Neu', pid: 2, titel: 'Neu bei uns', text: 'Füllt vor dem ersten Tag den Fragebogen aus.' }
 ];
 
@@ -424,7 +424,7 @@ KP.beispieldaten = function () {
   var FB = function (o) { var w = KP.regeln.fragebogenLeer(); Object.keys(o).forEach(function (k) { w[k] = o[k]; }); return w; };
   var N = 'Nordlicht Software', L = KP.logik;
   var d = {
-    version: 9,
+    version: 10,
     einstellungen: { vollzeit: 40, urlaub: 30 },
     /* Erfundene Werte. Die Steuer-IDs beginnen mit 0, das sind Testnummern. Die IBANs gehören zu keinem echten Konto. */
     fragebogen: {
@@ -435,7 +435,7 @@ KP.beispieldaten = function () {
         steuerId: '09876543220', hauptjob: 'haupt', svNummer: '13090995D524', kassenart: 'gesetzlich', kasse: 'Beispiel-Krankenkasse', kinder: 1, schwerbehindert: 'nein', weitere: 'nein', inhaber: 'Elif Demir', iban: 'DE23100000000000000002', bic: 'MARKDEF1100', vorjob: 'ja', vorUrlaub: 22, vorBescheinigung: 'da', erlaubnis: 'ja' }) }
     },
     mailVorlage: KP.MAIL_VORLAGE,
-    naechste: { p: 400, v: 20, g: 1000 },
+    naechste: { p: 400, v: 30, g: 1000 },
     /* Stellen und Bewerbungen. Alle Namen sind erfunden. Die Bewerbungen kämen in Kontor aus Kenjo. */
     stellen: [
       { id: 1, titel: 'Support-Spezialist (m/w/d)', unternehmen: N, team: 'Support', modell: 'Hybrid', buero: 'Fürth', chef: 13, art: 'vollzeit', stunden: 40, start: '2027-03-01', plaetze: 1, schluss: '2026-12-11', status: 'ausgeschrieben', angelegt: '2026-11-02', ausgeschrieben: '2026-11-03',
@@ -493,7 +493,11 @@ KP.beispieldaten = function () {
       { id: 14, vorname: 'Nino', nachname: 'Beridze', typ: 'EOR', unternehmen: 'Nordlicht Software Georgia', team: 'Support Georgien', position: 'Support Agent', chef: 13, land: 'Georgia nonEU', modell: 'Office', buero: 'Tbilisi', eintritt: '2025-02-01', probezeit: 0, stunden: 40 },
       { id: 15, vorname: 'David', nachname: 'Krüger', typ: 'Mitarbeiter', unternehmen: N, team: 'Consulting', position: 'Consultant', chef: 5, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-06-22', probezeit: 6, stunden: 40 },
       { id: 16, vorname: 'Hannah', nachname: 'Scholz', typ: 'Mitarbeiter', unternehmen: 'Pixelwerk', team: 'Marketing', position: 'Content Managerin', chef: 6, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2026-10-05', probezeit: 6, stunden: 32, tageZahl: 4, verteilung: 'fest', tage: [1, 2, 3, 4] },
-      { id: 17, vorname: 'Oliver', nachname: 'Sommer', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-03-01', probezeit: 0, stunden: 40, austritt: '2026-11-27' }
+      { id: 17, vorname: 'Oliver', nachname: 'Sommer', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2022-03-01', probezeit: 0, stunden: 40, austritt: '2026-11-27' },
+      /* Drei vertrauliche Vorgänge (Feedback 12): ein Austritt, den noch niemand kennt, ein Austritt, bei dem die IT bald etwas tun muss, und der Eintritt einer Führungskraft vor der Unterschrift. */
+      { id: 18, vorname: 'Stefan', nachname: 'Roth', typ: 'Mitarbeiter', unternehmen: N, team: 'Support', position: 'Support Engineer', chef: 13, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2022-04-01', probezeit: 0, stunden: 40, austritt: '2027-03-31' },
+      { id: 19, vorname: 'Martin', nachname: 'Seifert', typ: 'Mitarbeiter', unternehmen: N, team: 'Development', position: 'Developer', chef: 8, land: 'Germany', modell: 'Hybrid', buero: 'Wismar', eintritt: '2021-09-01', probezeit: 0, stunden: 40, austritt: '2026-12-08' },
+      { id: 20, vorname: 'Ulrike', nachname: 'Brandes', typ: 'Mitarbeiter', unternehmen: N, team: 'Finance', position: 'Leitung Finance', chef: 0, land: 'Germany', modell: 'Office', buero: 'Fürth', eintritt: '2027-04-01', probezeit: 6, stunden: 40 }
     ],
     vorgaenge: [
       { id: 1, art: 'Eintritt', pid: 1, datum: '2027-01-05',
@@ -506,7 +510,8 @@ KP.beispieldaten = function () {
         verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-28', 'Fragebogen gesendet', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
       { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31', gemeldet: '2026-11-20',
         d: { postfach: 'shared', zugriff: 6, dateien: 6, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
-        done: {}, verlauf: [['2026-11-20', 'Austritt gemeldet', 'Personal']] },
+        vertraulich: { bekannt: '2026-11-23', geplant: '', teamleitung: true, admin: false, freigabe: { name: 'Katrin Albers', am: '2026-11-23' } },
+        done: {}, verlauf: [['2026-11-20', 'Austritt gemeldet, noch vertraulich', 'Personal'], ['2026-11-23', 'Als bekannt markiert von Katrin Albers', 'Personal']] },
       { id: 4, art: 'Wechsel', pid: 4, datum: '2026-12-16',
         d: { aenderungen: [['Team', 'Support', 'Consulting'], ['Position', 'Support Engineer', 'Junior Consultant'], ['Vorgesetzte Person', 'Carla Vogt', 'Paul Neumann']],
              alt: { team: 'Support', position: 'Support Engineer', chef: 13 }, neu: { team: 'Consulting', position: 'Junior Consultant', chef: 5 } },
@@ -527,7 +532,19 @@ KP.beispieldaten = function () {
         done: {}, verlauf: [['2026-09-01', 'Eintritt angelegt', 'Personal']] },
       { id: 9, art: 'Austritt', pid: 17, datum: '2026-11-27', gemeldet: '2026-10-20',
         d: { postfach: 'shared', zugriff: 8, dateien: 8, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
-        done: {}, verlauf: [['2026-10-20', 'Austritt gemeldet', 'Personal']] }
+        done: {}, verlauf: [['2026-10-20', 'Austritt gemeldet', 'Personal']] },
+      { id: 10, art: 'Austritt', pid: 18, datum: '2027-03-31', gemeldet: '2026-11-30',
+        d: { postfach: 'shared', zugriff: 13, dateien: 13, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
+        vertraulich: { bekannt: '', geplant: '2026-12-15', teamleitung: false, admin: false, freigabe: null },
+        done: {}, verlauf: [['2026-11-30', 'Austritt gemeldet, noch vertraulich', 'Personal']] },
+      { id: 11, art: 'Austritt', pid: 19, datum: '2026-12-08', gemeldet: '2026-11-26',
+        d: { postfach: 'shared', zugriff: 8, dateien: 8, notiz: true, austrittArt: 'Aufhebungsvertrag', geraete: true, rueckgabe: 'Büro' },
+        vertraulich: { bekannt: '', geplant: '2026-12-07', teamleitung: true, admin: false, freigabe: null },
+        done: {}, verlauf: [['2026-11-26', 'Austritt gemeldet, noch vertraulich', 'Personal'], ['2026-11-26', 'Teamleitung eingeweiht', 'Personal']] },
+      { id: 12, art: 'Eintritt', pid: 20, datum: '2027-04-01',
+        d: { geraet: 'Laptop Windows', zubehoer: ['Monitor'], buddy: 0, startZeit: '09:00', erlaubnis: 'nein', ausstattung: { buero: 'Fürth', vorhanden: ['Laptop Windows', 'Monitor'], bestellen: [] } },
+        vertraulich: { bekannt: '', geplant: '', teamleitung: false, admin: false, freigabe: null },
+        done: {}, verlauf: [['2026-12-01', 'Eintritt angelegt, vertraulich bis zur Unterschrift', 'Personal']] }
     ],
     geraete: [
       { id: 'g1', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0193', pid: 1, status: 'Reserviert', buero: 'Fürth' },
@@ -560,7 +577,11 @@ KP.beispieldaten = function () {
       { id: 'g28', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0251', pid: 0, status: 'Frei', buero: 'Paphos' },
       { id: 'g29', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5701', pid: 0, status: 'Frei', buero: 'Paphos' },
       { id: 'g30', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0262', pid: 0, status: 'Frei', buero: 'Tbilisi' },
-      { id: 'g31', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3501', pid: 0, status: 'Frei', buero: 'Tbilisi' }
+      { id: 'g31', art: 'Headset', modell: 'Jabra Evolve2 65', sn: 'BSP-HS-3501', pid: 0, status: 'Frei', buero: 'Tbilisi' },
+      { id: 'g32', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0177', pid: 18, status: 'Ausgegeben', buero: 'Fürth' },
+      { id: 'g33', art: 'Laptop', modell: 'ThinkPad T14', sn: 'BSP-T14-0181', pid: 19, status: 'Rückgabe offen', buero: 'Wismar' },
+      { id: 'g34', art: 'Laptop', modell: 'ThinkPad X1', sn: 'BSP-X1-0094', pid: 20, status: 'Reserviert', buero: 'Fürth' },
+      { id: 'g35', art: 'Monitor', modell: 'Dell P2723', sn: 'BSP-MON-5560', pid: 20, status: 'Reserviert', buero: 'Fürth' }
     ]
   };
   /* Rund 100 weitere erfundene Personen mit ihren Geräten, damit die Geräteseite zeigt, wie sie mit vielen Einträgen arbeitet (Feedback 15).
@@ -594,10 +615,10 @@ KP.beispieldaten = function () {
     zyprisch.forEach(function (x, k) { var t = [['Support', 'Support Agent'], ['Finance', 'Buchhaltung'], ['Sales', 'Account Executive']][k % 3]; neu(x[0], x[1], 'KM LTD', t[0], t[1], 'Cyprus', k % 2 ? 'Office' : 'Hybrid', 'Paphos', k); });
   })();
   /* Hakt alles ab, was bis zu einem Tag fällig war, außer den genannten Schritten. So passen die Beispiele zu jeder Checkliste. */
-  function erledige(id, bis, ausser) {
+  function erledige(id, bis, ausser, nurWer) {
     var v = d.vorgaenge.filter(function (x) { return x.id === id; })[0];
     L.aufgaben(d, v).forEach(function (t) {
-      if (t.faellig > bis || (ausser || []).indexOf(t.key) >= 0 || v.done[t.key]) return;
+      if (t.faellig > bis || (ausser || []).indexOf(t.key) >= 0 || v.done[t.key] || (nurWer && nurWer.indexOf(t.wer) < 0)) return;
       v.done[t.key] = t.faellig; v.verlauf.push([t.faellig, 'Erledigt: ' + t.text, t.wer]);
     });
     v.verlauf = v.verlauf.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return a[0][0] < b[0][0] ? -1 : a[0][0] > b[0][0] ? 1 : a[1] - b[1]; }).map(function (x) { return x[0]; });
@@ -618,5 +639,8 @@ KP.beispieldaten = function () {
   erledige(7, '2026-11-27');
   erledige(8, '2026-12-01');
   erledige(9, '2026-12-01', ['lizenzen']);
+  /* Bei vertraulichen Vorgängen hat nur Personal etwas erledigt. Die anderen wissen noch nichts davon. */
+  erledige(10, '2026-12-01', [], ['Personal']);
+  erledige(11, '2026-12-01', [], ['Personal', 'Team']);
   return d;
 };

@@ -86,7 +86,7 @@ pruef('Teamleitung findet ihr Team, aber niemanden aus Pixelwerk', team[0]['name
 for r in ('IT', 'Hardware', 'Lohn'):
     anmelden(r)
     n = zeilen_vorgaenge()
-    soll = daten("d.vorgaenge.filter(function(v){return KP.logik.aufgaben(d,v).some(function(t){return t.wer==='%s'})}).length" % r)
+    soll = daten("d.vorgaenge.filter(function(v){return !KP.logik.vertraulich(v) && KP.logik.aufgaben(d,v).some(function(t){return t.wer==='%s'})}).length" % r)
     pruef('%s sieht genau die Vorgänge mit eigenen Schritten' % r, n == soll, [n, soll])
 
 # ---------- Mitarbeitende ----------

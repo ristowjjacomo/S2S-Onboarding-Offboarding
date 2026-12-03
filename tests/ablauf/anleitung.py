@@ -18,7 +18,7 @@ for wort in ['Personal', 'Teamleitung', 'IT', 'Hardware', 'Lohn und Buchhaltung'
     pruef('Kapitel für die Rolle ' + wort, wort.lower() in text('#anl-rollen').lower())
 for k in ['stelle', 'bewerbungen', 'zusage', 'eintritt', 'fragebogen', 'austritt', 'wechsel', 'geraete', 'kalender', 'fragen']:
     pruef('Ablauf vorhanden: ' + k, da('#anl-' + k))
-pruef('Austritt erklärt die Vertraulichkeit', 'Vertraulich' in text('#anl-austritt') and 'Warum jemand geht' in text('#anl-austritt'))
+pruef('Austritt erklärt die Vertraulichkeit', 'Warum jemand geht' in text('#anl-austritt') and 'Noch vertraulich' in text('#anl-vertraulich') and 'Jetzt als bekannt markieren' in text('#anl-vertraulich'))
 pruef('Hinweis: Prototyp mit erfundenen Daten', 'erfunden' in text('#anl-was') and 'Prototyp' in text('#anl-was'))
 pruef('Keine Gedankenstriche im Text', '—' not in t and '–' not in t)
 pruef('„Das bist du gerade“ bei Personal', 'Personal' in text('.anl-rolle.ich h3') and len(liste('.anl-rolle.ich')) == 1)

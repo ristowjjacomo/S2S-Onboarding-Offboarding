@@ -60,7 +60,7 @@ def lauf(pw, name):
     def frisch(h='#/uebersicht'):
         s.goto(BASE); s.evaluate("localStorage.clear(); localStorage.setItem('kontor-personal-tour', 'gesehen'); localStorage.setItem('kontor-personal-anmeldung', 'ja')"); s.goto(BASE + h); s.reload(); s.wait_for_selector('#ansicht .seiteninhalt'); s.wait_for_timeout(300)
     def breit(): return s.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
-    def daten(js): return s.evaluate("() => { const d = JSON.parse(localStorage.getItem('kontor-personal-daten-v9')) || KP.beispieldaten(); return " + js + "; }")
+    def daten(js): return s.evaluate("() => { const d = JSON.parse(localStorage.getItem('kontor-personal-daten-v10')) || KP.beispieldaten(); return " + js + "; }")
     def stufe(n): s.click('.stufe button[data-nr="%d"]' % n); s.wait_for_timeout(200)
     def wahl(text): s.locator('.wahl-knopf', has_text=text).first.click(); s.wait_for_timeout(150)
     def rolle(r, pid=None):

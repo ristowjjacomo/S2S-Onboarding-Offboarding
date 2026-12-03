@@ -380,7 +380,7 @@ KP.logik = (function () {
       if (f.buero && f.buero.length && f.buero.indexOf(geraetOrt(d, g)) < 0) return false;
       if (f.art && f.art.length && f.art.indexOf(g.art) < 0) return false;
       if (f.status && f.status.length && f.status.indexOf(st) < 0) return false;
-      if (q && (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? name(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (g.art + ' ' + g.modell + ' ' + g.sn + ' ' + (g.pid ? personName(d, g.pid) : 'Lager')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
   }
@@ -513,20 +513,83 @@ KP.logik = (function () {
   function darfGeraet(d, g) {
     var s = sicht(d);
     if (!s.unternehmen) return true;
-    return !!g.pid && imUnternehmen(s, person(d, g.pid));
+    var p = g.pid ? person(d, g.pid) : null;
+    return !!p && !verborgen(d, p, 'Eintritt') && imUnternehmen(s, p);
   }
   /* Wer führt gerade ein Team? Alle, die bei jemandem als vorgesetzte Person stehen. */
   function leitungen(d) {
-    var ids = {}; d.personen.forEach(function (p) { if (p.chef && !p.austritt) ids[p.chef] = true; });
+    var ids = {}; d.personen.forEach(function (p) { if (p.chef && !(p.austritt && p.austritt < KP.HEUTE)) ids[p.chef] = true; });
     return d.personen.filter(function (p) { return ids[p.id]; }).sort(function (a, b) { return a.nachname.localeCompare(b.nachname, 'de'); });
   }
   /* Gehört der Vorgang zum Team dieser Leitung? Beim Wechsel zählt auch die neue Leitung. */
   function imTeam(v, p, pid) { return !!pid && !!p && (p.chef === pid || (!!v && v.art === 'Wechsel' && !!v.d && !!v.d.neu && Number(v.d.neu.chef) === pid)); }
+  /* ---------- Vertraulichkeit (Feedback 12) ----------
+     Ein Vorgang kann vertraulich sein, bis er intern bekannt gegeben ist. Dann steht an ihm
+     v.vertraulich = { bekannt: '', geplant: '', teamleitung: false, admin: false, freigabe: null }.
+     Ohne dieses Feld oder mit Datum in „bekannt“ ist er intern bekannt und verhält sich wie jeder andere Vorgang.
+     Solange er vertraulich ist, sehen ihn nur Personal und Geschäftsführung, die direkte Teamleitung nur, wenn sie eingeweiht ist,
+     und der Admin des Unternehmens nur mit Freigabe. Für alle anderen gibt es ihn nicht: keine Liste, kein Zähler, kein Kalender.
+     In Kontor muss diese Regel auf dem Server gelten, nicht nur in der Oberfläche. */
+  function vertraulich(v) { return !!v && !!v.vertraulich && !v.vertraulich.bekannt; }
+  function geheimOffen(d, v, p) {
+    if (!vertraulich(v)) return true;
+    var s = sicht(d), c = v.vertraulich;
+    if (s.anzeige === 'Admin') return !!c.admin && imUnternehmen(s, p || person(d, v.pid), v);
+    if (s.rolle === 'Personal' || s.rolle === 'Geschaeftsfuehrung') return true;
+    if (s.rolle === 'Teamleitung') return !!c.teamleitung && imTeam(v, p || person(d, v.pid), s.pid);
+    return false;
+  }
+  /* Hat die Person einen Vorgang dieser Art, den die angemeldete Rolle nicht sehen darf? */
+  function verborgen(d, p, art) {
+    return !!p && (d.vorgaenge || []).some(function (v) { return v.pid === p.id && (!art || v.art === art) && !geheimOffen(d, v, p); });
+  }
+  /* Name einer Person, außer sie tritt vertraulich ein und die Rolle darf das nicht wissen. Dann leer. */
+  function personName(d, pid) { var p = person(d, pid); return !p || verborgen(d, p, 'Eintritt') ? '' : p.vorname + ' ' + p.nachname; }
+  /* Der letzte Tag, so wie ihn die angemeldete Rolle sehen darf. Bei einem vertraulichen Austritt: keiner. */
+  function austrittVon(d, p) { return p && p.austritt && !verborgen(d, p, 'Austritt') ? p.austritt : ''; }
+  /* Werktage nach heute bis zum Tag selbst. Morgen ist 1, heute oder früher 0. */
+  function werktageBis(bis, reg, heute) {
+    var h = jetzt(heute), n = 0, t = h;
+    while (t < bis && n < 400) { t = plusTage(t, 1); if (werktag(t, reg)) n++; }
+    return n;
+  }
+  var GEHEIM_WARNUNG = 5;
+  /* Rückt bei einem vertraulichen Vorgang ein Schritt von IT, Hardware oder Lohn näher (weniger als 5 Werktage),
+     muss Personal handeln. Gibt den ersten solchen Schritt zurück, sonst null. */
+  function geheimWarnung(d, v, heute) {
+    if (!vertraulich(v)) return null;
+    var p = person(d, v.pid) || {}, reg = region(p);
+    var t = aufgaben(d, v, null, heute).filter(function (x) { return !x.erledigt && (x.wer === 'IT' || x.wer === 'Hardware' || x.wer === 'Lohn') && werktageBis(x.faellig, reg, heute) < GEHEIM_WARNUNG; })[0];
+    if (!t) return null;
+    var wer = t.wer === 'IT' ? 'Die IT' : (t.wer === 'Hardware' ? 'Das Hardware-Team' : 'Die Lohnbuchhaltung');
+    var was = v.art === 'Austritt' ? 'den Austritt' : (v.art === 'Eintritt' ? 'den Eintritt' : 'den Wechsel');
+    var an = t.wer === 'IT' ? 'die IT' : (t.wer === 'Hardware' ? 'das Hardware-Team' : 'die Lohnbuchhaltung');
+    return { schritt: t, wer: t.wer, faellig: t.faellig, text: wer + ' braucht diese Info bis ' + lang(t.faellig) + ' (' + t.text + '). Gib ' + was + ' frei oder sprich ' + an + ' direkt an.' };
+  }
+  /* Wer sieht einen vertraulichen Vorgang nach der Bekanntgabe zusätzlich? Für die Rückfrage vor „Jetzt als bekannt markieren“. */
+  function nachBekanntgabe(d, v) {
+    var p = person(d, v.pid) || {}, a = aufgaben(d, v), wer = [];
+    if (p.chef && !(v.vertraulich || {}).teamleitung) wer.push('die Teamleitung ' + name(d, p.chef));
+    if (v.art === 'Wechsel' && v.d && v.d.neu && Number(v.d.neu.chef) && Number(v.d.neu.chef) !== p.chef) wer.push('die neue Teamleitung ' + name(d, Number(v.d.neu.chef)));
+    ['IT', 'Hardware', 'Lohn'].forEach(function (r) { if (a.some(function (t) { return t.wer === r; })) wer.push(r === 'IT' ? 'die IT' : (r === 'Hardware' ? 'das Hardware-Team' : 'die Lohnbuchhaltung')); });
+    if (!(v.vertraulich || {}).admin && p.unternehmen) wer.push('der Admin von ' + p.unternehmen);
+    wer.push('alle Mitarbeitenden auf ihrer Seite „Wer kommt, wer geht“');
+    return wer;
+  }
+  /* Was alle Mitarbeitenden sehen dürfen: wer bald anfängt und wer geht, sobald es bekannt ist. Nur Name, Team und Datum. */
+  function oeffentlich(d, heute) {
+    var h = jetzt(heute), von = plusTage(h, -14), bis = plusTage(h, 90);
+    return (d.vorgaenge || []).filter(function (v) { return (v.art === 'Eintritt' || v.art === 'Austritt') && !vertraulich(v) && v.datum >= von && v.datum <= bis && person(d, v.pid); })
+      .map(function (v) { var p = person(d, v.pid); return { art: v.art, datum: v.datum, pid: p.id, name: p.vorname + ' ' + p.nachname, vorname: p.vorname, nachname: p.nachname, team: p.team, position: p.position }; })
+      .sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0; });
+  }
   /* Eine Teamleitung sieht nur ihr Team. Alle anderen Rollen sehen jeden Vorgang. */
-  /* Wer sieht einen Vorgang? Personal alle. Die Teamleitung die aus ihrem Team. IT, Hardware und Lohn nur die, in denen ein eigener Schritt steht. Die neue Person keinen. */
+  /* Wer sieht einen Vorgang? Personal alle. Die Teamleitung die aus ihrem Team. IT, Hardware und Lohn nur die, in denen ein eigener Schritt steht. Die neue Person keinen.
+     Vor allem anderen gilt die Vertraulichkeit. */
   function darfSehen(d, v, p) {
     var s = sicht(d);
     if (s.rolle === 'Neu' || s.rolle === 'Mitarbeitende') return false;
+    if (!geheimOffen(d, v, p)) return false;
     if (s.rolle === 'Teamleitung') return imTeam(v, p || person(d, v.pid), s.pid);
     if (s.rolle === 'Personal') return imUnternehmen(s, p || person(d, v.pid), v);
     if (s.rolle === 'Geschaeftsfuehrung') return true;
@@ -535,6 +598,8 @@ KP.logik = (function () {
   function darfPerson(d, p) {
     var s = sicht(d);
     if (s.rolle === 'Neu' || s.rolle === 'Mitarbeitende') return !!p && p.id === s.pid;
+    /* Wer vertraulich eintritt, existiert für die anderen noch nicht. */
+    if (verborgen(d, p, 'Eintritt')) return false;
     if (s.unternehmen) return imUnternehmen(s, p);
     return s.rolle !== 'Teamleitung' || (!!p && (p.chef === s.pid || p.id === s.pid));
   }
@@ -597,11 +662,13 @@ KP.logik = (function () {
     return d.vorgaenge.filter(function (v) { return v.pid === Number(pid) && v.art === art && stand(d, v, heute).offen > 0; })[0] || null;
   }
   /* Wo steht die Person gerade: kommt, aktiv, wechselt, geht, ausgetreten. */
+  /* Ein vertraulicher Austritt oder Wechsel zeigt sich hier nur, wer ihn sehen darf. */
   function status(d, p, heute) {
-    if (p.austritt) return tage(p.austritt, heute) < 0 ? { k: 'weg', t: 'Ausgetreten am ' + de(p.austritt) } : { k: 'geht', t: 'Geht am ' + de(p.austritt) };
+    var aus = austrittVon(d, p);
+    if (aus) return tage(aus, heute) < 0 ? { k: 'weg', t: 'Ausgetreten am ' + de(aus) } : { k: 'geht', t: 'Geht am ' + de(aus) };
     if (tage(p.eintritt, heute) > 0) return { k: 'kommt', t: 'Kommt am ' + de(p.eintritt) };
     var w = offener(d, p.id, 'Wechsel', heute);
-    if (w) return { k: 'wechselt', t: 'Wechselt am ' + de(w.datum) };
+    if (w && geheimOffen(d, w, p)) return { k: 'wechselt', t: 'Wechselt am ' + de(w.datum) };
     return { k: 'aktiv', t: 'Aktiv' };
   }
   /* „3 Tage vorher“. Nimmt eine Zahl oder einen Schritt aus der Checkliste. */
@@ -643,7 +710,7 @@ KP.logik = (function () {
     }
     d.personen.forEach(function (p) {
       if (!darfPerson(d, p)) return;
-      if (p.austritt && p.austritt < h) return;
+      var aus = austrittVon(d, p); if (aus && aus < h) return;
       if (p.eintritt > h) return;
       if (p.typ !== 'Freelancer') dazu(p, 'unterweisung', 'In den Arbeitsschutz einweisen', plusMonate(p.unterweisung || p.eintritt, 12), p.unterweisung || p.eintritt, 'arbeitsschutz');
       if (p.typ === 'Mitarbeiter' || p.typ === 'Werkstudent') dazu(p, 'vorsorge', 'Augenuntersuchung anbieten', plusMonate(p.vorsorge || p.eintritt, p.vorsorge ? 36 : 12), p.vorsorge || p.eintritt, 'vorsorge');
@@ -1001,6 +1068,7 @@ KP.logik = (function () {
     sauber: sauber, nameOk: nameOk, nameVorschlag: nameVorschlag, mailOk: mailOk, mobil: mobil, snForm: snForm, snOk: snOk, buerosFuer: buerosFuer, bueroPasst: bueroPasst, bueroText: bueroText, stammbuero: stammbuero, bueroVon: bueroVon, bueroVorschlag: bueroVorschlag, bueroGrundNoetig: bueroGrundNoetig, verschiebenVorschlag: verschiebenVorschlag, verschiebenSatz: verschiebenSatz, vorlage: vorlage, teileVon: teileVon, teilArt: teilArt, teilVon: teilVon, standardModell: standardModell, imLager: imLager, abgleich: abgleich, abgleichSatz: abgleichSatz, vorlagenVergleich: vorlagenVergleich, ersterTagFaellig: ersterTagFaellig, geraetOrt: geraetOrt, geraetStatus: geraetStatus, geraeteZahlen: geraeteZahlen, geraeteFiltern: geraeteFiltern, einkauf: einkauf,
     wocheStart: wocheStart, monatStart: monatStart, monatEnde: monatEnde, monatName: monatName, monatsRaster: monatsRaster, kw: kw, termine: termine,
     vertragStand: vertragStand, VERTRAG_STUFEN: VERTRAG_STUFEN, mailWerte: mailWerte, mailText: mailText, wiederkehrend: wiederkehrend,
+    vertraulich: vertraulich, geheimOffen: geheimOffen, verborgen: verborgen, personName: personName, austrittVon: austrittVon, werktageBis: werktageBis, GEHEIM_WARNUNG: GEHEIM_WARNUNG, geheimWarnung: geheimWarnung, nachBekanntgabe: nachBekanntgabe, oeffentlich: oeffentlich,
     ROLLEN: ROLLEN, sicht: sicht, imUnternehmen: imUnternehmen, darfGeraet: darfGeraet, leitungen: leitungen, imTeam: imTeam, darfSehen: darfSehen, darfPerson: darfPerson, eigenFuer: eigenFuer, schrittSichtbar: schrittSichtbar, WARTET: WARTET,
     schaltjahr: schaltjahr, alterAm: alterAm, altersPruefung: altersPruefung, stundenGrenze: stundenGrenze, verteile: verteile, summeJeTag: summeJeTag, datumLesen: datumLesen, datumMaske: datumMaske,
     faelligkeit: faelligkeit, lage: lage, aufgaben: aufgaben, stand: stand, offener: offener, status: status, wannText: wannText, zahlen: zahlen };

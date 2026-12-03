@@ -119,6 +119,17 @@ Empfehlung: Weg 1, weil er auch einen Admin für mehrere Unternehmen erlaubt.
 
 **Filter auf dem Server.** Im Prototyp filtern `darfSehen`, `darfPerson`, `darfGeraet` und `imUnternehmen` in `js/logik.js` im Browser. In Kontor gehört genau diese Regel auf den Server: Er schickt einem Admin nur Personen, Vorgänge und Geräte seines Unternehmens, auch in Suche, Zählern und Kalender. Ausblenden in der Oberfläche reicht nicht. Die Funktionen aus `logik.js` lassen sich dort als Vorlage übernehmen, die Tests in `tests/logik.test.js` (Gruppe „Feedback 19“) als Prüfliste.
 
+**Vertraulichkeit auf dem Server.** Ein vertraulicher Austritt, Wechsel oder Eintritt (siehe [`RECHTE.md`](RECHTE.md), Kapitel 3a) darf den Browser von IT, Hardware, Lohn, Teamleitung und Mitarbeitenden gar nicht erreichen. Im Prototyp liegen alle Daten im Browser und die Oberfläche filtert. Das reicht in Kontor nicht: Wer die Entwicklerwerkzeuge öffnet, sähe sonst alles. Der Server muss deshalb:
+
+1. Vorgänge mit `vertraulich` und ohne `vertraulich.bekannt` nur an Personal, Geschäftsführung, die eingeweihte Teamleitung und den freigegebenen Admin schicken.
+2. Bei einem vertraulichen Austritt das Datum `austritt` der Person weglassen, Geräte nicht als „Rückgabe offen“ melden und die Person nicht als „Geht“ führen.
+3. Eine vertraulich eintretende Person ganz weglassen und ihre reservierten Geräte ohne Namen schicken.
+4. Alle Zahlen (Menü, Filter, Übersicht, Einkaufsliste) aus den bereits gefilterten Daten rechnen. Eine Zahl, die vor dem Filtern entsteht, verrät den Vorgang.
+5. Auf einen Link zu einem verborgenen Vorgang genauso antworten wie auf einen, den es nicht gibt (404, nicht 403).
+6. Die Schritte von IT, Hardware und Lohn erst nach der Bekanntgabe anlegen. Kommt die IT über Entra Lifecycle Workflows (Kapitel 4, Möglichkeit 3), startet der Workflow erst dann.
+
+Als Vorlage dienen `geheimOffen`, `verborgen`, `austrittVon` und `personName` in `js/logik.js`. Als Prüfliste dient `tests/ablauf/vertraulich.py`: Für jede Rolle muss jede Antwort des Servers gleich aussehen wie ohne den vertraulichen Vorgang.
+
 ## 5. Was sich fast eins zu eins übernehmen lässt
 
 - **Fälligkeiten.** Jeder Schritt hat einen Abstand in Tagen zum Stichtag. Wochenenden und Feiertage verschieben den Termin: vor dem Stichtag nach vorn, danach nach hinten. Der Grund steht am Schritt. Gesetzliche Fristen bleiben als „spätestens am“ sichtbar.

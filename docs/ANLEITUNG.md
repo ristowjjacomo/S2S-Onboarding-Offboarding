@@ -13,11 +13,12 @@ Stand: 03.12.2026. Diese Datei entsteht aus `js/anleitung.js`, genau wie die Sei
 7. [Einen Eintritt anlegen](#eintritt)
 8. [Der Fragebogen der neuen Person](#fragebogen)
 9. [Einen Austritt melden](#austritt)
-10. [Einen Wechsel melden](#wechsel)
-11. [Geräte](#geraete)
-12. [Der Kalender](#kalender)
-13. [Checklisten einstellen](#checklisten)
-14. [Häufige Fragen](#fragen)
+10. [Vertrauliche Austritte](#vertraulich)
+11. [Einen Wechsel melden](#wechsel)
+12. [Geräte](#geraete)
+13. [Der Kalender](#kalender)
+14. [Checklisten einstellen](#checklisten)
+15. [Häufige Fragen](#fragen)
 
 <a id="was"></a>
 
@@ -54,6 +55,7 @@ Jede Rolle sieht nur, was sie für ihre Arbeit braucht. Den Abschnitt zu deiner 
 - Du prüfst die Fragebögen der neuen Leute und gibst sie frei.
 - Du hakst deine Schritte ab und erinnerst die anderen Rollen, wenn etwas liegen bleibt.
 - Du pflegst die [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten) und die [Einstellungen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/einstellungen).
+- Du entscheidest, wann ein vertraulicher Austritt bekannt wird.
 
 ### Teamleitung
 
@@ -66,6 +68,7 @@ Jede Rolle sieht nur, was sie für ihre Arbeit braucht. Den Abschnitt zu deiner 
 - Du siehst einen Vorgang erst, wenn ein Schritt für dich darin steht.
 - Du richtest Konten, Programme und Zugänge ein und sperrst sie am letzten Tag.
 - Private Mailadresse, Mobilnummer, Probezeit, Gespräche und Bewerbungen siehst du nicht.
+- Einen vertraulichen Austritt siehst du erst, wenn Personal ihn bekannt gibt. Dann stehen deine Schritte da.
 
 ### Hardware
 
@@ -87,6 +90,12 @@ Jede Rolle sieht nur, was sie für ihre Arbeit braucht. Den Abschnitt zu deiner 
 - Du machst die Personalarbeit für ein einzelnes Unternehmen der Gruppe.
 - Du darfst alles wie Personal, siehst aber nur dein Unternehmen.
 - Checklisten und Einstellungen gelten für alle Unternehmen. Die ändert nur Personal.
+- Einen vertraulichen Austritt siehst du nur, wenn Personal ihn für dich freigibt.
+
+### Mitarbeitende
+
+- Du siehst dein eigenes Stammdatenblatt.
+- Unter „Wer kommt, wer geht“ siehst du, wer neu anfängt und wer uns verlässt, sobald es bekannt gegeben ist.
 
 <a id="stelle"></a>
 
@@ -164,11 +173,26 @@ Hörst du mittendrin auf, bleibt alles als Entwurf unter [Vorgänge](https://ris
 
 ![Das Formular für einen Austritt](screenshots/06-austritt-melden-hell.png)
 
-**Vertraulich:** Ein angefangener Austritt ist nur für Personal und Geschäftsführung sichtbar. Warum jemand geht, sehen nur Personal, Admin und Geschäftsführung. IT, Hardware und Lohn sehen den Austritt erst, wenn ein Schritt für sie darin steht, und dann nur ihre Schritte. Im Kalender gilt dasselbe.
+Warum jemand geht, sehen nur Personal, Admin und Geschäftsführung. Ein angefangener Austritt, der noch nicht gemeldet ist, liegt als Entwurf nur bei dir.
+
+<a id="vertraulich"></a>
+
+## 10. Vertrauliche Austritte
+
+Oft darf noch niemand wissen, dass jemand geht. Deshalb ist ein neuer Austritt zuerst **noch vertraulich**. Dann sehen ihn nur Personal und die Geschäftsführung, mit einem Schloss und „Vertraulich“. Für alle anderen gibt es ihn nicht: nicht in Listen, Zählern, Suche, Kalender oder bei den Geräten.
+
+1. Beim Melden wählst du bei „Ist der Austritt schon bekannt?“ entweder „Noch vertraulich“ oder „Intern bekannt gegeben“ mit dem Tag.
+2. Soll die Teamleitung es schon wissen, setzt du „Teamleitung ist eingeweiht“. Den Admin des Unternehmens kannst du auch freigeben.
+3. Wird es für die IT knapp, warnt dich Kontor auf der Übersicht und im Vorgang.
+4. Ist das Gespräch geführt, klickst du im Vorgang auf „Jetzt als bekannt markieren“. Kontor sagt dir vorher, wer ihn danach sieht. Im Verlauf steht, wer ihn wann freigegeben hat.
+
+![Ein vertraulicher Austritt mit Schloss, Warnung und dem Knopf zum Bekanntgeben](screenshots/45-vertraulich-hell.png)
+
+Dasselbe geht bei einem Wechsel mit neuer Position oder neuem Gehalt und bei einem Eintritt vor der Unterschrift, zum Beispiel für eine Führungsposition.
 
 <a id="wechsel"></a>
 
-## 10. Einen Wechsel melden
+## 11. Einen Wechsel melden
 
 Ein Wechsel ist alles, was sich für eine Person ändert, ohne dass sie geht: neues Team, neue Stunden, eine andere Beschäftigungsart oder das Ende des Studiums.
 
@@ -180,7 +204,7 @@ Ein Wechsel ist alles, was sich für eine Person ändert, ohne dass sie geht: ne
 
 <a id="geraete"></a>
 
-## 11. Geräte
+## 12. Geräte
 
 Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, Rückgabe offen, frei im Lager. Auf der Seite [Geräte](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/geraete) wählst du erst ein Büro oder einen Typ, dann erscheint die Liste.
 
@@ -192,7 +216,7 @@ Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, R�
 
 <a id="kalender"></a>
 
-## 12. Der Kalender
+## 13. Der Kalender
 
 Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feiertage. Du findest ihn klein in der Mitte der Übersicht und groß unter [Kalender](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/kalender).
 
@@ -205,7 +229,7 @@ Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feie
 
 <a id="checklisten"></a>
 
-## 13. Checklisten einstellen
+## 14. Checklisten einstellen
 
 1. Öffne [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten) und wähl oben Eintritt, Austritt, Wechsel, Schülerpraktikum oder Ausstattung je Team.
 2. Darunter stehen Karten für die Phasen. Jede sagt, wie viele Schritte darin sind und wie viele davon Pflicht.
@@ -215,10 +239,13 @@ Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feie
 
 <a id="fragen"></a>
 
-## 14. Häufige Fragen
+## 15. Häufige Fragen
 
 **Ich sehe eine Seite nicht, die meine Kollegin sieht. Warum?**
 Jede Rolle sieht nur ihre Seiten. Im Prototyp wechselst du die Rolle oben in der Leiste.
+
+**Warum fehlt ein Austritt, von dem ich schon gehört habe?**
+Er ist vielleicht noch vertraulich. Dann siehst du ihn erst, wenn Personal ihn bekannt gibt.
 
 **Was heißt „Pflicht“ bei einem Schritt?**
 Das Gesetz schreibt den Schritt vor. Ein Klick auf die Marke zeigt den Grund und die Quelle.
