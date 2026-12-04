@@ -1,6 +1,6 @@
 # Kontor Personal · Klick-Prototyp für Eintritt, Austritt und Wechsel
 
-**Bericht vom 04.12.2026, 09:44 Uhr**
+**Bericht vom 04.12.2026, 10:20 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 **Anleitung:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung
@@ -33,15 +33,15 @@ Der Prototyp ist bereit für den Termin mit der Personalabteilung und einer Team
 
 ## Neu in dieser Sitzung
 
-1. **Datensparsamkeit** (Punkt 27): Die privaten Unterlagen, die nie im Repo liegen, nennen Personen jetzt nur noch über ihre Rolle. Der öffentliche Stand enthält keine echten Namen. `CLAUDE.md` hat dazu die feste Regel 8.
-2. **Meine Daten** (Punkt 26a): neue Seite für jede Rolle mit neun Bereichen und den Rechten. „Auskunft anfragen“ legt eine Anfrage an, die Personal auf der Übersicht sieht.
-3. **Datenschutzinformation** (Punkt 26b): neuer Pflichtschritt im Eintritt vor dem Fragebogen, mit Vorschau in einfacher Sprache.
-4. **Verzeichnis der Verarbeitungstätigkeiten** (Punkt 26c): Eintrag für die Personalansicht in `docs/KONTOR-EINBAU.md`, Kapitel 4b.
-5. **Anleitung und Was ist neu** (Punkt 26d): neuer Teil „Meine Daten“, neuer Test mit 32 Prüfungen, alle Bilder neu.
+1. **Git-Historie bereinigt:** Ein Firmenname mit Personennamen ist in allen Commits durch den erfundenen Namen ersetzt, den der Prototyp heute nutzt. Alle Commits tragen statt der privaten Mailadresse die Noreply-Adresse von GitHub. Vorher wurde das Repo vollständig gesichert, danach geprüft und abgesichert gepusht. Wer das Repo schon geklont hat, sollte neu klonen, siehe `BERICHT.md`.
+2. **Sitzungsprotokoll:** Das ältere lokale Protokoll mit Namen ist gelöscht.
+3. **Mail an den Datenschutzbeauftragten:** Entwurf in [`docs/DATENSCHUTZ-PRUEFUNG.md`](docs/DATENSCHUTZ-PRUEFUNG.md), mit der Bitte um Prüfung von „Meine Daten“ und der Datenschutzinformation, den drei vorgeschlagenen Löschfristen und der Frage nach der Verantwortlichkeit.
+
+Davor am selben Tag: Datensparsamkeit in den privaten Unterlagen, Seite „Meine Daten“ mit Auskunft, Pflichtschritt Datenschutzinformation, Verzeichnis der Verarbeitungstätigkeiten.
 
 ## Getestet
 
-Lokal, nach der letzten Änderung am Code, alle grün: Logik 904, Formulare 202, Meine Daten 32 (neu), Fragebogen 138, Feedback 100, Stellen 74, Entwürfe 62, Anleitung 47, Filter 46, Geräte 44, Vertraulich 42, Rechte 35, Kalender 28, Entscheidungen 25, Checklisten 24, Chaos 19, Chaos Stellen 18, Austritt 16, Rollen 10, Schlank 10. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
+Lokal, nach der letzten Änderung am Code (in diesem Lauf hat sich am Code nichts geändert), alle grün: Logik 904, Formulare 202, Meine Daten 32 (neu), Fragebogen 138, Feedback 100, Stellen 74, Entwürfe 62, Anleitung 47, Filter 46, Geräte 44, Vertraulich 42, Rechte 35, Kalender 28, Entscheidungen 25, Checklisten 24, Chaos 19, Chaos Stellen 18, Austritt 16, Rollen 10, Schlank 10. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
 
 ### Live
 
@@ -63,18 +63,18 @@ Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjaco
 
 ## Offen
 
-- Die Texte zum Datenschutz sind ein Entwurf. Die Person, die für Datenschutz zuständig ist, muss sie prüfen. Drei Fristen sind als Vorschlag markiert.
+- Die Mail an den Datenschutzbeauftragten ist vorbereitet, aber noch nicht verschickt.
+- Die Texte zum Datenschutz sind ein Entwurf. Drei Fristen sind als Vorschlag markiert.
 - Der Termin mit der Personalabteilung und einer Teamleitung steht aus.
 - Vertraulichkeit und Rollen sind im Prototyp eine Ansicht und kein Schutz. In Kontor muss der Server filtern, siehe `docs/KONTOR-EINBAU.md`.
 - Es wird nichts versendet. Zu- und Absagen, Fragebogen-Link, Datenschutzinformation und Erinnerungen sind angedeutet.
-- Vier Entscheidungen für den Projektleiter stehen in `BERICHT.md`.
+- Drei Entscheidungen für den Projektleiter stehen in `BERICHT.md`.
 
 ## Nächste Schritte
 
-1. Die Entscheidungen in `BERICHT.md` treffen.
-2. Die Texte zum Datenschutz von der zuständigen Stelle prüfen lassen.
-3. Termin mit der Personalabteilung und einer Teamleitung, mit `docs/DEMO.md` als Ablauf, danach die Abnahme.
-4. Gespräch mit dem Kontor-Entwickler über die Fragen in `BERICHT.md`, dann der Einbau in Stufen.
+1. Die Mail aus `docs/DATENSCHUTZ-PRUEFUNG.md` verschicken.
+2. Termin mit der Personalabteilung und einer Teamleitung, mit `docs/DEMO.md` als Ablauf, danach die Abnahme.
+3. Gespräch mit dem Kontor-Entwickler über die Fragen in `BERICHT.md`, dann der Einbau in Stufen.
 
 ## Aufbau
 
@@ -98,6 +98,7 @@ docs/RECHTE.md               Rollen, Sichtbarkeit, Schutzstufen, Wege für den F
 docs/KONTOR-EINBAU.md        Was sich übernehmen lässt, woher die Daten kommen, Reihenfolge des Einbaus
 docs/DURCHGANG.md            Durchgang durch alle Rollen: behoben und offen
 docs/DEMO.md                 Drehbuch für eine Demo in 20 Minuten
+docs/DATENSCHUTZ-PRUEFUNG.md Mail an den Datenschutzbeauftragten mit der Bitte um Prüfung
 docs/screenshots/            Bilder aller Seiten, hell und dunkel
 docs/screenshots/index.html  Galerie zum Durchblättern
 docs/screenshots/vorher/     Stand vor der neuen Gestaltung
@@ -107,6 +108,7 @@ Kein Build-Schritt und keine Abhängigkeiten. Die Tests in `tests/ablauf/` brauc
 
 ## Verlauf
 
+- **04.12.2026, 10:20 Uhr:** Git-Historie bereinigt (Firmenname, Mailadresse), älteres Sitzungsprotokoll gelöscht, Mail an den Datenschutzbeauftragten vorbereitet.
 - **04.12.2026, 09:44 Uhr:** Lauf „Datensparsamkeit und Transparenz“: Unterlagen nur noch mit Rollen, Regel 8, Seite „Meine Daten“ mit Auskunft, Pflichtschritt Datenschutzinformation, Verzeichnis der Verarbeitungstätigkeiten.
 - **03.12.2026, 23:50 Uhr:** Lauf „Vertraulichkeit, Filter und Feinschliff“: vertrauliche Vorgänge, Personen filtern, Tour je Rolle, Woche am Handy als Liste, Ausstattung nach Unternehmen, sieben alte und fünf neue Befunde behoben, Was ist neu, Demo-Drehbuch, alle Bilder neu.
 - **03.12.2026, 20:30 Uhr:** Lauf „Feedback vom Kontor-Entwickler“ abgeschlossen: Punkte 1 bis 11 und 14 bis 22, darunter Stellen und Bewerbungen, Anmeldung und Rechte, Standorte, Ausstattung je Team, Kalender als Herzstück, Checklisten nach Phasen, Anleitung, Test auf Barrieren, neuer Durchgang.
