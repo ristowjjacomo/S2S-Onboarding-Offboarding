@@ -114,7 +114,7 @@ Drei Prüfungen habe ich bewusst angepasst:
 
 Ehrlich vermerkt: Die Reihe Fragebogen war einmal mit 137 von 138 rot. Die erste Prüfung direkt nach dem Start fand den Hinweis nicht. Danach lief sie zweimal mit 138 von 138 durch. Das ist ein Zeitproblem im Test, kein Fehler der Seite.
 
-LIVE_PLATZHALTER
+Live nach dem Push sind `index.html`, `js/app.js`, `js/daten.js`, `js/anleitung.js` und `css/style.css` Byte für Byte die aus dem Repo. WebKit 95 von 95, iPhone 94 von 94. Chrome 93 von 95, Firefox 94 von 95, Android 92 von 94. Rot sind dort nur „Konsole“ und „fremde Anfragen“, beides kommt wie bisher vom Schutzprogramm auf dem Testrechner.
 
 ## Was ich selbst entschieden habe
 

@@ -45,7 +45,7 @@ Lokal, nach der letzten Änderung am Code, alle grün: Logik 904, Formulare 202,
 
 ### Live
 
-Die Live-Seite nach dem letzten Push, jeder Browser einzeln (`browser.py` gegen die Live-Adresse). `index.html`, `js/app.js`, `js/logik.js` und `css/style.css` sind live Byte für Byte die aus dem Repo.
+Die Live-Seite nach dem letzten Push, jeder Browser einzeln (`browser.py` gegen die Live-Adresse). `index.html`, `js/app.js`, `js/daten.js`, `js/anleitung.js` und `css/style.css` sind live Byte für Byte die aus dem Repo.
 
 | Browser | Live |
 |---|---|
