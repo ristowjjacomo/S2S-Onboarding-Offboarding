@@ -88,7 +88,7 @@
   function hole(key) { return SP.holen(key); }
   function lege(key, wert) { SP.legen(key, wert); }
   function laden() {
-    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 10 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; if (!x.stellen) { var bsp = KP.beispieldaten(); x.stellen = bsp.stellen; x.bewerbungen = bsp.bewerbungen; } return x; } } catch (err) { /* dann eben der Anfangsstand */ }
+    try { var x = JSON.parse(hole(SPEICHER)); if (x && x.version === 10 && x.personen && x.vorgaenge && x.geraete && x.vorlagen) { x.fragebogen = x.fragebogen || {}; x.anfragen = x.anfragen || []; dsInfoNachtragen(x); if (!x.stellen) { var bsp = KP.beispieldaten(); x.stellen = bsp.stellen; x.bewerbungen = bsp.bewerbungen; } return x; } } catch (err) { /* dann eben der Anfangsstand */ }
     return KP.beispieldaten();
   }
   function speichern() { lege(SPEICHER, JSON.stringify(d)); }
@@ -198,11 +198,19 @@
     Geschaeftsfuehrung: 'uebersicht vorgaenge vorgang kalender personen person geraete stellen stelle', Mitarbeitende: 'person' };
   /* Ein Admin darf alles wie Personal, aber nicht an den Vorlagen und Einstellungen, die für alle Unternehmen gelten. */
   var ADMIN_OHNE = ['checklisten', 'einstellungen'];
+  /* Ältere gespeicherte Stände kennen den Schritt „Datenschutzinformation übergeben“ noch nicht. Er kommt vor den Fragebogen.
+     Wo der Fragebogen schon raus ist, gilt die Information als übergeben. */
+  function dsInfoNachtragen(x) {
+    var e = x.vorlagen && x.vorlagen.Eintritt; if (!e || e.some(function (t) { return t.key === 'dsInfo'; })) return;
+    var std = KP.vorlagenStandard().Eintritt.filter(function (t) { return t.key === 'dsInfo'; })[0], i = e.map(function (t) { return t.key; }).indexOf('unterlagen');
+    e.splice(i < 0 ? 0 : i, 0, std);
+    (x.vorgaenge || []).forEach(function (v) { if (v.art === 'Eintritt' && v.done && v.done.unterlagen && !v.done.dsInfo) v.done.dsInfo = v.done.unterlagen; });
+  }
   function rolle() { return L.sicht(d); }
   function istPersonal() { return rolle().rolle === 'Personal'; }
   /* Steuer, Sozialversicherung, Bank und Gesundheit sehen nur Personal und Lohn. */
   function darfSensibel() { var r = rolle().rolle; return r === 'Personal' || r === 'Lohn'; }
-  function navDarf(seite) { return seite === 'fragebogen' ? rolle().rolle === 'Neu' : darfSeite(seite); }
+  function navDarf(seite) { return seite === 'fragebogen' ? rolle().rolle === 'Neu' : (seite === 'ich' ? rolle().rolle === 'Mitarbeitende' : darfSeite(seite)); }
   function fbRec(pid) { return (d.fragebogen || {})[pid]; }
   function fbPersonen() { return d.personen.filter(function (p) { return !!fbRec(p.id); }).sort(nachName); }
   function fbCtx(p) { return { art: R.artVon(p, vollzeit()), eintritt: p.eintritt, heute: HEUTE, praktikumArt: p.praktikumArt }; }
@@ -219,7 +227,7 @@
   function zeigtAngabe(k) { return (AUSGEBLENDET[rolle().rolle] || []).indexOf(k) < 0; }
   function darfSeite(seite) {
     var si = rolle(), r = si.rolle;
-    if (seite === 'anmelden' || seite === 'anleitung') return true;
+    if (seite === 'anmelden' || seite === 'anleitung' || seite === 'meinedaten') return true;
     if (si.anzeige === 'Admin' && ADMIN_OHNE.indexOf(seite) >= 0) return false;
     return r === 'Personal' || (ROLLE_SEITEN[r] || '').split(' ').indexOf(seite) >= 0;
   }
@@ -629,6 +637,7 @@
     var aktion = '';
     if (o.geraete && !an && ((v.art === 'Austritt' && t.key === 'rueckgabe') || (v.art === 'Eintritt' && (t.key === 'bestellen' || t.key === 'einrichten' || t.key === 'versand')))) aktion += '<a class="btn sekundaer klein" href="#/geraete?suche=' + encodeURIComponent(p.vorname + ' ' + p.nachname) + '">' + icon('geraet') + 'Zu den Geräten</a>';
     if (v.art === 'Eintritt' && t.key === 'unterlagen' && !an && v.id > 0 && istPersonal() && fbRec(v.pid) && R.fragebogenStand(fbRec(v.pid)) === 'offen') aktion += '<button type="button" class="btn sekundaer klein" data-akt="fbSenden" data-pid="' + v.pid + '">' + icon('mail') + 'Fragebogen senden</button>';
+    if (v.art === 'Eintritt' && t.key === 'dsInfo' && v.id > 0 && istPersonal()) aktion += '<button type="button" class="btn sekundaer klein" data-akt="dsInfo" data-vid="' + v.id + '">' + icon('schloss') + 'Information ansehen</button>';
     if (v.art === 'Eintritt' && t.key === 'willkommen' && t.eigen && !an && v.id > 0) aktion += '<button type="button" class="btn sekundaer klein" data-akt="mail" data-vid="' + v.id + '">' + icon('mail') + 'Mail ansehen</button>';
     var extra = '';
     if (v.art === 'Eintritt' && t.key === 'vertrag' && o.hilfe) {
@@ -656,12 +665,13 @@
   var NAV = [
     ['fragebogen', 'Mein Fragebogen', 'entwurf'], ['uebersicht', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'liste'], ['kalender', 'Kalender', 'kalender'], ['personen', 'Personen', 'personen'],
     ['-', 'Melden'], ['stellen', 'Stellen', 'stelle'], ['eintritt', 'Neuer Eintritt', 'eintritt'], ['austritt', 'Austritt melden', 'austritt'], ['wechsel', 'Wechsel melden', 'wechsel'],
-    ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler']
+    ['-', 'Verwalten'], ['geraete', 'Geräte', 'geraet'], ['wiederkehrend', 'Jedes Jahr', 'reset'], ['checklisten', 'Checklisten', 'check'], ['einstellungen', 'Einstellungen', 'regler'],
+    ['-', 'Für dich'], ['ich', 'Mein Stammdatenblatt', 'personen'], ['meinedaten', 'Meine Daten', 'schloss']
   ];
-  var TITEL = { anleitung: 'Anleitung', stellen: 'Stellen', stelle: 'Stelle', anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
+  var TITEL = { meinedaten: 'Meine Daten', anleitung: 'Anleitung', stellen: 'Stellen', stelle: 'Stelle', anmelden: 'Anmelden', uebersicht: 'Übersicht', vorgaenge: 'Vorgänge', vorgang: 'Vorgang', kalender: 'Kalender', personen: 'Personen', person: 'Stammdatenblatt', eintritt: 'Neuer Eintritt', austritt: 'Austritt melden', wechsel: 'Wechsel melden', geraete: 'Geräte', wiederkehrend: 'Jedes Jahr', checklisten: 'Checklisten', einstellungen: 'Einstellungen', fragebogen: 'Fragebogen', entwuerfe: 'Entwürfe' };
   function alleAufgaben() { var a = []; d.vorgaenge.forEach(function (v) { if (!L.darfSehen(d, v)) return; L.aufgaben(d, v).forEach(function (t) { if (L.schrittSichtbar(d, v, t)) a.push({ v: v, t: t }); }); }); return a; }
   function zeichneRahmen() {
-    var aktiv = { vorgang: 'vorgaenge', person: 'personen', stelle: 'stellen' }[route.seite] || route.seite;
+    var aktiv = route.seite === 'person' && rolle().rolle === 'Mitarbeitende' ? 'ich' : ({ vorgang: 'vorgaenge', person: 'personen', stelle: 'stellen' }[route.seite] || route.seite);
     var zz = L.zahlen(d), meine = zz.ueber + zz.heute, offen = zz.offen;
     var ne = sichtbareEntwuerfe().length;
     var zahl = { uebersicht: [meine, 'für dich heute fällig oder überfällig'], vorgaenge: [offen + ne, ne ? 'offene Vorgänge und Entwürfe' : 'offene Vorgänge'] };
@@ -669,7 +679,7 @@
     var html = sichtbar.map(function (n) {
       if (n[0] === '-') return '<div class="nav-gruppe">' + n[1] + '</div>';
       var z = zahl[n[0]];
-      return '<a class="nav-punkt' + (aktiv === n[0] ? ' an' : '') + '" href="#/' + n[0] + '"' + (aktiv === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2]) + '<span>' + n[1] + '</span>' +
+      return '<a class="nav-punkt' + (aktiv === n[0] ? ' an' : '') + '" href="' + (n[0] === 'ich' ? '#/person/' + rolle().pid : '#/' + n[0]) + '"' + (aktiv === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2]) + '<span>' + n[1] + '</span>' +
         (z && z[0] ? '<span class="nav-zahl" title="' + z[0] + ' ' + z[1] + '"><span aria-hidden="true">' + z[0] + '</span><span class="unsichtbar">, ' + z[0] + ' ' + z[1] + '</span></span>' : '') + '</a>';
     }).join('');
     var t = document.createElement('div'); t.innerHTML = html; gleicheAb($('nav'), t);
@@ -856,7 +866,7 @@
     var ents = sichtbareEntwuerfe();
     if (ents.length) kpis.push([ents.length === 1 ? 'Entwurf' : 'Entwürfe', ents.length, '#/vorgaenge?filter=Entw%C3%BCrfe', 'entwurf']);
 
-    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? geheimHinweise() + fbHinweis() + einkaufHinweis() : '') +
+    return '<header class="gruss"><div><p class="gruss-datum">' + L.lang(HEUTE) + '</p><h1>' + gruss() + '</h1></div>' + (pers ? '<a class="btn primaer" href="#/eintritt">' + icon('plus') + 'Neuer Eintritt</a>' : '') + '</header>' + (pers ? geheimHinweise() + (istPersonal() ? auskunftHinweis() : '') + fbHinweis() + einkaufHinweis() : '') +
       '<div class="ueb-raster"><div class="ueb-links">' +
       '<section class="heute" id="heute" aria-labelledby="heute-titel"><div class="heute-links"><h2 id="heute-titel">' + titel + '</h2><p>' + unter + '</p>' +
         (erster ? '<ul class="schritte frei">' + schritt(erster.v, erster.t, { person: true }) + '</ul>' : '<a class="btn sekundaer" href="#/vorgaenge">' + icon('liste') + 'Alle Vorgänge ansehen</a>') + '</div>' +
@@ -1293,6 +1303,68 @@
     return '<section class="karte polster" id="oeffentlich"><h2>Wer kommt, wer geht</h2><p class="unter">Was alle bei uns wissen dürfen. Ein Abschied steht hier erst, wenn er bekannt gegeben ist.</p><div class="oe-spalten">' +
       '<div><h3>Neu bei uns</h3>' + (neu.length ? '<ul class="oe-liste">' + neu.map(zeile).join('') + '</ul>' : '<p class="hinweis">Gerade fängt niemand neu an.</p>') + '</div>' +
       '<div><h3>Abschied</h3>' + (weg.length ? '<ul class="oe-liste">' + weg.map(zeile).join('') + '</ul>' : '<p class="hinweis">Gerade verlässt uns niemand.</p>') + '</div></div></section>';
+  }
+
+  /* ---------- Seite: Meine Daten ----------
+     Jede Rolle sieht hier, was über sie selbst gespeichert ist. Sensible Werte stehen nur als Status da, nie im Klartext.
+     Grundlage ist KP.MEINE_DATEN, daraus entsteht auch die Datenschutzinformation beim Eintritt. */
+  function ich() {
+    var si = rolle(), dm = demoFuer(si), x = KP.DEMO.filter(function (y) { return y.rolle === si.anzeige; })[0] || {};
+    var pid = si.pid || x.pid || 0, p = pid ? L.person(d, pid) : null;
+    return { p: p, name: dm.name, schluessel: p ? 'p' + p.id : 'r' + si.anzeige + (si.unternehmen ? '-' + si.unternehmen : '') };
+  }
+  function mdStatus(w, offen) { return { status: w ? 'Hinterlegt' : (offen || 'Fehlt noch'), ton: w ? 'erledigt' : 'bald' }; }
+  function mdWerte(k, p) {
+    var fb = fbRec(p.id), fw = fb && fb.werte || fb || {}, kenjo = { status: 'Steht in Kenjo', ton: 'geplant' };
+    var vonFb = function (feld) { return fb ? mdStatus(fw[feld], fb.eingereicht ? 'Nicht angegeben' : 'Fehlt noch') : kenjo; };
+    if (k === 'stamm') return [['Name', p.vorname + ' ' + p.nachname], ['Position', p.position || 'noch offen'], ['Team', p.team], ['Unternehmen', p.unternehmen], ['Arbeitsort', p.modell === 'Homeoffice' ? 'Homeoffice' : (p.modell || '') + (p.buero ? ', Büro ' + p.buero : '')]];
+    if (k === 'vertrag') return [['Erster Tag', L.de(p.eintritt)], ['Art', p.typ], ['Stunden pro Woche', String(p.stunden || '')], ['Probezeit', p.probezeit ? p.probezeit + ' Monate' : 'keine'], ['Befristet bis', p.befristetBis ? L.de(p.befristetBis) : 'unbefristet']];
+    if (k === 'kontakt') return [['Anschrift', vonFb('strasse')], ['Private Mail', p.privatMail ? mdStatus(true) : kenjo], ['Handynummer', p.mobil ? mdStatus(true) : kenjo], ['Notfallkontakt', vonFb('notfallName')]];
+    if (k === 'lohn') return [['Steuer-ID', vonFb('steuerId')], ['Sozialversicherungsnummer', vonFb('svNummer')], ['Krankenkasse', vonFb('kasse')], ['Bankverbindung', vonFb('iban')]];
+    if (k === 'besonders') return [['Schwerbehinderung', fb ? { status: fw.schwerbehindert && fw.schwerbehindert !== 'nein' ? 'Angegeben' : 'Keine Angabe', ton: 'geplant' } : kenjo], ['Merkmal für die Kirchensteuer', { status: 'Kommt vom Finanzamt', ton: 'geplant' }]];
+    if (k === 'konto') return [['Firmenadresse', L.adresse(p)], ['Lizenzen', L.lizenzen(p.typ).map(function (l) { return l.name; }).join(', ') || 'keine'], ['Gruppen', 'ergeben sich aus Team, Büro und Unternehmen']];
+    if (k === 'geraete') { var g = d.geraete.filter(function (x) { return x.pid === p.id; }); return g.length ? g.map(function (x) { return [x.art, x.modell + ' · ' + x.sn]; }) : [['Geräte', 'Du hast gerade kein Gerät von uns.']]; }
+    if (k === 'vorgaenge') { var vs = d.vorgaenge.filter(function (v) { return v.pid === p.id && L.darfSehen(d, v); }); return vs.length ? vs.map(function (v) { return [v.art, (v.art === 'Austritt' ? 'letzter Tag ' : 'Stichtag ') + L.de(v.datum)]; }) : [['Vorgänge', 'Gerade läuft nichts für dich.']]; }
+    if (k === 'fragebogen') return [['Stand', fb ? { status: R.FB_STAND[R.fragebogenStand(fb)], ton: 'geplant' } : { status: 'Nicht mehr in Kontor', ton: 'erledigt' }]];
+    return [];
+  }
+  function mdWert(w) { return typeof w === 'string' ? '<span class="md-wert">' + esc(w) + '</span>' : pille(w.status, w.ton); }
+  function meineAnfrage(schluessel) { return (d.anfragen || []).filter(function (a) { return a.wer === schluessel; }).slice(-1)[0]; }
+  function sMeineDaten() {
+    var i = ich(), p = i.p, a = meineAnfrage(i.schluessel);
+    var karten = KP.MEINE_DATEN.map(function (c) {
+      var werte = p ? mdWerte(c.k, p) : [];
+      return '<section class="karte polster md-karte" id="md-' + c.k + '" aria-labelledby="md-' + c.k + '-t"><div class="md-kopf"><h2 id="md-' + c.k + '-t">' + esc(c.titel) + '</h2><span class="md-orte">' + c.ort.map(function (o) { return '<span class="md-ort">' + esc(o) + '</span>'; }).join('') + '</span></div>' +
+        '<p class="unter">' + esc(c.was) + '</p>' +
+        (werte.length ? '<ul class="md-werte">' + werte.map(function (w) { return '<li><span class="md-label">' + esc(w[0]) + '</span>' + mdWert(w[1]) + '</li>'; }).join('') + '</ul>' : '') +
+        (c.sensibel ? '<p class="md-sensibel">' + icon('schloss') + 'Steht hier nur als Status. Den Inhalt sehen nur die Stellen unten.</p>' : '') +
+        '<dl class="md-fakten"><div><dt>Wofür</dt><dd>' + esc(c.wofuer) + '</dd></div><div><dt>Wer es sieht</dt><dd>' + esc(c.wer) + '</dd></div>' +
+        '<div><dt>Wie lange</dt><dd>' + esc(c.dauer) + (c.annahme ? ' <span class="md-annahme">Vorschlag, noch nicht abgestimmt</span>' : '') + '</dd></div><div><dt>Rechtsgrundlage</dt><dd>' + esc(c.grundlage) + '</dd></div></dl></section>';
+    }).join('');
+    var stand = a ? (a.erledigt ? '<div class="meldung ok" id="md-anfrage">' + icon('haken') + '<span>Personal hat deine Anfrage vom ' + L.de(a.datum) + ' am ' + L.de(a.erledigt) + ' beantwortet.</span></div>'
+      : '<div class="meldung info" id="md-anfrage">' + icon('uhr') + '<span>Du hast am ' + L.de(a.datum) + ' Auskunft angefragt. Personal antwortet spätestens am ' + L.de(a.bis) + '.</span></div>') : '';
+    var knopf = a && !a.erledigt ? '' : '<button type="button" class="btn primaer" data-akt="auskunft">' + icon('mail') + 'Auskunft anfragen</button>';
+    return kopf('Meine Daten', 'Was wir über dich speichern, wo es liegt, wofür und wer es sieht. Angaben wie Steuer-ID oder Bankverbindung stehen hier nur als Status, nie im Klartext.', knopf) + stand +
+      (p ? '' : '<div class="meldung info">' + icon('info') + '<span>' + esc(i.name) + ' hat im Prototyp kein Stammdatenblatt. Darum siehst du nur, welche Angaben es gibt, aber keinen Stand.</span></div>') +
+      '<div class="md-raster">' + karten + '</div>' +
+      '<section class="karte polster md-rechte" id="md-rechte" aria-labelledby="md-rechte-t"><h2 id="md-rechte-t">Deine Rechte</h2><p class="unter">Verantwortlich ist dein Arbeitgeber' + (p ? ', ' + esc(p.unternehmen) : '') + '. Fragen beantwortet die Personalabteilung oder die Person, die bei uns für Datenschutz zuständig ist.</p>' +
+      '<ul class="md-rechte-liste">' + KP.MEINE_RECHTE.map(function (r) { return '<li><strong>' + esc(r[0]) + '</strong><span>' + esc(r[1]) + '</span><span class="md-quelle">' + esc(r[2]) + '</span></li>'; }).join('') + '</ul>' +
+      (knopf ? '<p class="md-auskunft">' + knopf + '<span>Personal schickt dir innerhalb eines Monats eine Kopie aller Angaben über dich.</span></p>' : '') + '</section>';
+  }
+  /* Die Datenschutzinformation für eine neue Person, in einfacher Sprache. */
+  function dsInfoHtml(p) {
+    return '<h3>So gehen wir mit deinen Daten um</h3><p>Hallo ' + esc(p.vorname) + ', bevor du uns Angaben für deinen Start gibst, sagen wir dir, was wir speichern, wofür, wer es sieht und wie lange. Verantwortlich ist ' + esc(p.unternehmen) + '.</p>' +
+      KP.MEINE_DATEN.map(function (c) { return '<h4>' + esc(c.titel) + '</h4><p>' + esc(c.was) + '. ' + esc(c.wofuer) + '</p><p><b>Wer es sieht:</b> ' + esc(c.wer) + ' <b>Wie lange:</b> ' + esc(c.dauer) + '</p><p class="ds-grund">Rechtsgrundlage: ' + esc(c.grundlage) + '</p>'; }).join('') +
+      '<h4>Deine Rechte</h4><ul>' + KP.MEINE_RECHTE.map(function (r) { return '<li><b>' + esc(r[0]) + ':</b> ' + esc(r[1]) + ' (' + esc(r[2]) + ')</li>'; }).join('') + '</ul>' +
+      '<p>Was über dich gespeichert ist, siehst du nach deinem Start jederzeit in Kontor unter „Meine Daten“. Fragen beantwortet die Personalabteilung.</p>';
+  }
+  /* Offene Anfragen nach Art. 15 DSGVO. Personal sieht sie oben auf der Übersicht. */
+  function auskunftHinweis() {
+    var offen = (d.anfragen || []).filter(function (a) { return !a.erledigt; });
+    return offen.map(function (a) {
+      return '<div class="meldung info auskunft-hinweis" data-key="ak' + a.id + '">' + icon('schloss') + '<span>' + esc(a.name) + ' möchte Auskunft über die eigenen Daten (Art. 15 DSGVO). Antwort bis ' + L.de(a.bis) + '.</span>' +
+        '<button type="button" class="btn sekundaer klein" data-akt="auskunftErledigt" data-id="' + a.id + '">Als beantwortet markieren</button></div>';
+    }).join('');
   }
 
   /* ---------- Seite: Stammdatenblatt ---------- */
@@ -2623,7 +2695,7 @@
   }
 
   /* ---------- Zeichnen ---------- */
-  var SEITEN = { anleitung: sAnleitung, stellen: sStellen, stelle: sStelle, anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
+  var SEITEN = { meinedaten: sMeineDaten, anleitung: sAnleitung, stellen: sStellen, stelle: sStelle, anmelden: sAnmelden, uebersicht: sUebersicht, vorgaenge: sVorgaenge, vorgang: sVorgang, kalender: sKalender, personen: sPersonen, person: sPerson, eintritt: sEintritt, austritt: sAustritt, wechsel: sWechsel, geraete: sGeraete, wiederkehrend: sWiederkehrend, checklisten: sChecklisten, einstellungen: sEinstellungen, fragebogen: sFragebogen };
   var FORMULARE = { eintritt: 1, austritt: 1, wechsel: 1 };
   /* Während gezeichnet wird, darf kein zweites Zeichnen dazwischenkommen, etwa wenn ein Feld beim Umbau den Fokus verliert. */
   var zeichnet = false, zeichneNochmal = false;
@@ -2637,8 +2709,8 @@
     if (FORMULARE[route.seite]) speichereEntwurf();
     if (!angemeldet()) { if (route.seite !== 'anmelden') { location.hash = '#/anmelden'; return; } }
     else if (route.seite === 'anmelden') { location.hash = rolle().rolle === 'Neu' ? '#/fragebogen' : (rolle().rolle === 'Mitarbeitende' ? '#/person/' + rolle().pid : '#/uebersicht'); return; }
-    else if (rolle().rolle === 'Neu' && (route.seite !== 'fragebogen' || route.id)) { location.hash = '#/fragebogen'; return; }
-    else if (rolle().rolle === 'Mitarbeitende' && (route.seite !== 'person' || Number(route.id) !== rolle().pid)) { location.hash = '#/person/' + rolle().pid; return; }
+    else if (rolle().rolle === 'Neu' && route.seite !== 'meinedaten' && (route.seite !== 'fragebogen' || route.id)) { location.hash = '#/fragebogen'; return; }
+    else if (rolle().rolle === 'Mitarbeitende' && route.seite !== 'meinedaten' && (route.seite !== 'person' || Number(route.id) !== rolle().pid)) { location.hash = '#/person/' + rolle().pid; return; }
     var html = !angemeldet() ? sAnmelden() : (darfSeite(route.seite) ? (SEITEN[route.seite] || sUebersicht)() : sGesperrt());
     var ziel = $('ansicht');
     if (neu) { ziel.innerHTML = '<div class="seiteninhalt einblenden">' + html + '</div>'; }
@@ -3412,6 +3484,35 @@
       setzeSchritt(v, 'vertrag', n >= 1); setzeSchritt(v, 'signatur', n >= 2); ui.gehalten[v.id + '-vertrag'] = true; ui.gehalten[v.id + '-signatur'] = true;
       speichern(); zeichne(); toast('Vertrag: ' + L.VERTRAG_STUFEN[n] + '.' + (n === 2 ? ' Leg ihn in Kenjo ab.' : ''), 'ok', zurueckAuf(vorher));
     },
+    /* Datenschutzinformation ansehen und als übergeben markieren. Im Prototyp geht nichts raus. */
+    dsInfo: function (el) {
+      var v = findeV(el.dataset.vid), p = v && L.person(d, v.pid); if (!v || !p) return;
+      var schon = !!(v.done && v.done.dsInfo);
+      frage({ titel: 'Datenschutzinformation für ' + p.vorname, text: schon ? 'Diese Information hat ' + p.vorname + ' am ' + L.de(v.done.dsInfo) + ' bekommen.' : 'So bekommt ' + p.vorname + ' die Information, bevor der Fragebogen kommt. Der Text entsteht aus der Liste unter „Meine Daten“.',
+        okLabel: schon ? 'Schließen' : 'Als übergeben markieren', nurOk: schon,
+        inhalt: '<div class="ds-info" tabindex="0" role="region" aria-label="Vorschau der Datenschutzinformation">' + dsInfoHtml(p) + '</div><p class="modal-danach">Im Prototyp geht nichts raus. In Kontor geht die Information an die private Adresse. Der Link zum Fragebogen kommt erst danach.</p>',
+        ok: function () {
+          if (schon) return;
+          var vorher = merke();
+          setzeSchritt(v, 'dsInfo', true); v.verlauf.push([HEUTE, 'Datenschutzinformation übergeben', 'Personal']); ui.gehalten[v.id + '-dsInfo'] = true;
+          speichern(); zeichne(); toast(p.vorname + ' hat die Datenschutzinformation. Der Schritt ist abgehakt.', 'ok', zurueckAuf(vorher));
+        } });
+    },
+    /* Auskunft nach Art. 15 DSGVO anfragen. Im Prototyp landet die Anfrage bei Personal auf der Übersicht. */
+    auskunft: function () {
+      var i = ich(), bis = L.plusMonate(HEUTE, 1);
+      frage({ titel: 'Auskunft anfragen', text: 'Personal bekommt deine Anfrage und schickt dir eine Kopie aller Angaben über dich, spätestens am ' + L.de(bis) + '.', okLabel: 'Anfrage senden',
+        inhalt: '<p class="modal-danach">Im Prototyp geht keine Mail raus. Die Anfrage erscheint bei Personal auf der Übersicht.</p>',
+        ok: function () {
+          var vorher = merke(); d.anfragen = d.anfragen || [];
+          d.anfragen.push({ id: d.anfragen.reduce(function (m, a) { return Math.max(m, a.id); }, 0) + 1, wer: i.schluessel, name: i.name, pid: i.p ? i.p.id : 0, datum: HEUTE, bis: bis, erledigt: '' });
+          speichern(); zeichne(); toast('Deine Anfrage ist bei Personal. Die Antwort kommt spätestens am ' + L.de(bis) + '.', 'ok', zurueckAuf(vorher));
+        } });
+    },
+    auskunftErledigt: function (el) {
+      var a = (d.anfragen || []).filter(function (x) { return x.id === Number(el.dataset.id); })[0]; if (!a) return;
+      var vorher = merke(); a.erledigt = HEUTE; speichern(); zeichne(); toast('Erledigt. ' + a.name + ' sieht unter „Meine Daten“, dass die Auskunft beantwortet ist.', 'ok', zurueckAuf(vorher));
+    },
     /* Willkommensmail: ansehen, anpassen, senden. Im Prototyp geht keine Mail raus. */
     mail: function (el) {
       var v = findeV(el.dataset.vid), p = v && L.person(d, v.pid); if (!v || !p) return;
@@ -3629,6 +3730,7 @@
     Mitarbeitende: [
       { titel: 'Willkommen bei Kontor Personal', text: 'Hier siehst du dein eigenes Stammdatenblatt. Alle Namen sind erfunden.' },
       { ziel: ['#oeffentlich'], titel: 'Wer kommt, wer geht', text: 'Hier steht, wer neu anfängt und wer uns verlässt, sobald es bekannt gegeben ist.' },
+      { ziel: ['.nav-punkt[href="#/meinedaten"]', '[data-akt="menue"]'], titel: 'Meine Daten', text: 'Hier siehst du, was über dich gespeichert ist, wo es liegt und wer es sieht. Dort kannst du auch Auskunft anfragen.' },
       { ziel: ['#tourKnopf'], titel: 'Das war es schon', text: 'Fragen beantwortet die Personalabteilung. Die Tour siehst du über den runden Knopf mit dem Dreieck noch einmal.' }
     ],
     Neu: [

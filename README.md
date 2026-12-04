@@ -1,9 +1,10 @@
 # Kontor Personal · Klick-Prototyp für Eintritt, Austritt und Wechsel
 
-**Bericht vom 03.12.2026, 23:50 Uhr**
+**Bericht vom 04.12.2026, 09:44 Uhr**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
 **Anleitung:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung
+**Meine Daten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/meinedaten
 **Was ist neu:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung?teil=neu
 **Galerie mit allen Seiten:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/docs/screenshots/
 
@@ -11,7 +12,7 @@ Der Prototyp zeigt, wie die Personalabteilung in Kontor Stellen ausschreibt, Ein
 
 Der ausführliche Bericht zum letzten Lauf steht in [`BERICHT.md`](BERICHT.md). Dort stehen die eigenen Entscheidungen, die Fragen an die Personalabteilung und an den Kontor-Entwickler und die offenen Entscheidungen. Für den Termin mit der Personalabteilung gibt es das Drehbuch [`docs/DEMO.md`](docs/DEMO.md). Die Anleitung für alle Rollen steht in [`docs/ANLEITUNG.md`](docs/ANLEITUNG.md) und im Prototyp hinter dem Fragezeichen. Für den Einbau in Kontor gibt es [`docs/RECHTE.md`](docs/RECHTE.md), [`docs/KONTOR-EINBAU.md`](docs/KONTOR-EINBAU.md) und den Marktvergleich [`docs/MARKT.md`](docs/MARKT.md). Was der Durchgang gefunden hat, steht in [`docs/DURCHGANG.md`](docs/DURCHGANG.md). Was beim Eintritt, Austritt und Wechsel üblich und vorgeschrieben ist, steht mit Quellen in [`docs/RECHERCHE.md`](docs/RECHERCHE.md). Das ist keine Rechtsberatung, die Personalabteilung prüft es.
 
-![Ein vertraulicher Austritt: Schloss, wer davon weiß, Warnung und der Knopf zur Bekanntgabe](docs/screenshots/45-vertraulich-hell.png)
+![Die Seite Meine Daten: was über dich wo liegt, wofür, wer es sieht und wie lange](docs/screenshots/48-meine-daten-hell.png)
 
 ## Aktueller Stand
 
@@ -19,28 +20,28 @@ Der Prototyp ist bereit für den Termin mit der Personalabteilung und einer Team
 
 - **Anmeldung und Rollen:** Demo-Anmeldung „Mit Microsoft“. Personal, Geschäftsführung, Admin je Unternehmen, IT, Hardware, Lohn, Teamleitung, Mitarbeitende und die neue Person sehen je nur, was sie brauchen. Jede Rolle hat ihre eigene kurze Tour.
 - **Vertraulichkeit:** Austritte sind zuerst vertraulich. Wer nicht eingeweiht ist, sieht sie nirgends. Ein Knopf gibt sie frei.
+- **Meine Daten:** Jede Rolle sieht, was über sie wo liegt, wofür, auf welcher Rechtsgrundlage, wer es sieht und wie lange. Sensible Angaben nur als Status. „Auskunft anfragen“ legt eine Anfrage bei Personal an.
 - **Übersicht:** links deine Aufgaben, in der Mitte der Kalender, rechts wer kommt, geht und wechselt.
 - **Personen:** Filter nach Unternehmen, Team, Büro und Beschäftigungsart, Sortieren, Gruppieren, „Mehr laden“.
 - **Stellen und Bewerbungen:** Ausschreibung, Bewerbungen in Stufen, Einschätzung, Gespräche, Zusage führt zum Eintritt.
 - **Vorgänge und Zeitplan:** Schritte nach Phasen, Pflicht-Markierung mit Grund und Quelle, Entwürfe in derselben Liste, Filter nach Unternehmen und Team.
 - **Formulare:** Eintritt, Austritt, Wechsel und Stelle in freier Reihenfolge, „Prüfen“ zeigt, was fehlt.
-- **Fragebogen:** Die neue Person trägt ihre Angaben selbst ein, Personal prüft und gibt frei.
+- **Fragebogen:** Vorher bekommt die neue Person die Datenschutzinformation. Dann trägt sie ihre Angaben selbst ein, Personal prüft und gibt frei.
 - **Geräte und Ausstattung:** vier Büros mit Lager, Ausstattung je Team nach Unternehmen, Einkaufsliste.
 - **Hilfe:** Anleitung mit Bildern, „Was ist neu“, Tour je Rolle, Erklärungen an den Begriffen, „Rückgängig“ nach jedem Klick.
 - Hell und dunkel, bedienbar am Handy und mit der Tastatur, axe ohne Befund. Gedruckt wird immer hell.
 
 ## Neu in dieser Sitzung
 
-1. **Vertraulichkeit** (Punkt 12): vertrauliche Austritte, Wechsel und Eintritte, eingeweihte Teamleitung, Freigabe für den Admin, Warnung vor dem ersten Schritt der IT, Bekanntgabe mit Rückfrage, Seite „Wer kommt, wer geht“ für Mitarbeitende.
-2. **Personen filtern** (Punkt 13): vier Filter mit Zahlen, Sortieren, Gruppieren, Filter im Link und im Browser, Filter-Fenster am Handy.
-3. **Entscheidungen 1 bis 3:** Woche am Handy als Liste, Tour je Rolle, Ausstattung nach Unternehmen mit Suche.
-4. **Offene Befunde** (Punkt 23): alle sieben gelöst, neuer Durchgang mit fünf weiteren behobenen Befunden.
-5. **Feinschliff** (Punkt 24): Seite „Was ist neu“, Demo-Drehbuch, alle Seiten hell und dunkel geprüft. Dabei behoben: Druck im dunklen Modus, offenes Fenster nach der Zurück-Taste.
-6. **Qualität** (Punkt 25): alle Tests grün, alle Bilder und die Galerie neu.
+1. **Datensparsamkeit** (Punkt 27): Die privaten Unterlagen, die nie im Repo liegen, nennen Personen jetzt nur noch über ihre Rolle. Der öffentliche Stand enthält keine echten Namen. `CLAUDE.md` hat dazu die feste Regel 8.
+2. **Meine Daten** (Punkt 26a): neue Seite für jede Rolle mit neun Bereichen und den Rechten. „Auskunft anfragen“ legt eine Anfrage an, die Personal auf der Übersicht sieht.
+3. **Datenschutzinformation** (Punkt 26b): neuer Pflichtschritt im Eintritt vor dem Fragebogen, mit Vorschau in einfacher Sprache.
+4. **Verzeichnis der Verarbeitungstätigkeiten** (Punkt 26c): Eintrag für die Personalansicht in `docs/KONTOR-EINBAU.md`, Kapitel 4b.
+5. **Anleitung und Was ist neu** (Punkt 26d): neuer Teil „Meine Daten“, neuer Test mit 32 Prüfungen, alle Bilder neu.
 
 ## Getestet
 
-Lokal, nach der letzten Änderung am Code, alle grün: Logik 904, Formulare 202, Fragebogen 138, Feedback 100, Stellen 74, Entwürfe 62, Anleitung 47, Filter 46, Geräte 44, Vertraulich 42, Rechte 35, Kalender 28, Entscheidungen 25, Checklisten 24, Chaos 19, Chaos Stellen 18, Austritt 16, Rollen 10, Schlank 10. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
+Lokal, nach der letzten Änderung am Code, alle grün: Logik 904, Formulare 202, Meine Daten 32 (neu), Fragebogen 138, Feedback 100, Stellen 74, Entwürfe 62, Anleitung 47, Filter 46, Geräte 44, Vertraulich 42, Rechte 35, Kalender 28, Entscheidungen 25, Checklisten 24, Chaos 19, Chaos Stellen 18, Austritt 16, Rollen 10, Schlank 10. Barrieren mit axe 86 von 86. Chrome, Firefox, WebKit, iPhone und Android 473 von 473.
 
 ### Live
 
@@ -62,16 +63,18 @@ Die Logik-Tests laufen im Browser: [`tests/logik.test.html`](https://ristowjjaco
 
 ## Offen
 
+- Die Texte zum Datenschutz sind ein Entwurf. Die Person, die für Datenschutz zuständig ist, muss sie prüfen. Drei Fristen sind als Vorschlag markiert.
 - Der Termin mit der Personalabteilung und einer Teamleitung steht aus.
 - Vertraulichkeit und Rollen sind im Prototyp eine Ansicht und kein Schutz. In Kontor muss der Server filtern, siehe `docs/KONTOR-EINBAU.md`.
-- Es wird nichts versendet. Zu- und Absagen, Fragebogen-Link und Erinnerungen sind angedeutet.
+- Es wird nichts versendet. Zu- und Absagen, Fragebogen-Link, Datenschutzinformation und Erinnerungen sind angedeutet.
 - Vier Entscheidungen für den Projektleiter stehen in `BERICHT.md`.
 
 ## Nächste Schritte
 
 1. Die Entscheidungen in `BERICHT.md` treffen.
-2. Termin mit der Personalabteilung und einer Teamleitung, mit `docs/DEMO.md` als Ablauf, danach die Abnahme.
-3. Gespräch mit dem Kontor-Entwickler über die Fragen in `BERICHT.md`, dann der Einbau in Stufen.
+2. Die Texte zum Datenschutz von der zuständigen Stelle prüfen lassen.
+3. Termin mit der Personalabteilung und einer Teamleitung, mit `docs/DEMO.md` als Ablauf, danach die Abnahme.
+4. Gespräch mit dem Kontor-Entwickler über die Fragen in `BERICHT.md`, dann der Einbau in Stufen.
 
 ## Aufbau
 
@@ -87,7 +90,7 @@ js/thema.js                  setzt das gemerkte Farbschema, bevor die Seite geze
 js/app.js                    Oberfläche, Klicks, Seitenwechsel über die Adresse
 js/anleitung.js              Text der Anleitung, Quelle für Seite und docs/ANLEITUNG.md
 tests/logik.test.html        Tests für logik.js, regeln.js und speicher.js, läuft im Browser
-tests/ablauf/                Ablauf-Tests (Python): Formulare, Fragebogen, Stellen, Kalender, Checklisten, Anleitung, Chaos, Barrieren, alle Browser, Bilder
+tests/ablauf/                Ablauf-Tests (Python): Formulare, Fragebogen, Meine Daten, Stellen, Kalender, Checklisten, Anleitung, Chaos, Barrieren, alle Browser, Bilder
 docs/ANLEITUNG.md            Anleitung für alle Rollen mit Bildern
 docs/RECHERCHE.md            Phasen, Pflichten und Fristen mit Quellen
 docs/MARKT.md                Marktvergleich, Datenkatalog, Abgleich mit dem Prototyp
@@ -104,6 +107,7 @@ Kein Build-Schritt und keine Abhängigkeiten. Die Tests in `tests/ablauf/` brauc
 
 ## Verlauf
 
+- **04.12.2026, 09:44 Uhr:** Lauf „Datensparsamkeit und Transparenz“: Unterlagen nur noch mit Rollen, Regel 8, Seite „Meine Daten“ mit Auskunft, Pflichtschritt Datenschutzinformation, Verzeichnis der Verarbeitungstätigkeiten.
 - **03.12.2026, 23:50 Uhr:** Lauf „Vertraulichkeit, Filter und Feinschliff“: vertrauliche Vorgänge, Personen filtern, Tour je Rolle, Woche am Handy als Liste, Ausstattung nach Unternehmen, sieben alte und fünf neue Befunde behoben, Was ist neu, Demo-Drehbuch, alle Bilder neu.
 - **03.12.2026, 20:30 Uhr:** Lauf „Feedback vom Kontor-Entwickler“ abgeschlossen: Punkte 1 bis 11 und 14 bis 22, darunter Stellen und Bewerbungen, Anmeldung und Rechte, Standorte, Ausstattung je Team, Kalender als Herzstück, Checklisten nach Phasen, Anleitung, Test auf Barrieren, neuer Durchgang.
 - **03.12.2026, 10:57 Uhr:** Stammdatenblatt je Rolle: IT ohne Probezeit, Urlaub und privaten Kontakt, Teamleitung ohne privaten Kontakt, Schalter für die IT.

@@ -73,6 +73,9 @@ BILDER = [
     ('45-vertraulich', '#/vorgang/11', B, None, False),
     ('46-personen-filter', '#/personen?u=Nordlicht%20Software&team=Development&status=Aktiv', B, lambda: (klick('.p-filter-knopf'), w(0.3)), False),
     ('47-was-ist-neu', '#/anleitung?teil=neu', B, None, False),
+    ('48-meine-daten', '#/uebersicht', B, lambda: (rolle('Mitarbeitende'), go('#/meinedaten')), True),
+    ('49-datenschutzinfo', '#/uebersicht', B, lambda: (go('#/vorgang/%s' % daten("d.vorgaenge.filter(function(v){return v.art==='Eintritt'&&v.id>0&&!(v.done&&v.done.dsInfo)})[0].id")), w(0.3), klick('[data-akt="dsInfo"]')), False),
+    ('50-handy-meine-daten', '#/uebersicht', H, lambda: (rolle('Mitarbeitende'), go('#/meinedaten')), False),
     ('37-handy-fragebogen', '#/uebersicht', H, lambda: (rolle('Neu', 2), stufe(4)), False),
 ]
 for name, adresse, breite, vor, ganz in BILDER:

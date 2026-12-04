@@ -130,6 +130,30 @@ Empfehlung: Weg 1, weil er auch einen Admin für mehrere Unternehmen erlaubt.
 
 Als Vorlage dienen `geheimOffen`, `verborgen`, `austrittVon` und `personName` in `js/logik.js`. Als Prüfliste dient `tests/ablauf/vertraulich.py`: Für jede Rolle muss jede Antwort des Servers gleich aussehen wie ohne den vertraulichen Vorgang.
 
+## 4b. Verzeichnis der Verarbeitungstätigkeiten
+
+Jedes Unternehmen führt ein Verzeichnis darüber, welche personenbezogenen Daten es wofür verarbeitet (Art. 30 DSGVO). Die Personalansicht in Kontor ist eine eigene Verarbeitung und braucht dort einen Eintrag. Der Vorschlag unten passt zur Seite „Meine Daten“ im Prototyp: Beide kommen aus derselben Liste `KP.MEINE_DATEN` in `js/daten.js`. Den Eintrag prüfen die Person, die für Datenschutz zuständig ist, und die Personalabteilung. Fristen mit „Vorschlag“ sind noch nicht abgestimmt.
+
+| Feld | Eintrag |
+|---|---|
+| Bezeichnung | Personalansicht in Kontor: Eintritte, Austritte und Wechsel planen und nachhalten |
+| Verantwortlich | das jeweilige Unternehmen der Gruppe als Arbeitgeber. Arbeiten mehrere Unternehmen mit derselben Kontor-Instanz, ist zu klären, ob sie gemeinsam verantwortlich sind (Art. 26 DSGVO). |
+| Zweck | Schritte beim Eintritt, Wechsel und Austritt planen, verteilen und nachweisen. Geräte zuordnen. Fragebogen der neuen Person bis zur Übergabe an Kenjo. Auskunft und Information der Beschäftigten (Art. 13 und 15 DSGVO). |
+| Rechtsgrundlage | Art. 6 Abs. 1 Buchst. b DSGVO (Arbeitsvertrag), Art. 6 Abs. 1 Buchst. c DSGVO (Pflichten aus Steuer-, Sozial- und Arbeitsrecht), für besondere Kategorien Art. 9 Abs. 2 Buchst. b DSGVO mit § 26 Abs. 3 BDSG. Notfallkontakt freiwillig, Art. 6 Abs. 1 Buchst. a DSGVO. |
+| Betroffene | Beschäftigte, Werkstudierende, Auszubildende, Praktikantinnen und Praktikanten, Freelancer, über Dienstleister Beschäftigte (EOR), Notfallkontakte. Bewerbungen bleiben in Kenjo und sind eine eigene Verarbeitung. |
+| Datenkategorien | Name, Position, Team, Unternehmen, Büro, Arbeitsmodell. Vertragsdaten: erster Tag, Art, Stunden, Probezeit, Befristung. Private Kontaktdaten bis zum Start. Fragebogen: Anschrift, Geburtsdaten, Steuer-ID, Sozialversicherungsnummer, Krankenkasse, Kinder, Bankverbindung, freiwillig Schwerbehinderung. Geräte mit Seriennummer. Schritte, Fälligkeiten und Verlauf (wer hat was wann erledigt). Status der Vertraulichkeit. Anfragen auf Auskunft. |
+| Empfänger intern | Personal (alles), Lohnbuchhaltung (Lohn und Vertrag), Geschäftsführung (lesend), Admin je Unternehmen (eigenes Unternehmen), IT und Hardware (nur ihre Schritte, keine privaten Kontaktdaten), Teamleitung (eigenes Team, keine privaten Kontaktdaten), alle Beschäftigten (Name, Position, Team und Datum bekannter Ein- und Austritte). Regeln in `docs/RECHTE.md`. |
+| Empfänger extern | keine durch Kontor. Microsoft (Microsoft 365, Entra) und Kenjo als Auftragsverarbeiter mit bestehenden Verträgen. Krankenkassen, Finanzamt und Rentenversicherung erhalten Meldungen aus der Lohnabrechnung, nicht aus Kontor. |
+| Drittland | nach den bestehenden Verträgen mit Microsoft und Kenjo. Kontor selbst überträgt nichts in ein Drittland. Für Beschäftigte in Georgien, Indien und anderen Ländern außerhalb der EU klärt die Datenschutzstelle die Grundlage der Übermittlung innerhalb der Gruppe. |
+| Löschfristen | Fragebogen in Kontor: löschen, sobald Personal die Angaben in Kenjo eingetragen hat. Private Mail und Handynummer: beim Austritt. Vorgänge und Verlauf: ein Jahr nach dem letzten Schritt (Vorschlag). Geräte: bis zur Rückgabe, Verlauf ein Jahr (Vorschlag). Anfragen auf Auskunft: drei Jahre nach der Antwort, als Nachweis (Vorschlag). In Kenjo: Lohnkonto bis Ende des sechsten Jahres (§ 41 EStG), Buchungsbelege acht Jahre (§ 147 AO), übrige Akte üblich drei Jahre nach dem Austritt. Konto in Microsoft 365: Frist legt die IT fest. |
+| Technische und organisatorische Maßnahmen | Anmeldung über Entra mit eigener Rolle `Personal.Nutzen`. Rechte und Vertraulichkeit filtert der Server, nicht der Browser (Kapitel 4a). Sensible Werte nur verdeckt, Aufdecken steht im Verlauf. Kein eigener Speicher für Lohn- und Steuerdaten: Sie liegen in Kenjo. Verschlüsselte Übertragung, Protokoll der Änderungen. |
+
+Was im Prototyp dazu schon zu sehen ist:
+
+- **Meine Daten:** Jede Rolle sieht für sich selbst, welche Angaben wo liegen, wofür, auf welcher Grundlage, wer sie sieht und wie lange sie bleiben. Sensible Werte stehen dort nur als Status.
+- **Auskunft anfragen:** legt eine Anfrage an, die Personal oben auf der Übersicht sieht, mit Frist von einem Monat (Art. 12 Abs. 3 DSGVO). In Kontor braucht das eine eigene Ablage für Anfragen und eine Mail an Personal.
+- **Datenschutzinformation übergeben:** Pflichtschritt im Eintritt vor dem Fragebogen. Der Text kommt aus derselben Liste. In Kontor geht er an die private Adresse, die Bestätigung kommt in den Verlauf.
+
 ## 5. Was sich fast eins zu eins übernehmen lässt
 
 - **Fälligkeiten.** Jeder Schritt hat einen Abstand in Tagen zum Stichtag. Wochenenden und Feiertage verschieben den Termin: vor dem Stichtag nach vorn, danach nach hinten. Der Grund steht am Schritt. Gesetzliche Fristen bleiben als „spätestens am“ sichtbar.

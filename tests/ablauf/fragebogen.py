@@ -57,7 +57,7 @@ als('Personal')
 PID = 2
 als('Neu', 2)
 pruef('Die neue Person landet in ihrem Fragebogen', ev("location.hash") == '#/fragebogen' and 'Hallo Tim' in text('h1'), [ev("location.hash"), text('h1')])
-pruef('In der Seitenleiste steht nur „Mein Fragebogen“', liste('#nav a') == ['Mein Fragebogen'], liste('#nav a'))
+pruef('In der Seitenleiste stehen nur „Mein Fragebogen“ und „Meine Daten“', liste('#nav a') == ['Mein Fragebogen', 'Meine Daten'], liste('#nav a'))
 for h in ['#/uebersicht', '#/person/1', '#/vorgaenge', '#/geraete', '#/person/2']:
     go(h); w(0.3)
     pruef('Kein Zugang zu ' + h, ev("location.hash") == '#/fragebogen' and da('.fb-form') and 'Hallo Tim' in text('h1'), ev("location.hash"))

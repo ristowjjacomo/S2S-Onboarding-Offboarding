@@ -151,8 +151,8 @@
   gruppe('Zeitplan und Zähler mit den Beispieldaten');
   var v2 = d.vorgaenge[1], v5 = d.vorgaenge[4], v6 = d.vorgaenge[5];
   var a2 = L.aufgaben(d, v2, null, H);
-  gleich('Eintritt Werkstudent im Homeoffice hat 30 Schritte', a2.length, 30);
-  gleich('Eintritt im Büro ohne Studium hat 26 Schritte', L.aufgaben(d, v5, null, H).length, 26);
+  gleich('Eintritt Werkstudent im Homeoffice hat 31 Schritte (mit Datenschutzinformation)', a2.length, 31);
+  gleich('Eintritt im Büro ohne Studium hat 27 Schritte (mit Datenschutzinformation)', L.aufgaben(d, v5, null, H).length, 27);
   gleich('Der Zeitplan ist nach Datum sortiert', a2.every(function (t, i) { return i === 0 || a2[i - 1].faellig <= t.faellig; }), true);
   gleich('Kein Schritt vor oder nach dem Stichtag liegt auf einem freien Tag', a2.filter(function (t) { return t.soll !== v2.datum && L.freierTag(t.faellig, 'BY'); }).length, 0);
   gleich('Ein abgeschlossener Vorgang hat nichts Offenes', L.stand(d, v6, H).offen, 0);

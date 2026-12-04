@@ -90,7 +90,7 @@ KP.PFLICHTEN = {
     grund: 'Eine Befristung gilt nur, wenn sie schriftlich vereinbart ist, also auf Papier mit beiden Unterschriften. Nach der Rechtsprechung muss das vor dem ersten Arbeitstag passiert sein. Sonst gilt der Vertrag als unbefristet. Eine Mail oder ein Scan reicht hier nicht.',
     frist: 'vor dem ersten Arbeitstag', quelle: 'Teilzeit- und Befristungsgesetz § 14 Abs. 4 und § 16', url: 'https://www.gesetze-im-internet.de/tzbfg/__14.html' },
   dsInfo: { titel: 'Über den Umgang mit den Daten informieren',
-    grund: 'Wer persönliche Daten abfragt, muss im selben Moment sagen, wofür er sie braucht, wie lange er sie aufbewahrt und welche Rechte die Person hat. Am einfachsten geht das Infoblatt zusammen mit dem Personalfragebogen raus.',
+    grund: 'Wer persönliche Daten abfragt, muss spätestens im selben Moment sagen, wofür er sie braucht, wer sie sieht, wie lange er sie aufbewahrt und welche Rechte die Person hat. Deshalb kommt die Information vor dem Fragebogen. Kontor hat dafür eine Vorlage in einfacher Sprache.',
     frist: 'wenn die Daten abgefragt werden', quelle: 'Datenschutz-Grundverordnung Art. 13', url: 'https://eur-lex.europa.eu/eli/reg/2016/679/oj' },
   aufenthalt: { titel: 'Arbeitserlaubnis prüfen',
     grund: 'Wer keinen Pass aus der EU hat, braucht in Deutschland einen Aufenthaltstitel, der das Arbeiten erlaubt. Der Arbeitgeber muss das prüfen und eine Kopie aufbewahren, solange die Person bei ihm arbeitet.',
@@ -269,6 +269,47 @@ KP.WORTE = {
 
 /* Die Willkommensmail. In geschweiften Klammern stehen Platzhalter, die Kontor für jede Person füllt. */
 KP.MAIL_PLATZHALTER = ['Vorname', 'Erster Tag', 'Uhrzeit', 'Ort', 'Vorgesetzte Person', 'Pate oder Patin'];
+/* Meine Daten: was Kontor Personal und die verbundenen Systeme über eine Person speichern.
+   Daraus entstehen die Seite „Meine Daten“ und die Datenschutzinformation beim Eintritt (Art. 13 DSGVO).
+   sensibel: Werte stehen nur als Status da, nie im Klartext. annahme: Die Frist ist ein Vorschlag, den Personal und IT bestätigen. */
+KP.MEINE_DATEN = [
+  { k: 'stamm', titel: 'Name und Arbeit', was: 'Name, Position, Team, Unternehmen, Büro und wie du arbeitest', ort: ['Microsoft 365', 'Kenjo'],
+    wofuer: 'Damit dich alle finden und dein Konto zu deiner Arbeit passt.', grundlage: 'Art. 6 Abs. 1 Buchst. b DSGVO, weil wir es für deinen Arbeitsvertrag brauchen.',
+    wer: 'Alle im Unternehmen sehen Name, Position und Team im Adressbuch. Personal und deine Teamleitung sehen mehr.', dauer: 'Solange du bei uns bist. Danach wie dein Konto und deine Akte.' },
+  { k: 'vertrag', titel: 'Vertrag und Arbeitszeit', was: 'Erster Tag, Art der Beschäftigung, Stunden, Probezeit, Befristung', ort: ['Kenjo'],
+    wofuer: 'Für deinen Vertrag, deinen Urlaub und deine Arbeitszeit.', grundlage: 'Art. 6 Abs. 1 Buchst. b und c DSGVO, für den Vertrag und weil das Nachweisgesetz es verlangt.',
+    wer: 'Personal und Lohnbuchhaltung. Deine Teamleitung sieht den ersten Tag und die Stunden.', dauer: 'Bis drei Jahre nach deinem Austritt. Das ist die übliche Frist für die Personalakte.' },
+  { k: 'kontakt', titel: 'Private Kontaktdaten', was: 'Anschrift, private Mail, Handynummer, Notfallkontakt', ort: ['Kenjo'], sensibel: true,
+    wofuer: 'Für Post an dich, die Willkommensmail vor deinem Start und damit wir im Notfall jemanden erreichen.', grundlage: 'Art. 6 Abs. 1 Buchst. b DSGVO. Den Notfallkontakt gibst du freiwillig an (Art. 6 Abs. 1 Buchst. a DSGVO).',
+    wer: 'Personal und Lohnbuchhaltung. IT und Teamleitung sehen sie nicht.', dauer: 'Private Mail, Handynummer und Notfallkontakt löschen wir beim Austritt. Die Anschrift bleibt bei den Lohnunterlagen.' },
+  { k: 'lohn', titel: 'Steuer, Versicherung und Bank', was: 'Steuer-ID, Sozialversicherungsnummer, Krankenkasse, Kinder, Bankverbindung', ort: ['Kenjo'], sensibel: true,
+    wofuer: 'Damit du dein Gehalt bekommst und wir dich bei Krankenkasse und Finanzamt anmelden.', grundlage: 'Art. 6 Abs. 1 Buchst. c DSGVO, weil Steuer- und Sozialrecht es verlangen.',
+    wer: 'Nur Personal und Lohnbuchhaltung.', dauer: 'Das Lohnkonto bleibt bis Ende des sechsten Jahres nach der letzten Abrechnung, Buchungsbelege acht Jahre. So verlangen es § 41 EStG und § 147 AO.' },
+  { k: 'besonders', titel: 'Besonders geschützte Angaben', was: 'Schwerbehinderung, wenn du sie angibst, und das Merkmal für die Kirchensteuer vom Finanzamt', ort: ['Kenjo'], sensibel: true,
+    wofuer: 'Für Zusatzurlaub, Schutzrechte und die richtige Lohnsteuer.', grundlage: 'Art. 9 Abs. 2 Buchst. b DSGVO mit § 26 Abs. 3 BDSG, für Pflichten aus Arbeits- und Sozialrecht.',
+    wer: 'Nur Personal und Lohnbuchhaltung.', dauer: 'Wie die Lohnunterlagen.' },
+  { k: 'konto', titel: 'Konto und Zugänge', was: 'Firmenadresse, Gruppen, Lizenzen und Anmeldungen', ort: ['Microsoft 365'],
+    wofuer: 'Damit du arbeiten kannst: Mail, Teams und Dateien.', grundlage: 'Art. 6 Abs. 1 Buchst. b DSGVO, für deinen Arbeitsvertrag.',
+    wer: 'Die IT. Kolleginnen und Kollegen sehen nur deine Adresse und deinen Status in Teams.', dauer: 'Am Tag nach deinem letzten Tag sperrt die IT das Konto. Dein Postfach bleibt für dein Team, bis die Übergabe fertig ist. Die genaue Frist legt die IT fest.', annahme: true },
+  { k: 'geraete', titel: 'Geräte', was: 'Welches Gerät du hast, mit Seriennummer und Ausgabedatum', ort: ['Kontor'],
+    wofuer: 'Damit wir wissen, wer welches Gerät hat, und es beim Austritt zurückkommt.', grundlage: 'Art. 6 Abs. 1 Buchst. b DSGVO, für deinen Arbeitsvertrag.',
+    wer: 'Personal, Hardware und IT.', dauer: 'Bis das Gerät zurück ist. Danach bleibt der Eintrag ein Jahr im Verlauf.', annahme: true },
+  { k: 'vorgaenge', titel: 'Eintritt, Wechsel und Austritt', was: 'Die Schritte deines Eintritts, Wechsels oder Austritts und wer sie wann erledigt hat', ort: ['Kontor'],
+    wofuer: 'Damit nichts vergessen wird und sich später zeigen lässt, was passiert ist.', grundlage: 'Art. 6 Abs. 1 Buchst. b und c DSGVO, für deinen Vertrag und gesetzliche Pflichten.',
+    wer: 'Personal und alle, die einen Schritt erledigen: IT, Hardware, Lohnbuchhaltung und deine Teamleitung.', dauer: 'Ein Jahr nach dem letzten Schritt.', annahme: true },
+  { k: 'fragebogen', titel: 'Dein Fragebogen', was: 'Die Angaben, die du vor deinem Start selbst eingetragen hast', ort: ['Kontor'], sensibel: true,
+    wofuer: 'Nur für die Übergabe an Kenjo. Dann musst du nichts zweimal sagen.', grundlage: 'Wie die einzelnen Angaben oben.',
+    wer: 'Nur Personal.', dauer: 'Kontor löscht die Angaben, sobald Personal sie in Kenjo eingetragen hat.' }
+];
+KP.MEINE_RECHTE = [
+  ['Auskunft', 'Du bekommst eine Kopie aller Angaben über dich.', 'Art. 15 DSGVO'],
+  ['Berichtigung', 'Ist etwas falsch, korrigieren wir es.', 'Art. 16 DSGVO'],
+  ['Löschung', 'Was wir nicht mehr brauchen und nicht aufbewahren müssen, löschen wir.', 'Art. 17 DSGVO'],
+  ['Einschränkung', 'Wir sperren Angaben, solange geklärt wird, ob sie stimmen.', 'Art. 18 DSGVO'],
+  ['Widerspruch', 'Freiwillige Angaben wie den Notfallkontakt kannst du jederzeit zurückziehen.', 'Art. 7 Abs. 3 und Art. 21 DSGVO'],
+  ['Beschwerde', 'Du kannst dich bei der Aufsichtsbehörde für Datenschutz beschweren.', 'Art. 77 DSGVO']
+];
+
 KP.MAIL_VORLAGE = 'Hallo {Vorname},\n\nschön, dass du bald bei uns anfängst. Hier ist das Wichtigste für deinen Start.\n\nDein erster Tag ist {Erster Tag}. Wir beginnen um {Uhrzeit} Uhr {Ort}.\n{Vorgesetzte Person} begrüßt dich. {Pate oder Patin} begleitet dich durch die ersten Wochen und beantwortet deine Fragen.\n\nDein Gerät und deine Zugänge sind dann fertig. Mitbringen musst du nichts.\n\nWenn vorher etwas unklar ist, antworte einfach auf diese Mail.\n\nViele Grüße\ndein Personal-Team';
 
 /* Checklisten-Vorlagen.
@@ -285,7 +326,8 @@ KP.vorlagenStandard = function () {
     Eintritt: [
       T('vertrag', 'pre', 'Vertrag erstellen und zur Unterschrift senden', 'Personal', -28, 'Kenjo', '', 'Im Vertrag stehen alle Punkte, die das Gesetz verlangt. Dann ist der Nachweis damit erledigt.', { pflicht: 'nachweis', frist: 'nachweis' }),
       T('signatur', 'pre', 'Unterschriebenen Vertrag ablegen', 'Personal', -21, 'Kenjo', '', 'Erst mit beiden Unterschriften steht der Start fest. Vorher lohnt keine Bestellung.'),
-      T('unterlagen', 'pre', 'Fragebogen an die neue Person senden', 'Personal', -21, 'Kontor', 'angestellt', 'Die Person trägt Anschrift, Steuer-ID, Krankenkasse, Sozialversicherungsnummer und Bankverbindung selbst ein. Das Infoblatt zum Datenschutz geht gleich mit.', { pflicht: 'dsInfo' }),
+      T('dsInfo', 'pre', 'Datenschutzinformation übergeben (Art. 13 DSGVO)', 'Personal', -21, 'Kontor', '', 'Bevor die Person Angaben macht, erfährt sie, was wir speichern, wofür, wer es sieht und wie lange. Unter „Information ansehen“ steht der Text in einfacher Sprache.', { pflicht: 'dsInfo' }),
+      T('unterlagen', 'pre', 'Fragebogen an die neue Person senden', 'Personal', -21, 'Kontor', 'angestellt', 'Die Person trägt Anschrift, Steuer-ID, Krankenkasse, Sozialversicherungsnummer und Bankverbindung selbst ein. Die Datenschutzinformation hat sie vorher bekommen.'),
       T('fbPruefen', 'pre', 'Fragebogen prüfen und freigeben', 'Personal', -10, 'Kontor', 'angestellt', 'Nach deiner Freigabe trägst du die Angaben in Kenjo ein. Dann kann die Lohnbuchhaltung anmelden.'),
       T('status', 'pre', 'Prüfen, ob die Person wirklich selbstständig arbeitet', 'Personal', -21, 'Gespräch', 'freelancer', 'Feste Arbeitszeiten, Anweisungen und ein fester Platz im Team sprechen dagegen. Im Zweifel klärt das die Rentenversicherung, sonst drohen Nachzahlungen.'),
       T('eor', 'pre', 'Vertrag und Start mit dem Dienstleister abstimmen', 'Personal', -21, 'Outlook', 'eor', 'Arbeitgeber ist der Dienstleister im Ausland. Er macht Vertrag, Lohn und Anmeldung dort. Wir kümmern uns um Zugänge, Gerät und Einarbeitung.'),
@@ -476,6 +518,7 @@ KP.beispieldaten = function () {
     ],
     erinnert: {},
     vorlagen: KP.vorlagenStandard(),
+    anfragen: [],
     personen: [
       { id: 1, vorname: 'Lena', nachname: 'Hoffmann', typ: 'Mitarbeiter', unternehmen: N, team: 'Sales', position: 'Account Executive', chef: 7, land: 'Germany', modell: 'Hybrid', buero: 'Fürth', eintritt: '2027-01-05', probezeit: 6, stunden: 40, mobil: '+49 151 555 0101', privatMail: 'lena.hoffmann@beispiel.example', geburt: '1998-03-14' },
       { id: 2, vorname: 'Tim', nachname: 'Becker', typ: 'Werkstudent', unternehmen: N, team: 'Development', position: 'Werkstudent Entwicklung', chef: 8, land: 'Germany', modell: 'Homeoffice', buero: 'Fürth', eintritt: '2026-12-28', befristetBis: '2027-09-30', probezeit: 3, stunden: 16, tageZahl: 2, verteilung: 'fest', tage: [2, 4], planBis: '2027-03-27', immaBis: '', mobil: '+49 151 555 0102', privatMail: 'tim.becker@beispiel.example' },
@@ -502,11 +545,11 @@ KP.beispieldaten = function () {
     vorgaenge: [
       { id: 1, art: 'Eintritt', pid: 1, datum: '2027-01-05',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset'], buddy: 7, startZeit: '09:00', erlaubnis: 'nein', ausstattung: { buero: 'Fürth', vorhanden: ['Laptop Windows', 'Monitor'], bestellen: ['Headset'] } },
-        done: { vertrag: '2026-11-24', unterlagen: '2026-11-25' },
+        done: { vertrag: '2026-11-24', dsInfo: '2026-11-25', unterlagen: '2026-11-25' },
         verlauf: [['2026-11-18', 'Eintritt angelegt', 'Personal'], ['2026-11-24', 'Erledigt: Vertrag erstellen und zur Unterschrift senden', 'Personal'], ['2026-11-25', 'Fragebogen gesendet', 'Personal'], ['2026-11-30', 'Fragebogen ausgefüllt', 'Neue Person']] },
       { id: 2, art: 'Eintritt', pid: 2, datum: '2026-12-28',
         d: { geraet: 'MacBook', zubehoer: ['Headset'], buddy: 11, startZeit: '09:30', erlaubnis: 'offen', ausstattung: { buero: 'Fürth', vorhanden: [], bestellen: ['MacBook', 'Headset'] } },
-        done: { bestellen: '2026-11-30', unterlagen: '2026-11-28' },
+        done: { bestellen: '2026-11-30', dsInfo: '2026-11-28', unterlagen: '2026-11-28' },
         verlauf: [['2026-11-27', 'Eintritt angelegt', 'Personal'], ['2026-11-28', 'Fragebogen gesendet', 'Personal'], ['2026-11-30', 'Erledigt: Gerät bestellen', 'Hardware']] },
       { id: 3, art: 'Austritt', pid: 3, datum: '2026-12-31', gemeldet: '2026-11-20',
         d: { postfach: 'shared', zugriff: 6, dateien: 6, notiz: true, austrittArt: 'Kündigung', geraete: true, rueckgabe: 'Büro' },
@@ -519,7 +562,7 @@ KP.beispieldaten = function () {
         verlauf: [['2026-11-25', 'Wechsel gemeldet: Team Support → Consulting', 'Personal']] },
       { id: 5, art: 'Eintritt', pid: 12, datum: '2026-11-30',
         d: { geraet: 'Laptop Windows', zubehoer: ['Monitor', 'Headset', 'Maus und Tastatur'], buddy: 4, startZeit: '09:00', erlaubnis: 'ja' },
-        done: { unterlagen: '2026-10-27', fbPruefen: '2026-11-04' }, verlauf: [['2026-10-26', 'Eintritt angelegt', 'Personal'], ['2026-10-27', 'Fragebogen gesendet', 'Personal'], ['2026-11-02', 'Fragebogen ausgefüllt', 'Neue Person'], ['2026-11-04', 'Fragebogen geprüft und freigegeben', 'Personal']] },
+        done: { dsInfo: '2026-10-27', unterlagen: '2026-10-27', fbPruefen: '2026-11-04' }, verlauf: [['2026-10-26', 'Eintritt angelegt', 'Personal'], ['2026-10-27', 'Fragebogen gesendet', 'Personal'], ['2026-11-02', 'Fragebogen ausgefüllt', 'Neue Person'], ['2026-11-04', 'Fragebogen geprüft und freigegeben', 'Personal']] },
       { id: 6, art: 'Wechsel', pid: 11, datum: '2026-11-01',
         d: { aenderungen: [['Arbeitsmodell', 'Homeoffice', 'Hybrid'], ['Zuständiges Büro', 'Deutschland, Fürth', 'Deutschland, Wismar']],
              alt: { modell: 'Homeoffice', buero: 'Fürth' }, neu: { modell: 'Hybrid', buero: 'Wismar' }, angewendet: true },

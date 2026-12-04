@@ -63,7 +63,8 @@
       ] },
       { t: 'rolle', rolle: 'Mitarbeitende', titel: 'Mitarbeitende', x: [
         'Du siehst dein eigenes Stammdatenblatt.',
-        'Unter „Wer kommt, wer geht“ siehst du, wer neu anfängt und wer uns verlässt, sobald es bekannt gegeben ist.'
+        'Unter „Wer kommt, wer geht“ siehst du, wer neu anfängt und wer uns verlässt, sobald es bekannt gegeben ist.',
+        'Unter [Meine Daten](#/meinedaten) siehst du, was über dich gespeichert ist, und kannst Auskunft anfragen.'
       ] }
     ] },
     { id: 'stelle', titel: 'Eine Stelle ausschreiben', teile: [
@@ -108,12 +109,24 @@
     ] },
     { id: 'fragebogen', titel: 'Der Fragebogen der neuen Person', teile: [
       { t: 'schritte', x: [
-        'Im Zeitplan des Eintritts klickst du auf „Fragebogen senden“. Er geht an die private Mailadresse.',
+        'Vorher übergibst du die Datenschutzinformation. Im Zeitplan klickst du beim Schritt „Datenschutzinformation übergeben“ auf „Information ansehen“, liest den Text und klickst auf „Als übergeben markieren“.',
+        'Dann klickst du im Zeitplan auf „Fragebogen senden“. Er geht an die private Mailadresse.',
         'Die neue Person füllt ihn aus: Anschrift, Steuer, Sozialversicherung, Bank, Notfallkontakt. Kontor prüft dabei Prüfziffern und fragt nur, was für ihre Beschäftigung nötig ist.',
         'Du prüfst die Angaben auf dem Stammdatenblatt. Passt etwas nicht, gibst du den Fragebogen mit einem Satz zurück. Passt alles, gibst du ihn frei.'
       ] },
       { t: 'bild', name: '32-fragebogen', alt: 'Der Fragebogen aus Sicht der neuen Person' },
-      { t: 'bild', name: '33-fragebogen-pruefen', alt: 'Der Fragebogen beim Prüfen durch Personal' }
+      { t: 'bild', name: '33-fragebogen-pruefen', alt: 'Der Fragebogen beim Prüfen durch Personal' },
+      { t: 'bild', name: '49-datenschutzinfo', alt: 'Die Vorschau der Datenschutzinformation vor dem Fragebogen' }
+    ] },
+    { id: 'meinedaten', titel: 'Meine Daten', teile: [
+      { t: 'p', x: 'Jede Person sieht unter [Meine Daten](#/meinedaten), was über sie gespeichert ist: wo es liegt (Kenjo, Microsoft 365 oder Kontor), wofür, auf welcher Rechtsgrundlage, wer es sieht und wie lange es bleibt. Steuer-ID, Bankverbindung und andere sensible Angaben stehen dort nur als Status, zum Beispiel „Hinterlegt“, nie im Klartext.' },
+      { t: 'schritte', x: [
+        'Klick im Menü links unter „Für dich“ auf „Meine Daten“.',
+        'Willst du eine Kopie aller Angaben, klickst du auf „Auskunft anfragen“ und bestätigst.',
+        'Die Anfrage landet bei Personal oben auf der Übersicht. Personal hat einen Monat Zeit und klickt danach auf „Als beantwortet markieren“.'
+      ] },
+      { t: 'bild', name: '48-meine-daten', alt: 'Die Seite Meine Daten mit allen Bereichen und den Rechten' },
+      { t: 'p', x: 'Fristen mit dem Zusatz „Vorschlag, noch nicht abgestimmt“ müssen Personal und IT noch bestätigen.' }
     ] },
     { id: 'austritt', titel: 'Einen Austritt melden', teile: [
       { t: 'schritte', x: [
@@ -205,6 +218,11 @@
   /* Die Anleitung als Markdown, für docs/ANLEITUNG.md. live ist die Adresse der Live-Seite, damit Links in den Prototyp funktionieren. */
   /* Was ist neu: die Stände des Prototyps, das Neueste oben. Steht auf der Seite „Anleitung“ als eigener Reiter und am Ende von docs/ANLEITUNG.md. */
   KP.NEU = [
+    { stand: '04.12.2026', titel: 'Meine Daten und Datenschutz', x: [
+      'Neue Seite [Meine Daten](#/meinedaten) für jede Rolle: was über dich wo liegt, wofür, auf welcher Rechtsgrundlage, wer es sieht und wie lange. Sensible Angaben stehen nur als Status da.',
+      'Mit „Auskunft anfragen“ legst du eine Anfrage an. Personal sieht sie oben auf der Übersicht, mit Frist.',
+      'Neuer Pflichtschritt im Eintritt vor dem Fragebogen: „Datenschutzinformation übergeben (Art. 13 DSGVO)“, mit einer Vorschau des Textes in einfacher Sprache.'
+    ] },
     { stand: '03.12.2026, Abend', titel: 'Vertraulichkeit und Filter', x: [
       'Ein neuer Austritt ist zuerst **noch vertraulich**. Ihn sehen nur Personal, Geschäftsführung, die eingeweihte Teamleitung und der freigegebene Admin. Mit „Jetzt als bekannt markieren“ sehen ihn alle anderen. Siehe [Vertrauliche Austritte](#/anleitung?k=vertraulich).',
       'Auch ein Wechsel mit neuer Position oder neuem Gehalt und ein Eintritt vor der Unterschrift können vertraulich sein.',

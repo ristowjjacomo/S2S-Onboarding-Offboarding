@@ -12,14 +12,15 @@ Stand: 03.12.2026. Diese Datei entsteht aus `js/anleitung.js`, genau wie die Sei
 6. [Zusage geben](#zusage)
 7. [Einen Eintritt anlegen](#eintritt)
 8. [Der Fragebogen der neuen Person](#fragebogen)
-9. [Einen Austritt melden](#austritt)
-10. [Vertrauliche Austritte](#vertraulich)
-11. [Einen Wechsel melden](#wechsel)
-12. [Personen finden und filtern](#personen)
-13. [Geräte](#geraete)
-14. [Der Kalender](#kalender)
-15. [Checklisten einstellen](#checklisten)
-16. [Häufige Fragen](#fragen)
+9. [Meine Daten](#meinedaten)
+10. [Einen Austritt melden](#austritt)
+11. [Vertrauliche Austritte](#vertraulich)
+12. [Einen Wechsel melden](#wechsel)
+13. [Personen finden und filtern](#personen)
+14. [Geräte](#geraete)
+15. [Der Kalender](#kalender)
+16. [Checklisten einstellen](#checklisten)
+17. [Häufige Fragen](#fragen)
 
 <a id="was"></a>
 
@@ -97,6 +98,7 @@ Jede Rolle sieht nur, was sie für ihre Arbeit braucht. Den Abschnitt zu deiner 
 
 - Du siehst dein eigenes Stammdatenblatt.
 - Unter „Wer kommt, wer geht“ siehst du, wer neu anfängt und wer uns verlässt, sobald es bekannt gegeben ist.
+- Unter [Meine Daten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/meinedaten) siehst du, was über dich gespeichert ist, und kannst Auskunft anfragen.
 
 <a id="stelle"></a>
 
@@ -155,17 +157,34 @@ Hörst du mittendrin auf, bleibt alles als Entwurf unter [Vorgänge](https://ris
 
 ## 8. Der Fragebogen der neuen Person
 
-1. Im Zeitplan des Eintritts klickst du auf „Fragebogen senden“. Er geht an die private Mailadresse.
-2. Die neue Person füllt ihn aus: Anschrift, Steuer, Sozialversicherung, Bank, Notfallkontakt. Kontor prüft dabei Prüfziffern und fragt nur, was für ihre Beschäftigung nötig ist.
-3. Du prüfst die Angaben auf dem Stammdatenblatt. Passt etwas nicht, gibst du den Fragebogen mit einem Satz zurück. Passt alles, gibst du ihn frei.
+1. Vorher übergibst du die Datenschutzinformation. Im Zeitplan klickst du beim Schritt „Datenschutzinformation übergeben“ auf „Information ansehen“, liest den Text und klickst auf „Als übergeben markieren“.
+2. Dann klickst du im Zeitplan auf „Fragebogen senden“. Er geht an die private Mailadresse.
+3. Die neue Person füllt ihn aus: Anschrift, Steuer, Sozialversicherung, Bank, Notfallkontakt. Kontor prüft dabei Prüfziffern und fragt nur, was für ihre Beschäftigung nötig ist.
+4. Du prüfst die Angaben auf dem Stammdatenblatt. Passt etwas nicht, gibst du den Fragebogen mit einem Satz zurück. Passt alles, gibst du ihn frei.
 
 ![Der Fragebogen aus Sicht der neuen Person](screenshots/32-fragebogen-hell.png)
 
 ![Der Fragebogen beim Prüfen durch Personal](screenshots/33-fragebogen-pruefen-hell.png)
 
+![Die Vorschau der Datenschutzinformation vor dem Fragebogen](screenshots/49-datenschutzinfo-hell.png)
+
+<a id="meinedaten"></a>
+
+## 9. Meine Daten
+
+Jede Person sieht unter [Meine Daten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/meinedaten), was über sie gespeichert ist: wo es liegt (Kenjo, Microsoft 365 oder Kontor), wofür, auf welcher Rechtsgrundlage, wer es sieht und wie lange es bleibt. Steuer-ID, Bankverbindung und andere sensible Angaben stehen dort nur als Status, zum Beispiel „Hinterlegt“, nie im Klartext.
+
+1. Klick im Menü links unter „Für dich“ auf „Meine Daten“.
+2. Willst du eine Kopie aller Angaben, klickst du auf „Auskunft anfragen“ und bestätigst.
+3. Die Anfrage landet bei Personal oben auf der Übersicht. Personal hat einen Monat Zeit und klickt danach auf „Als beantwortet markieren“.
+
+![Die Seite Meine Daten mit allen Bereichen und den Rechten](screenshots/48-meine-daten-hell.png)
+
+Fristen mit dem Zusatz „Vorschlag, noch nicht abgestimmt“ müssen Personal und IT noch bestätigen.
+
 <a id="austritt"></a>
 
-## 9. Einen Austritt melden
+## 10. Einen Austritt melden
 
 1. Klick auf [Austritt melden](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/austritt) und wähl die Person, den letzten Arbeitstag und die Art des Austritts.
 2. Leg fest, wer die Mails weiter liest und wer die Dateien bekommt.
@@ -178,7 +197,7 @@ Warum jemand geht, sehen nur Personal, Admin und Geschäftsführung. Ein angefan
 
 <a id="vertraulich"></a>
 
-## 10. Vertrauliche Austritte
+## 11. Vertrauliche Austritte
 
 Oft darf noch niemand wissen, dass jemand geht. Deshalb ist ein neuer Austritt zuerst **noch vertraulich**. Dann sehen ihn nur Personal und die Geschäftsführung, mit einem Schloss und „Vertraulich“. Für alle anderen gibt es ihn nicht: nicht in Listen, Zählern, Suche, Kalender oder bei den Geräten.
 
@@ -193,7 +212,7 @@ Dasselbe geht bei einem Wechsel mit neuer Position oder neuem Gehalt und bei ein
 
 <a id="wechsel"></a>
 
-## 11. Einen Wechsel melden
+## 12. Einen Wechsel melden
 
 Ein Wechsel ist alles, was sich für eine Person ändert, ohne dass sie geht: neues Team, neue Stunden, eine andere Beschäftigungsart oder das Ende des Studiums.
 
@@ -205,7 +224,7 @@ Ein Wechsel ist alles, was sich für eine Person ändert, ohne dass sie geht: ne
 
 <a id="personen"></a>
 
-## 12. Personen finden und filtern
+## 13. Personen finden und filtern
 
 Unter [Personen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/personen) stehen alle, die du sehen darfst. Oben wählst du den Status: Aktiv, Kommen, Gehen oder Werkstudenten. Daneben suchst du nach Name, Team oder Position.
 
@@ -223,7 +242,7 @@ Unter [Personen](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/pe
 
 <a id="geraete"></a>
 
-## 13. Geräte
+## 14. Geräte
 
 Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, Rückgabe offen, frei im Lager. Auf der Seite [Geräte](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/geraete) wählst du erst ein Büro oder einen Typ, dann erscheint die Liste.
 
@@ -235,7 +254,7 @@ Ein Gerät läuft diesen Weg: zu bestellen, bestellt, reserviert, ausgegeben, R�
 
 <a id="kalender"></a>
 
-## 14. Der Kalender
+## 15. Der Kalender
 
 Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feiertage. Du findest ihn klein in der Mitte der Übersicht und groß unter [Kalender](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/kalender).
 
@@ -248,7 +267,7 @@ Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feie
 
 <a id="checklisten"></a>
 
-## 15. Checklisten einstellen
+## 16. Checklisten einstellen
 
 1. Öffne [Checklisten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/checklisten) und wähl oben Eintritt, Austritt, Wechsel, Schülerpraktikum oder Ausstattung je Team.
 2. Darunter stehen Karten für die Phasen. Jede sagt, wie viele Schritte darin sind und wie viele davon Pflicht.
@@ -258,7 +277,7 @@ Der Kalender zeigt erste und letzte Tage, Wechsel, Aufgaben, Gespräche und Feie
 
 <a id="fragen"></a>
 
-## 16. Häufige Fragen
+## 17. Häufige Fragen
 
 **Ich sehe eine Seite nicht, die meine Kollegin sieht. Warum?**
 Jede Rolle sieht nur ihre Seiten. Im Prototyp wechselst du die Rolle oben in der Leiste.
@@ -287,6 +306,12 @@ Klick unten links auf „Beispieldaten zurücksetzen“.
 <a id="neu"></a>
 
 ## Was ist neu
+
+### 04.12.2026: Meine Daten und Datenschutz
+
+- Neue Seite [Meine Daten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/meinedaten) für jede Rolle: was über dich wo liegt, wofür, auf welcher Rechtsgrundlage, wer es sieht und wie lange. Sensible Angaben stehen nur als Status da.
+- Mit „Auskunft anfragen“ legst du eine Anfrage an. Personal sieht sie oben auf der Übersicht, mit Frist.
+- Neuer Pflichtschritt im Eintritt vor dem Fragebogen: „Datenschutzinformation übergeben (Art. 13 DSGVO)“, mit einer Vorschau des Textes in einfacher Sprache.
 
 ### 03.12.2026, Abend: Vertraulichkeit und Filter
 

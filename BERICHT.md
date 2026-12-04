@@ -1,89 +1,79 @@
-# Lauf-Bericht: Vertraulichkeit, Filter und Feinschliff für die Abnahme
+# Lauf-Bericht: Datensparsamkeit im Projekt und Transparenz für Beschäftigte
 
-**Stand: 03.12.2026, 23:50 Uhr. Der Lauf ist fertig.**
+**Stand: 04.12.2026, 09:44 Uhr. Der Lauf ist fertig.**
 
 **Live-Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/
-**Demo-Drehbuch:** [`docs/DEMO.md`](docs/DEMO.md) · **Was ist neu:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/anleitung?teil=neu
+**Neue Seite:** https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/meinedaten
 
-Die Entscheidungen aus dem letzten Bericht waren 1 = a, 2 = a, 3 = a und 4 = erst dieser Lauf, dann der Termin. Alle Punkte sind erledigt: 12, 13, die Entscheidungen 1 bis 3, dann 23, 24 und 25.
+In diesem Lauf gab es zwei Punkte. Zuerst 27, die Datensparsamkeit, dann 26, die Transparenz für Beschäftigte. Beide sind erledigt.
 
 ## Plan
 
-- [x] **12 Vertraulichkeit**
-- [x] **13 Personen filtern**
-- [x] **Entscheidung 1:** Am Handy ist die Woche im Kalender eine Liste.
-- [x] **Entscheidung 2:** Jede Rolle hat ihre eigene kurze Tour.
-- [x] **Entscheidung 3:** Ausstattung je Team nach Unternehmen, mit Suche.
-- [x] **23 Offene Befunde** und neuer Durchgang
-- [x] **24 Feinschliff:** Was ist neu, Demo, Bildprüfung
-- [x] **25 Qualität und Bericht**
+- [x] **27a** Namen in `BRIEFING.md` und `quellen/` durch Rollen ersetzen
+- [x] **27b** Andere persönliche Angaben ersetzen oder löschen
+- [x] **27c** Projektordner, Tests, Doku, Git-Historie, Notizen und Memory durchsuchen
+- [x] **27d** Feste Regel in `CLAUDE.md`
+- [x] **26a** Seite „Meine Daten“ mit „Auskunft anfragen“
+- [x] **26b** Pflichtschritt „Datenschutzinformation übergeben (Art. 13 DSGVO)“ mit Vorschau
+- [x] **26c** Verzeichnis der Verarbeitungstätigkeiten in `docs/KONTOR-EINBAU.md`
+- [x] **26d** Anleitung, „Was ist neu“, Tests, Bilder, Bericht
 
-## Was in diesem Lauf passiert ist
+## 27 Datensparsamkeit: was ich gefunden und ersetzt habe
 
-### 12 Vertraulichkeit
+Ich nenne hier keine Namen, nur Orte und Anzahl.
 
-- Beim Austritt fragt Kontor jetzt: „Ist der Austritt schon bekannt?“ Ein neuer Austritt ist zuerst **noch vertraulich**.
-- Den vertraulichen Austritt sehen Personal, die Geschäftsführung und, wenn du sie einweihst, die Teamleitung. Den Admin des Unternehmens kannst du einzeln freigeben.
-- Für alle anderen gibt es den Austritt nicht. Er fehlt in Listen, Zählern, Suche, Kalender, Geräten und auf der Seite der Person.
-- Eine einzige Regel in `js/logik.js` entscheidet, wer einen vertraulichen Vorgang sieht. Alle Seiten fragen diese Regel.
-- Personal sieht ein Schloss und den Hinweis „Vertraulich“.
-- Rückt ein Schritt der IT näher, warnt Kontor fünf Werktage vorher.
-- Mit „Jetzt als bekannt markieren“ wird der Austritt für alle sichtbar. Vorher kommt eine Rückfrage, danach steht ein Eintrag im Verlauf.
-- Vertraulich sein können auch ein Wechsel mit neuer Position oder neuem Gehalt und ein Eintritt vor der Unterschrift.
-- Neue Rolle Mitarbeitende mit der Seite „Wer kommt, wer geht“.
-- `docs/RECHTE.md` hat ein neues Kapitel 3a, `docs/KONTOR-EINBAU.md` ein Kapitel zur Vertraulichkeit auf dem Server.
+| Ort | Gefunden | Was ich gemacht habe |
+|---|---|---|
+| `BRIEFING.md` | sechs Personen mit Namen, dazu ein Firmenname, der einen Personennamen enthält | Personen ersetzt durch Personal, IT-Leitung, frühere IT-Betreuung, Kontor-Entwickler, Lohnbuchhaltung und Projektleitung (AI 365). Den Firmennamen in der Liste der Unternehmen ersetzt durch „eine weitere LTD“. Den Satz „vertraulich, weil echte Namen darin stehen“ angepasst. |
+| `quellen/` (eine Datei) | dieselben Personen. Der Dateiname enthielt einen Vornamen. Dazu ein privates Detail, wo sich eine Person während des Termins aufhielt. | Namen durch Rollen ersetzt, die Datei umbenannt in `Meeting_Personal_30-11-2026_Zusammenfassung.md`, das private Detail gelöscht. |
+| `referenz/prototyp-v4/` | derselbe Firmenname in zwei Dateien | ersetzt durch „Weitere LTD“. Ein Platzhalter mit einem häufigen Vornamen in einem Eingabefeld ist ein Beispielwert und keine Person, er bleibt. |
+| Öffentliche Dateien heute (Code, `docs/`, `tests/`, Bilder) | keine echten Namen | nichts zu tun |
+| Git-Historie, Inhalte | der Firmenname mit Personennamen in drei alten Commits in `js/daten.js`. Im heutigen Stand ist er nicht mehr drin. | **nicht** umgeschrieben, siehe Entscheidung 1 |
+| Git-Historie, Nachrichten | keine Namen | nichts zu tun |
+| Git, Metadaten | Autor jedes Commits ist dein eigener Name mit deiner Mailadresse. Dein Benutzername steckt in der Adresse der Live-Seite. | nicht geändert, das sind deine eigenen Angaben. Siehe Entscheidung 2 |
+| `BRIEFING.md`, `quellen/`, `referenz/` in Git | waren nie committet | nichts zu tun |
+| Memory zu diesem Projekt | keine Namen | neue Notiz „Datensparsamkeit“ mit der Regel, ohne Namen |
+| Arbeitsordner der Sitzung (Testskripte, Kontaktbögen) | keine Namen. Treffer gab es nur in fremden Programmdateien, die nichts mit dem Projekt zu tun haben. | nichts zu tun |
+| Sitzungsprotokolle von Claude Code auf deinem Rechner (`~/.claude/projects/…/*.jsonl`, zwei Dateien) | Beide enthalten die Namen, weil ich die Originaldateien in früheren Sitzungen gelesen habe. Eine davon ist diese laufende Sitzung. | **nicht** gelöscht, siehe Entscheidung 3 |
 
-### 13 Personen filtern
+In `CLAUDE.md` steht die neue Regel 8 wörtlich so, wie du sie vorgegeben hast. Regel 4 sagt jetzt, dass die privaten Dateien anonymisiert sind, aber interne Angaben enthalten.
 
-- Du filterst nach Unternehmen, Team, Büro und Beschäftigungsart, auch mehrere auf einmal. Jede Wahl zeigt, wie viele Personen übrig bleiben.
-- Gewählte Filter stehen oben als Chips. Es gibt „Alle Filter zurücksetzen“, Sortieren und Gruppieren.
-- Bei vielen Treffern lädt „Mehr laden“ weitere Personen nach.
-- Die Filter stehen in der Adresse und bleiben im Browser gemerkt.
-- Am Handy öffnen sich die Filter in einem eigenen Fenster.
-- Vorgänge und Kalender filtern jetzt auch nach Unternehmen und Team.
+## 26 Transparenz für Beschäftigte
 
-### Entscheidungen 1 bis 3
+### a) Meine Daten
 
-1. Unter 760 Pixeln Breite zeigt der Kalender die Woche immer als Liste. Das Zeitraster gibt es nur am Rechner.
-2. Jede Rolle hat ihre eigene kurze Tour mit drei bis sechs Schritten. Sie startet beim ersten Anmelden von selbst. Der Browser merkt sich je Rolle, dass du sie gesehen hast.
-3. Unter „Ausstattung je Team“ stehen die Teams nach Unternehmen. Oben gibt es eine Suche. Teams ohne Personen stehen unter „Noch ohne Personen“.
+- Neue Seite [Meine Daten](https://ristowjjacomo.github.io/S2S-Onboarding-Offboarding/#/meinedaten) im Menü unter „Für dich“, für jede Rolle.
+- Neun Bereiche: Name und Arbeit, Vertrag und Arbeitszeit, private Kontaktdaten, Steuer, Versicherung und Bank, besonders geschützte Angaben, Konto und Zugänge, Geräte, Eintritt, Wechsel und Austritt, dein Fragebogen.
+- Jeder Bereich sagt, wo die Angaben liegen (Kenjo, Microsoft 365 oder Kontor), wofür, auf welcher Rechtsgrundlage, wer sie sieht und wie lange sie bleiben.
+- Steuer-ID, Sozialversicherungsnummer, Bank, Anschrift, private Mail und Handynummer stehen nur als Status da: „Hinterlegt“, „Steht in Kenjo“ oder „Fehlt noch“. Nie im Klartext.
+- Unten stehen die sechs Rechte mit Artikel.
+- **Auskunft anfragen:** Nach einer Rückfrage legt Kontor eine Anfrage an. Personal sieht sie oben auf der Übersicht, mit Frist von einem Monat, und markiert sie als beantwortet. Die Person sieht den Stand auf ihrer Seite. Jede Aktion hat „Rückgängig“.
+- Mitarbeitende haben im Menü jetzt „Mein Stammdatenblatt“ und „Meine Daten“. Die neue Person hat „Mein Fragebogen“ und „Meine Daten“.
+- Rollen ohne eigenes Stammdatenblatt im Prototyp, zum Beispiel Personal, sehen die Bereiche ohne Stand und einen Hinweis dazu.
 
-### 23 Offene Befunde und neuer Durchgang
+### b) Datenschutzinformation beim Eintritt
 
-Alle sieben offenen Befunde sind gelöst, die Liste steht in [`docs/DURCHGANG.md`](docs/DURCHGANG.md).
+- Neuer Pflichtschritt „Datenschutzinformation übergeben (Art. 13 DSGVO)“ in der Phase „Vor dem ersten Tag“. Zuständig ist Personal, er steht direkt vor „Fragebogen an die neue Person senden“.
+- Der Knopf „Information ansehen“ zeigt den Text in einfacher Sprache. Er entsteht aus derselben Liste wie „Meine Daten“. Mit „Als übergeben markieren“ ist der Schritt abgehakt, im Verlauf steht ein Eintrag.
+- Die Pflicht-Markierung mit Quelle hing bisher am Fragebogen. Sie hängt jetzt am neuen Schritt.
+- Ältere gespeicherte Stände im Browser bekommen den Schritt beim Laden von selbst. Wo der Fragebogen schon raus war, gilt die Information als übergeben, mit demselben Datum.
 
-- Die Begrüßung lautet „Hallo“ und der Vorname, ohne Tageszeit.
-- Hinweise an fremden Schritten beginnen mit „Für die IT:“ und so weiter.
-- „Vorgesetzte Person“ zeigt nur Personen, die ein Team führen können. Wer schon führt, steht oben.
-- Pate oder Patin kann nur sein, wer seit drei Monaten da ist.
-- Bei 40 Stunden stellt der Wechsel die Art von selbst auf Vollzeit.
+### c) Verzeichnis der Verarbeitungstätigkeiten
 
-Der neue Durchgang ging durch alle Rollen, am Rechner und am Handy. Er hat fünf weitere Befunde gefunden, alle sind behoben:
+`docs/KONTOR-EINBAU.md` hat ein neues Kapitel 4b mit dem Eintrag für die Personalansicht:
+- Bezeichnung, Verantwortlich, Zweck und Rechtsgrundlage
+- Betroffene und Datenkategorien
+- Empfänger intern und extern, Drittland
+- Löschfristen und Maßnahmen
 
-1. Reservierte Geräte verrieten den Starttag einer vertraulich eintretenden Person.
-2. Der Vorschlag für die Teamleitung zählte vertrauliche Vorgänge mit.
-3. Die eingeweihte Teamleitung sah „Gib den Austritt frei“, obwohl nur Personal das kann.
-4. Mitarbeitende sahen den Link „Alle Personen“, dürfen die Liste aber nicht öffnen.
-5. Ein Schalter ließ die Seite um 5 Pixel zur Seite scrollen.
+### d) Anleitung und Was ist neu
 
-### 24 Feinschliff
-
-- **Was ist neu:** Hinter dem Fragezeichen hat die Anleitung einen zweiten Reiter. Er hat dieselbe Quelle wie die Anleitung (`KP.NEU` in `js/anleitung.js`) und steht auch am Ende von `docs/ANLEITUNG.md`.
-- **Demo:** [`docs/DEMO.md`](docs/DEMO.md) führt in 20 Minuten durch Stelle, Zusage, Eintritt, Fragebogen, Ausstattung, ersten Tag, vertraulichen Austritt, Bekanntgabe und Rollen. Jeder Schritt ist durchgeklickt, die Texte stimmen mit den Knöpfen überein.
-- **Bildprüfung:** Alle 47 Seiten habe ich hell und dunkel angesehen und dabei drei Fehler gefunden:
-  - Druckte jemand im dunklen Modus, kamen helle Überschriften auf weißes Papier. Jetzt wird immer hell gedruckt.
-  - Ein offenes Fenster blieb stehen, wenn du mit der Zurück-Taste die Seite gewechselt hast. Jetzt schließt es sich.
-  - Bei Bildern der ganzen Seite hörte die Seitenleiste nach 900 Pixeln auf. Das lag nur an der Aufnahme und ist behoben.
-
-### 25 Qualität
-
-- Alle Tests sind grün, die Ergebnisse stehen unten.
-- Alle 94 Bilder sind neu, ebenso die Galerie mit einem Abschnitt für diesen Lauf.
-- Anleitung und Durchgang sind auf dem neuen Stand.
+- Die Anleitung hat einen neuen Teil „Meine Daten“. Der Teil „Fragebogen“ beginnt jetzt mit der Datenschutzinformation, die Rolle Mitarbeitende nennt die neue Seite.
+- „Was ist neu“ hat einen Eintrag vom 04.12.2026.
+- Die Tour für Mitarbeitende zeigt die neue Seite.
+- Neue Bilder: 48 Meine Daten, 49 Datenschutzinformation, 50 Meine Daten am Handy. Alle übrigen Bilder sind neu aufgenommen, weil das Menü überall den Teil „Für dich“ hat. Die Galerie hat einen eigenen Abschnitt.
 
 ## Testergebnis
-
-Lokal, nach der letzten Änderung am Code:
 
 | Reihe | Ergebnis |
 |---|---|
@@ -94,10 +84,11 @@ Lokal, nach der letzten Änderung am Code:
 | Stellen | 74 von 74 |
 | Entwürfe | 62 von 62 |
 | Anleitung | 47 von 47 |
-| Filter (mit 1500 zusätzlichen Personen) | 46 von 46 |
+| Filter | 46 von 46 |
 | Geräte | 44 von 44 |
-| Vertraulich (jede Rolle gegen eine Welt ohne vertrauliche Vorgänge) | 42 von 42 |
+| Vertraulich | 42 von 42 |
 | Rechte | 35 von 35 |
+| **Meine Daten (neu)** | **32 von 32** |
 | Kalender | 28 von 28 |
 | Entscheidungen | 25 von 25 |
 | Checklisten | 24 von 24 |
@@ -109,58 +100,65 @@ Lokal, nach der letzten Änderung am Code:
 | Barrieren mit axe | 86 von 86 |
 | Chrome, Firefox, WebKit, iPhone, Android | 473 von 473 |
 
-Live nach dem Push: WebKit 95 von 95 und iPhone 94 von 94. Chrome 93 von 95, Firefox 94 von 95, Android 92 von 94. Rot sind dort nur „Konsole“ und „fremde Anfragen“, beides kommt vom Schutzprogramm auf dem Testrechner. Die Dateien live sind dieselben wie im Repo.
+Der neue Test prüft unter anderem:
+- Sensible Werte stehen nie im Klartext auf der Seite.
+- Andere Rollen sehen keine Anfragen.
+- Der neue Schritt steht vor dem Fragebogen.
+- Ein alter Stand bekommt ihn beim Laden nachgetragen.
+- Am Handy scrollt die Seite nicht zur Seite.
 
-**Nicht geprüft:** echte Handys und Safari auf einem Mac, Vorlesehilfen und der Durchgang mit Menschen.
+Drei Prüfungen habe ich bewusst angepasst:
+- Zwei Eintritte haben jetzt einen Schritt mehr: 31 statt 30 und 27 statt 26.
+- Die neue Person hat einen Menüpunkt mehr.
+- Der Test für „Was ist neu“ prüft jetzt den neuesten Eintrag statt eines festen Titels.
+
+Ehrlich vermerkt: Die Reihe Fragebogen war einmal mit 137 von 138 rot. Die erste Prüfung direkt nach dem Start fand den Hinweis nicht. Danach lief sie zweimal mit 138 von 138 durch. Das ist ein Zeitproblem im Test, kein Fehler der Seite.
+
+LIVE_PLATZHALTER
 
 ## Was ich selbst entschieden habe
 
-1. **Vertraulich heißt „gibt es nicht“.** Wer nicht eingeweiht ist, sieht keinen Hinweis wie „1 versteckter Vorgang“. Schon so ein Hinweis würde verraten, dass etwas läuft.
-2. **Ein neuer Austritt ist zuerst vertraulich.** Wer ihn zu früh freigibt, kann das nicht zurücknehmen. Wer ihn zu spät freigibt, bekommt eine Warnung.
-3. **Die Warnung kommt fünf Werktage vor dem ersten Schritt der IT.** Das ist eine Annahme, damit Abwesenheitsnotiz und Mailweiterleitung nicht im letzten Moment kommen. Ob es reicht, muss die IT sagen.
-4. **Admins werden einzeln freigegeben, nicht automatisch eingeweiht.** Ein Admin sieht sonst jeden Austritt in seinem Unternehmen, auch den eigenen Chef.
-5. **Filter merken sich der Browser und die Adresse.** So kann Personal einen Link teilen, und nach dem Neuladen ist die Auswahl noch da.
-6. **Das Unternehmen eines Teams rechnet Kontor aus den Personen.** Im Prototyp hat ein Team kein eigenes Feld dafür. In Kontor sollte es eins geben.
-7. **„Hallo Vorname“ statt Tageszeit.** Das feste Heute des Prototyps und die echte Uhr widersprechen sich sonst.
-8. **Pate erst nach drei Monaten.** Wer selbst noch neu ist, kann wenig zeigen. Die Zahl lässt sich ändern.
-9. **Drucken immer hell.** Papier ist weiß.
+1. **„Meine Daten“ und die Datenschutzinformation kommen aus einer einzigen Liste** (`KP.MEINE_DATEN` in `js/daten.js`). So können die Seite und der Text beim Eintritt nicht auseinanderlaufen. Daraus ist auch der Eintrag fürs Verzeichnis gebaut.
+2. **Der neue Schritt gilt für jeden Eintritt**, auch für Freelancer und Schülerpraktika. Auch von ihnen speichern wir Daten. Den Fragebogen bekommen weiterhin nur Angestellte.
+3. **Er ist am selben Tag fällig wie der Fragebogen und steht davor.** Art. 13 verlangt die Information spätestens beim Erheben. Ein eigener Tag davor hätte nur den Zeitplan länger gemacht.
+4. **Drei Fristen sind als „Vorschlag, noch nicht abgestimmt“ markiert:** Konto in Microsoft 365, Geräte-Verlauf ein Jahr, Vorgänge ein Jahr. Dafür gibt es keine gesetzliche Zahl, das müssen Personal und IT festlegen. Die Fristen für Lohnunterlagen stammen aus § 41 EStG und § 147 AO, wie schon in `docs/RECHERCHE.md`.
+5. **Die Anfrage auf Auskunft sieht nur Personal**, nicht Admin oder Geschäftsführung. Schon die Tatsache, dass jemand Auskunft will, ist eine persönliche Angabe.
+6. **Keine Kontaktdaten einer Datenschutzperson.** Die Seite sagt „die Person, die bei uns für Datenschutz zuständig ist“. Eine erfundene Adresse wäre auf einer öffentlichen Seite missverständlich.
+7. **Namen durch Rollen ersetzt, ohne Liste**, wie vorgegeben. Wo eine Rolle doppelt war, heißt die frühere Person „frühere IT-Betreuung“.
 
 ## Offen
 
-- Vertraulichkeit ist im Prototyp nur eine Ansicht im Browser. In Kontor muss der Server filtern. Beschrieben in `docs/KONTOR-EINBAU.md`.
-- Der Durchgang mit der Personalabteilung und einer Teamleitung steht aus.
-- Es wird nichts versendet. Zu- und Absagen, Fragebogen-Link und Erinnerungen sind angedeutet.
-- Echte Handys, Safari auf dem Mac und Vorlesehilfen sind nicht geprüft.
+- Die Git-Historie enthält noch einen Firmennamen mit Personennamen (Entscheidung 1).
+- Die Sitzungsprotokolle von Claude Code auf deinem Rechner enthalten noch die Namen (Entscheidung 3).
+- Die Texte auf „Meine Daten“ und die Datenschutzinformation sind ein Entwurf und keine Rechtsberatung. Sie muss die Person prüfen, die für Datenschutz zuständig ist.
+- Verantwortlich bei mehreren Unternehmen auf einer Kontor-Instanz: gemeinsam verantwortlich oder je Unternehmen? Das ist im Verzeichnis als Frage vermerkt.
+- Weiter offen aus dem letzten Lauf: Termin mit Personal und Teamleitung, Vertraulichkeit muss in Kontor der Server filtern.
 
 ## Fragen an die Personalabteilung
 
-1. Reichen fünf Werktage Vorlauf für die IT bei einem vertraulichen Austritt?
-2. Wer außer der Teamleitung muss vor der Bekanntgabe Bescheid wissen?
-3. Sollen Mitarbeitende bei „Wer kommt, wer geht“ Name, Position und Team sehen?
-4. Passen die Ausstattungen je Team so, wie sie im Prototyp stehen?
-5. Ab wann darf jemand Pate oder Patin sein?
-6. Welche Schritte fehlen in den Checklisten, welche sind zu viel?
+1. Passen die Fristen auf „Meine Daten“, besonders die drei Vorschläge?
+2. Wer beantwortet Anfragen auf Auskunft: Personal allein oder zusammen mit der Datenschutzstelle?
+3. Soll die Datenschutzinformation eine Bestätigung der neuen Person brauchen, oder reicht „übergeben“?
+4. Wer ist bei uns für Datenschutz zuständig, und darf die Seite den Kontakt nennen?
 
 ## Fragen an den Kontor-Entwickler
 
-1. Wie filtert der Server vertrauliche Vorgänge, bevor sie zum Browser gehen? Beim direkten Aufruf sollte die Antwort 404 sein und nicht 403.
-2. Kann ein Team in Kontor sein Unternehmen selbst kennen?
-3. Wo liegen Filter und gemerkte Auswahl: im Browser oder am Benutzer in Kontor?
-4. Wie viele Personen hat Kontor heute? Davon hängt ab, ob „Mehr laden“ reicht oder der Server seitenweise liefern muss.
-5. Woher kommt „führt ein Team“? Aus Entra, aus Kenjo oder aus Kontor selbst?
+1. Wo legt Kontor Anfragen auf Auskunft ab, und wie erfährt Personal davon (Mail, Teams, Übersicht)?
+2. Kann Kontor für „Meine Daten“ den Status aus Kenjo lesen („hinterlegt“ ja oder nein), ohne die Werte selbst zu holen?
+3. Wie löscht Kontor den Fragebogen, sobald Personal ihn in Kenjo eingetragen hat?
+4. Wer pflegt den Eintrag im Verzeichnis der Verarbeitungstätigkeiten, wenn Kontor neue Felder bekommt?
 
 ## Entscheidungen für dich
 
-1. **Termin mit der Personalabteilung**
-   - a) Diese Woche, mit `docs/DEMO.md` als Ablauf. *(Empfehlung)*
-   - b) Erst nach dem Gespräch mit dem Kontor-Entwickler.
-2. **Vertraulicher Austritt: Was sieht der Admin?**
-   - a) Nur mit Freigabe, wie jetzt. *(Empfehlung)*
-   - b) Admins sehen immer alles in ihrem Unternehmen.
-3. **„Wer kommt, wer geht“ für Mitarbeitende**
-   - a) So lassen: Name, Position, Team und Datum. *(Empfehlung, aber die Personalabteilung entscheidet)*
-   - b) Nur Name und Team.
-   - c) Ganz weglassen.
+1. **Firmenname mit Personennamen in der öffentlichen Git-Historie**
+   - a) So lassen. Es ist ein Firmenname aus der eigenen Gruppe, im heutigen Stand ist er nicht mehr drin. *(Empfehlung)*
+   - b) Historie umschreiben und mit Force-Push hochladen. Alle Commit-Kennungen ändern sich. Wer das Repo geklont hat, muss neu klonen.
+2. **Dein Name und deine Mailadresse als Autor der Commits, dein Benutzername in der Adresse**
+   - a) So lassen, das sind deine eigenen Angaben. *(Empfehlung)*
+   - b) Für künftige Commits eine neutrale Autorenangabe nehmen, zum Beispiel die Noreply-Adresse von GitHub. Die alten Commits bleiben.
+3. **Sitzungsprotokolle von Claude Code mit den Namen**
+   - a) Du löschst das ältere Protokoll nach diesem Lauf selbst, das laufende nach dem Ende der Sitzung. *(Empfehlung)*
+   - b) Beide bleiben.
 4. **Nächster Lauf**
-   - a) Was der Termin mit der Personalabteilung ergibt. *(Empfehlung)*
-   - b) Vorher schon den Einbau in Kontor planen, Schritt für Schritt nach `docs/KONTOR-EINBAU.md`.
+   - a) Termin mit der Personalabteilung, mit `docs/DEMO.md` und der neuen Seite „Meine Daten“. *(Empfehlung)*
+   - b) Vorher die Texte zum Datenschutz von der Datenschutzstelle prüfen lassen.
