@@ -12,10 +12,11 @@ Den ganzen fachlichen Hintergrund findest du in `BRIEFING.md`, die Originale (Tr
 1. **Bericht:** Am Ende **jeder** Aufgabe `README.md` aktualisieren. Das ist der Bericht auf der GitHub-Startseite. Oben stehen Überschrift, Datum und Uhrzeit, dann der Link zur Live-Seite, der aktuelle Stand, was in dieser Sitzung neu ist, was offen ist und die nächsten Schritte. Den Bericht immer überschreiben, nicht endlos anhängen. Ältere Stände kommen kurz zusammengefasst unter „Verlauf“. **Erst wenn die README geschrieben, committet und gepusht ist, ist die Aufgabe fertig.**
 2. **Sprache:** Deutsch, in der Oberfläche, im Bericht und in den Commit-Nachrichten. Die Oberfläche spricht die Nutzer mit „du“ an, in einfachen Worten und ohne IT-Fachbegriffe.
 3. **Nur erfundene Daten.** Keine echten Namen, Mailadressen, Seriennummern oder Personaldaten von Solutions2Share. Die Seite ist öffentlich erreichbar.
-4. **Öffentlich vs. privat:** `BRIEFING.md` und die Ordner `referenz/` und `quellen/` stehen in `.gitignore` und werden nie committet, weil dort echte Namen vorkommen.
+4. **Öffentlich vs. privat:** `BRIEFING.md` und die Ordner `referenz/` und `quellen/` stehen in `.gitignore` und werden nie committet. Sie sind anonymisiert, enthalten aber interne Angaben.
 5. **Kein Build-Schritt.** Reines HTML, CSS und JavaScript, keine Abhängigkeiten. Die Schrift liegt lokal in `assets/fonts/`, die Seite macht keine einzige externe Anfrage. `index.html` muss per Doppelklick und auf GitHub Pages laufen.
 6. **Nach jeder Änderung** `git add`, `commit` und `push` auf `main`. GitHub Pages aktualisiert sich dann von selbst.
 7. **Anleitung:** Nach jeder Änderung an Abläufen oder Oberfläche `docs/ANLEITUNG.md` und die Seite Anleitung aktualisieren, inklusive Screenshots. Der Text steht nur in `js/anleitung.js`. Danach `python tests/ablauf/bilder.py` (Bilder) und `python tests/ablauf/anleitung_md.py` (schreibt `docs/ANLEITUNG.md`) laufen lassen. `tests/ablauf/anleitung.py` prüft, dass Seite, Datei, Links und Bilder zusammenpassen.
+8. **Datensparsamkeit:** Dieses Projekt läuft auf einem privaten Plan. Keine echten Personennamen oder personenbezogenen Daten in Dateien, Notizen oder Commits. Neue Quellen vor dem Ablegen anonymisieren. Personen nur über ihre Rolle benennen.
 
 ## Technik
 - Struktur:
